@@ -1,0 +1,95 @@
+namespace app
+
+test "button variants apply distinct surface and border props" {
+    let filled = open_button_case(ButtonOptions {}, false)
+    assert filled.prop("root/btn", "backgroundColor") != ""
+    assert filled.prop("root/btn", "borderWidth") == ""
+    assert filled.prop("root/btn", "alignSelf") == "flex-start"
+
+    let tonal = open_button_case(ButtonOptions { variant: .Tonal }, false)
+    assert tonal.prop("root/btn", "backgroundColor") != ""
+    assert tonal.prop("root/btn", "backgroundColor") != filled.prop("root/btn", "backgroundColor")
+
+    let outlined = open_button_case(ButtonOptions { variant: .Outlined }, false)
+    assert outlined.prop("root/btn", "backgroundColor") == ""
+    assert outlined.prop("root/btn", "borderWidth") == "1.0"
+
+    let text_btn = open_button_case(ButtonOptions { variant: .Text }, false)
+    assert text_btn.prop("root/btn", "backgroundColor") == ""
+    assert text_btn.prop("root/btn", "borderWidth") == ""
+}
+
+@derive(Eq)
+priv struct ButtonTestState {
+    count: u64 = 0
+    opts: ButtonOptions = ButtonOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum ButtonTestMsg {
+    Increment
+}
+
+priv fn draw_btn_test(s: ButtonTestState, mut v: native.View<ButtonTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        button("btn", "Action", ButtonTestMsg.Increment, s.opts, mut v)
+    }
+}
+
+priv fn on_btn_test(mut s: ButtonTestState, move msg: ButtonTestMsg, mut cmds: native.Cmds<ButtonTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Increment => { s.count += 1 }
+    }
+}
+
+priv fn open_button_case(
+    move opts: ButtonOptions,
+    dark: bool,
+) -> native.Test<ButtonTestState, ButtonTestMsg> {
+    native.Test.open_in<ButtonTestState, ButtonTestMsg>(
+        ButtonTestState { opts: move opts },
+        native.Env { dark },
+        draw_btn_test,
+        on_btn_test,
+    )
+}
+
+test "button renders icons, sizing, and full width" {
+    let t = open_button_case(ButtonOptions {
+        left_icon: "+"
+        right_icon: "→"
+        full_width: true
+        height: 40.0
+        radius: 20.0
+    }, false)
+    assert t.text("root/btn/inner/content/left_icon") == "+"
+    assert t.text("root/btn/inner/content/label") == "Action"
+    assert t.text("root/btn/inner/content/right_icon") == "→"
+    assert t.prop("root/btn", "alignSelf") == "stretch"
+    assert t.prop("root/btn", "minHeight") == "40.0"
+    assert t.prop("root/btn", "borderRadius") == "20.0"
+    t.tap("root/btn")
+    assert t.app.state.count == 1
+}
+
+test "disabled button blocks taps and lowers opacity" {
+    let t = open_button_case(ButtonOptions { disabled: true }, false)
+    assert t.prop("root/btn", "opacity") == "0.5"
+    t.tap("root/btn")
+    assert t.app.state.count == 0
+}
+
+test "loading button shows spinner, hides content, and blocks taps" {
+    let t = open_button_case(ButtonOptions { loading: true }, false)
+    assert t.has("root/btn/inner/spinner_wrap/spinner")
+    assert t.prop("root/btn/inner/content", "opacity") == "0.0"
+    t.tap("root/btn")
+    assert t.app.state.count == 0
+}
+
+test "tonal button adapts colors in dark mode" {
+    let light = open_button_case(ButtonOptions { variant: .Tonal }, false)
+    let dark = open_button_case(ButtonOptions { variant: .Tonal }, true)
+    assert light.prop("root/btn", "backgroundColor") != dark.prop("root/btn", "backgroundColor")
+}

@@ -1,0 +1,34 @@
+namespace app
+
+priv fn draw_tab_bar_test(s: State, mut v: native.View<Msg>) {
+    let dark = dark_of(s, v)
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        tab_bar(s.tab, dark, mut v)
+    }
+}
+
+test "tab bar renders all tabs, highlights selection, and switches tabs" {
+    let t = native.Test.open<State, Msg>(State {}, draw_tab_bar_test, on)
+    assert t.text("root/tabs/home/label") == "Home"
+    assert t.text("root/tabs/explore/label") == "Explore"
+    assert t.text("root/tabs/profile/label") == "Profile"
+
+    let active_color = t.prop("root/tabs/home/label", "color")
+    let inactive_color = t.prop("root/tabs/explore/label", "color")
+    assert active_color != inactive_color
+
+    t.tap("root/tabs/explore")
+    assert t.app.state.tab == Tab.Explore
+    assert t.prop("root/tabs/explore/label", "color") == active_color
+    assert t.prop("root/tabs/home/label", "color") == inactive_color
+
+    t.tap("root/tabs/profile")
+    assert t.app.state.tab == Tab.Profile
+    assert t.prop("root/tabs/profile/label", "color") == active_color
+}
+
+test "tab bar adapts background color to dark mode" {
+    let light = native.Test.open<State, Msg>(State {}, draw_tab_bar_test, on)
+    let dark = native.Test.open_in<State, Msg>(State {}, native.Env { dark: true }, draw_tab_bar_test, on)
+    assert light.prop("root/tabs", "backgroundColor") != dark.prop("root/tabs", "backgroundColor")
+}

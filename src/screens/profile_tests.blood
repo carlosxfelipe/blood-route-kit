@@ -1,0 +1,41 @@
+namespace app
+
+test "profile screen shows user info, stats, and preferences" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("app/tabs/profile")
+    assert t.text("app/profile/header/name") == "Carlos Felipe"
+    assert t.text("app/profile/header/handle") == "@carlosxfelipe"
+    assert t.text("app/profile/stats/routes/value") == "12"
+    assert t.text("app/profile/stats/saved/value") == "28"
+    assert t.text("app/profile/stats/km/value") == "148"
+    assert t.text("app/profile/preferences/appearance/top/value") == "System (Light)"
+}
+
+test "profile notifications toggle via label and switch" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("app/tabs/profile")
+    assert t.app.state.notifications
+    t.tap("app/profile/preferences/notifications/label_wrap")
+    assert !t.app.state.notifications
+    t.flip("app/profile/preferences/notifications/switch", true)
+    assert t.app.state.notifications
+}
+
+test "profile appearance selector overrides app light and dark theme" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    let light_bg = t.prop("app", "backgroundColor")
+    t.tap("app/tabs/profile")
+    t.tap("app/profile/preferences/appearance/options/dark")
+    assert t.app.state.theme == ThemeMode.Dark
+    assert t.text("app/profile/preferences/appearance/top/value") == "Dark"
+    assert t.prop("app", "backgroundColor") != light_bg
+
+    t.tap("app/profile/preferences/appearance/options/light")
+    assert t.app.state.theme == ThemeMode.Light
+    assert t.text("app/profile/preferences/appearance/top/value") == "Light"
+    assert t.prop("app", "backgroundColor") == light_bg
+
+    t.tap("app/profile/preferences/appearance/options/system")
+    assert t.app.state.theme == ThemeMode.System
+    assert t.text("app/profile/preferences/appearance/top/value") == "System (Light)"
+}

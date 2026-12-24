@@ -1,0 +1,14 @@
+namespace app
+
+priv fn draw_counter_test(s: State, mut v: native.View<Msg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        counter("counter", s.taps, ink_for(v.env.dark), mut v)
+    }
+}
+
+test "counter renders formatted value and adapts text color to dark mode" {
+    let light = native.Test.open<State, Msg>(State { taps: 42 }, draw_counter_test, on)
+    let dark = native.Test.open_in<State, Msg>(State { taps: 42 }, native.Env { dark: true }, draw_counter_test, on)
+    assert light.text("root/counter/value") == "42"
+    assert light.prop("root/counter/value", "color") != dark.prop("root/counter/value", "color")
+}

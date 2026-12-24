@@ -1,0 +1,10 @@
+namespace app
+
+test "home uses the counter and the button" {
+    let t = native.Test.open<State, Msg>(State { taps: 7 }, draw, on)
+    assert t.has("app/home/counter")
+    assert t.text("app/home/counter/value") == "7"
+    assert t.has("app/home/tap")
+    t.tap("app/home/tap")
+    assert t.app.state.taps == 8
+}

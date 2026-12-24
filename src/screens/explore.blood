@@ -1,0 +1,57 @@
+namespace app
+
+const SECTION_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold, margin_bottom: 12.0 }
+const ROW_WRAP: native.Style = native.Style { wrap: true, gap: 12.0 }
+
+priv fn section_title(key: str, title: str, ink: native.Color, mut v: native.View<Msg>) {
+    v.lines(key, title, 1, native.Style { color: ink, ..SECTION_TITLE })
+}
+
+/// Explore screen in a native navigation stack with an "Explore" header, demonstrating Blood simulation and button variants.
+pub fn explore(s: State, mut v: native.View<Msg>) {
+    let dark = dark_of(s, v)
+    let ink = ink_for(dark)
+    let paper = paper_for(dark)
+    let theme_dark: Option<bool> = .Some(dark)
+    let page = native.Style {
+        flex: 1.0
+        padding_top: 16.0
+        padding_x: 16.0
+    }
+    v.stack("explore") { v =>
+        v.screen("main", native.Screen {
+            title: "Explore"
+            title_color: ink
+            tint: ink
+            bar: paper
+            background: paper
+        }) { v =>
+            v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>
+                section_title("blood_title", "Blood Simulation", ink, mut v)
+                blood_animation("blood_sim", s.blood, dark, Msg.BloodTick, Msg.BloodPulse, Msg.BloodToggle, mut v)
+
+                v.space("gap_variants", native.Style { height: 24.0 })
+                section_title("variants_title", "Button Variants", ink, mut v)
+                v.row("variants", ROW_WRAP) { v =>
+                    button("filled", "Filled", Msg.ExploreTap, ButtonOptions { dark: theme_dark }, mut v)
+                    button("tonal", "Tonal", Msg.ExploreTap, ButtonOptions { variant: .Tonal, dark: theme_dark }, mut v)
+                    button("outlined", "Outlined", Msg.ExploreTap, ButtonOptions { variant: .Outlined, dark: theme_dark }, mut v)
+                    button("text", "Text", Msg.ExploreTap, ButtonOptions { variant: .Text, dark: theme_dark }, mut v)
+                }
+
+                v.space("gap_states", native.Style { height: 24.0 })
+                section_title("states_title", "Icons & States", ink, mut v)
+                v.row("states", ROW_WRAP) { v =>
+                    button("left_icon", "Left Icon", Msg.ExploreTap, ButtonOptions { left_icon: "+", dark: theme_dark }, mut v)
+                    button("right_icon", "Right Icon", Msg.ExploreTap, ButtonOptions { variant: .Outlined, right_icon: "→", dark: theme_dark }, mut v)
+                    button("disabled", "Disabled", Msg.ExploreTap, ButtonOptions { disabled: true, dark: theme_dark }, mut v)
+                    button("loading", "Tap to Load", Msg.ExploreLoad, ButtonOptions { variant: .Tonal, loading: s.explore_loading, dark: theme_dark }, mut v)
+                }
+
+                v.space("gap_full", native.Style { height: 12.0 })
+                button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: "✓", full_width: true, dark: theme_dark }, mut v)
+                v.space("bottom_pad", native.Style { height: 28.0 })
+            }
+        }
+    }
+}

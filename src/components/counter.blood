@@ -1,0 +1,14 @@
+namespace app
+
+const COUNTER_LINE: native.Style = native.Style { flex: 1.0, justify: .Center }
+const COUNTER_TEXT: native.Style = native.Style { font_size: 168.0, weight: .Bold, letter_spacing: -6.0, tabular: true }
+
+/// A big centered number that bounces when it changes.
+/// Draws `key/value`.
+pub fn counter(key: str, value: u64, ink: native.Color, mut v: native.View<Msg>) {
+    let to = value.to_f32()
+    let beat = 1.0 + (to - v.spring("${key}_beat", to, native.BOUNCY)) * 0.18
+    v.row(key, COUNTER_LINE) { v =>
+        v.text("value", "$value", native.Style { color: ink, scale: beat, ..COUNTER_TEXT })
+    }
+}
