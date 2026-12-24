@@ -7,10 +7,18 @@ pub enum Tab { Home, Explore, Profile }
 pub enum ThemeMode { Light, Dark, System }
 
 @derive(Copy, Eq, std.Json)
+pub struct BloodSim {
+    pub tick: u64 = 0
+    pub playing: bool = true
+    pub pulses: u64 = 0
+}
+
+@derive(Copy, Eq, std.Json)
 pub struct State {
     taps: u64 = 0
     tab: Tab = .Home
     explore_loading: bool = false
+    blood: BloodSim = BloodSim {}
     notifications: bool = true
     theme: ThemeMode = .System
 }
@@ -22,6 +30,9 @@ pub enum Msg {
     ExploreTap
     ExploreLoad
     ExploreLoaded
+    BloodTick
+    BloodPulse
+    BloodToggle
     ToggleNotifications
     SetNotifications(bool)
     SetTheme(ThemeMode)
@@ -57,6 +68,18 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         }
         .ExploreLoaded => {
             s.explore_loading = false
+        }
+        .BloodTick => {
+            if s.blood.playing { s.blood.tick += 1 }
+        }
+        .BloodPulse => {
+            s.blood.pulses += 1
+            s.blood.tick += 1
+            cmds.haptic(.Medium)
+        }
+        .BloodToggle => {
+            s.blood.playing = !s.blood.playing
+            cmds.haptic(.Light)
         }
         .ToggleNotifications => {
             s.notifications = !s.notifications

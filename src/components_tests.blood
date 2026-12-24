@@ -102,3 +102,101 @@ test "tonal button adapts colors in dark mode" {
     let dark = open_button_case(ButtonOptions { variant: .Tonal }, true)
     assert light.prop("root/btn", "backgroundColor") != dark.prop("root/btn", "backgroundColor")
 }
+
+@derive(Copy, Eq)
+priv struct BloodTestState {
+    sim: BloodSim = BloodSim {}
+    dark: bool = false
+}
+
+@derive(Copy, Eq)
+priv enum BloodTestMsg {
+    Tick
+    Pulse
+    Toggle
+}
+
+priv fn draw_blood_test(s: BloodTestState, mut v: native.View<BloodTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        blood_animation("sim", s.sim, s.dark, BloodTestMsg.Tick, BloodTestMsg.Pulse, BloodTestMsg.Toggle, mut v)
+    }
+}
+
+priv fn on_blood_test(mut s: BloodTestState, move msg: BloodTestMsg, mut cmds: native.Cmds<BloodTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Tick => {
+            if s.sim.playing { s.sim.tick += 1 }
+        }
+        .Pulse => {
+            s.sim.pulses += 1
+            s.sim.tick += 1
+        }
+        .Toggle => {
+            s.sim.playing = !s.sim.playing
+        }
+    }
+}
+
+priv fn open_blood_case(dark: bool) -> native.Test<BloodTestState, BloodTestMsg> {
+    native.Test.open_in<BloodTestState, BloodTestMsg>(
+        BloodTestState { dark },
+        native.Env { dark },
+        draw_blood_test,
+        on_blood_test,
+    )
+}
+
+test "blood animation renders chamber, cells, droplet, waves, and HUD" {
+    let t = open_blood_case(false)
+    assert t.has("root/sim/chamber")
+    assert t.has("root/sim/chamber/aura_stage/aura_outer")
+    assert t.has("root/sim/chamber/aura_stage/aura_inner")
+    assert t.has("root/sim/chamber/cells_stage/cell_0/dimple")
+    assert t.has("root/sim/chamber/cells_stage/cell_4/dimple")
+    assert t.has("root/sim/chamber/drop_stage/drop/shine")
+    assert t.has("root/sim/chamber/ripple_stage/ripple")
+    assert t.has("root/sim/chamber/waves_stage/wave_back")
+    assert t.has("root/sim/chamber/waves_stage/wave_front")
+    assert t.text("root/sim/chamber/hud/top/bpm_badge/bpm") == "72 BPM"
+    assert t.text("root/sim/chamber/hud/top/status_pill/status") == "LIVE"
+    assert t.text("root/sim/chamber/hud/bottom/pulses") == "Pulses: 0"
+    assert t.text("root/sim/controls/pulse/inner/content/label") == "Pulse"
+    assert t.text("root/sim/controls/toggle/inner/content/label") == "Pause"
+}
+
+test "blood animation advances over time and stops when paused" {
+    let t = open_blood_case(false)
+    assert t.app.state.sim.tick == 0
+    t.wait(480.0)
+    assert t.app.state.sim.tick == 3
+    t.settle()
+
+    t.tap("root/sim/controls/toggle")
+    assert !t.app.state.sim.playing
+    assert t.text("root/sim/chamber/hud/top/status_pill/status") == "PAUSED"
+    assert t.text("root/sim/chamber/hud/top/bpm_badge/bpm") == "-- BPM"
+    assert t.text("root/sim/controls/toggle/inner/content/label") == "Resume"
+
+    t.wait(480.0)
+    assert t.app.state.sim.tick == 3
+
+    t.tap("root/sim/controls/toggle")
+    assert t.app.state.sim.playing
+    t.wait(320.0)
+    assert t.app.state.sim.tick == 5
+}
+
+test "blood animation responds to chamber and button pulses and adapts to dark mode" {
+    let light = open_blood_case(false)
+    let dark = open_blood_case(true)
+    assert light.prop("root/sim/chamber", "backgroundColor") != dark.prop("root/sim/chamber", "backgroundColor")
+
+    light.tap("root/sim/chamber")
+    assert light.app.state.sim.pulses == 1
+    assert light.text("root/sim/chamber/hud/bottom/pulses") == "Pulses: 1"
+    light.tap("root/sim/controls/pulse")
+    assert light.app.state.sim.pulses == 2
+    assert light.text("root/sim/chamber/hud/bottom/pulses") == "Pulses: 2"
+    light.settle()
+}

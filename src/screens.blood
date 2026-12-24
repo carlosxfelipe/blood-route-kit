@@ -48,7 +48,7 @@ priv fn section_title(key: str, title: str, ink: native.Color, mut v: native.Vie
     v.lines(key, title, 1, native.Style { color: ink, ..SECTION_TITLE })
 }
 
-/// Explore screen in a native navigation stack with an "Explore" header, demonstrating Blood button variants, icons, and states.
+/// Explore screen in a native navigation stack with an "Explore" header, demonstrating Blood simulation and button variants.
 pub fn explore(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
     let ink = ink_for(dark)
@@ -68,6 +68,10 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
             background: paper
         }) { v =>
             v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>
+                section_title("blood_title", "Blood Simulation", ink, mut v)
+                blood_animation("blood_sim", s.blood, dark, Msg.BloodTick, Msg.BloodPulse, Msg.BloodToggle, mut v)
+
+                v.space("gap_variants", native.Style { height: 24.0 })
                 section_title("variants_title", "Button Variants", ink, mut v)
                 v.row("variants", ROW_WRAP) { v =>
                     button("filled", "Filled", Msg.ExploreTap, ButtonOptions { dark: theme_dark }, mut v)
