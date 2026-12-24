@@ -13,6 +13,7 @@ workspace.blood
 # made by npx expo prebuild, run:ios and run:android
 /ios
 /android
+/apk
 
 # keys
 *.jks

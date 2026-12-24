@@ -88,3 +88,7 @@ Update the app name, icons (`assets/`), and `com.example.bloodroutekit` identifi
 - **Explore & Button component (`src/components/button.blood`, `src/components/blood_animation.blood`, `src/screens/explore.blood`):** `button` supports `Filled`, `Tonal`, `Outlined`, and `Text` variants (`ButtonVariant`), `left_icon` / `right_icon`, `disabled`, `loading` (with native `v.spinner`), `full_width`, `height`, and `radius` via `ButtonOptions`. The **Explore** tab wraps this showcase inside a native navigation stack (`v.stack` + `v.screen`) with an `"Explore"` header themed to the active light/dark palette.
 - **Profile & Theme switching (`src/screens/profile.blood`, `src/theme.blood`, `src/main.blood`):** The **Profile** tab displays user stats, a native `v.switch` notifications toggle, and an **Appearance** selector (`Light`, `Dark`, `System`) backed by `ThemeMode` in `State` (updating surfaces, text, buttons, tab bar, and `v.status_bar`).
 - **Agent guide:** See `AGENTS.md` for Blood and Blood Native conventions used in this project.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
