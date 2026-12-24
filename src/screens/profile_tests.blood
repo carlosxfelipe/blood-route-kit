@@ -21,6 +21,17 @@ test "profile notifications toggle via label and switch" {
     assert t.app.state.notifications
 }
 
+test "profile notifications switch uses Nitro-style fallback on Android" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
+    t.tap("app/tabs/profile")
+    assert t.app.state.notifications
+    assert t.has("app/profile/preferences/notifications/switch/thumb")
+    t.tap("app/profile/preferences/notifications/switch")
+    assert !t.app.state.notifications
+    t.tap("app/profile/preferences/notifications/switch")
+    assert t.app.state.notifications
+}
+
 test "profile appearance selector overrides app light and dark theme" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     let light_bg = t.prop("app", "backgroundColor")

@@ -1,0 +1,76 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct SwitchTestState {
+    on: bool = false
+    disabled: bool = false
+}
+
+@derive(Copy, Eq)
+priv enum SwitchTestMsg {
+    Set(bool)
+}
+
+priv fn draw_switch_test(s: SwitchTestState, mut v: native.View<SwitchTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        switch("sw", s.on, SwitchOptions { disabled: s.disabled, label: "Alerts" }, { on => SwitchTestMsg.Set(on) }, mut v)
+    }
+}
+
+priv fn on_switch_test(mut s: SwitchTestState, move msg: SwitchTestMsg, mut cmds: native.Cmds<SwitchTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Set(on) => { s.on = on }
+    }
+}
+
+test "switch keeps native switch on iOS" {
+    let t = native.Test.open_in<SwitchTestState, SwitchTestMsg>(
+        SwitchTestState {},
+        native.Env { platform: .Ios },
+        draw_switch_test,
+        on_switch_test,
+    )
+    assert !t.has("root/sw/thumb")
+    t.flip("root/sw", true)
+    assert t.app.state.on
+}
+
+test "switch renders custom Nitro-style switch on Android and toggles on tap" {
+    let t = native.Test.open_in<SwitchTestState, SwitchTestMsg>(
+        SwitchTestState {},
+        native.Env { platform: .Android, dark: false },
+        draw_switch_test,
+        on_switch_test,
+    )
+    assert t.has("root/sw/thumb")
+    assert t.prop("root/sw", "width") == "52.0"
+    assert t.prop("root/sw", "height") == "32.0"
+    assert t.prop("root/sw", "borderWidth") == "2.0"
+    assert t.prop("root/sw", "accessibilityRole") == "switch"
+    let off_bg = t.prop("root/sw", "backgroundColor")
+
+    t.tap("root/sw")
+    assert t.app.state.on
+    t.settle()
+    assert t.prop("root/sw", "backgroundColor") != off_bg
+}
+
+test "switch on Android ignores taps when disabled and adapts to dark mode" {
+    let light = native.Test.open_in<SwitchTestState, SwitchTestMsg>(
+        SwitchTestState {},
+        native.Env { platform: .Android, dark: false },
+        draw_switch_test,
+        on_switch_test,
+    )
+    let dark = native.Test.open_in<SwitchTestState, SwitchTestMsg>(
+        SwitchTestState { disabled: true },
+        native.Env { platform: .Android, dark: true },
+        draw_switch_test,
+        on_switch_test,
+    )
+    assert light.prop("root/sw", "backgroundColor") != dark.prop("root/sw", "backgroundColor")
+    assert dark.prop("root/sw", "opacity") == "0.45"
+    dark.tap("root/sw")
+    assert !dark.app.state.on
+}

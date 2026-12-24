@@ -22,6 +22,12 @@ pub const BUTTON_TONAL_BG_DARK: native.Color = native.rgb(0x38151C)
 pub const BUTTON_TONAL_FG_LIGHT: native.Color = native.rgb(0x9E0E26)
 pub const BUTTON_TONAL_FG_DARK: native.Color = native.rgb(0xFFB3BF)
 
+// Android switch fallback colors (Material 3 / NitroUI-style track and outline)
+pub const SWITCH_TRACK_OFF_LIGHT: native.Color = native.rgb(0xE8E3E5)
+pub const SWITCH_TRACK_OFF_DARK: native.Color = native.rgb(0x36292C)
+pub const SWITCH_OUTLINE_LIGHT: native.Color = native.rgb(0x9E9295)
+pub const SWITCH_OUTLINE_DARK: native.Color = native.rgb(0x7A6B6E)
+
 // Blood simulation palette
 pub const CHAMBER_BG_LIGHT: native.Color = native.rgb(0x36050F)
 pub const CHAMBER_BG_DARK: native.Color = native.rgb(0x26040A)

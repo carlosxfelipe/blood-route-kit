@@ -1,0 +1,64 @@
+namespace app
+
+const SWITCH_TRACK_WIDTH: f32 = 52.0
+const SWITCH_TRACK_HEIGHT: f32 = 32.0
+const SWITCH_THUMB_SIZE: f32 = 24.0
+const SWITCH_THUMB_OFF_X: f32 = 2.0
+const SWITCH_THUMB_ON_X: f32 = 22.0
+const SWITCH_THUMB_OFF_SCALE: f32 = 16.0 / 24.0
+
+@derive(Eq)
+pub struct SwitchOptions {
+    pub tint: native.Color = BLOOD
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+    pub label: str = ""
+}
+
+/// Platform-adaptive switch: keeps the native UISwitch on iOS/Web and renders a NitroUI-style animated switch on Android.
+pub fn switch<Msg>(key: str, on: bool, opts: SwitchOptions, send: |bool| -> Msg, mut v: native.View<Msg>) {
+    if !(v.env.platform is .Android) {
+        v.switch(key, on, opts.tint, send)
+        return
+    }
+
+    let dark = match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let track_off = if dark { SWITCH_TRACK_OFF_DARK } else { SWITCH_TRACK_OFF_LIGHT }
+    let outline = if dark { SWITCH_OUTLINE_DARK } else { SWITCH_OUTLINE_LIGHT }
+
+    let t = v.spring("${key}_t", if on { 1.0 } else { 0.0 }, native.SNAPPY)
+    let track_bg = native.Color.mix(track_off, accent, t)
+    let track_border = native.Color.mix(outline, accent, t)
+    let thumb_bg = native.Color.mix(outline, native.WHITE, t)
+    let thumb_x = SWITCH_THUMB_OFF_X + t * (SWITCH_THUMB_ON_X - SWITCH_THUMB_OFF_X)
+    let thumb_scale = SWITCH_THUMB_OFF_SCALE + t * (1.0 - SWITCH_THUMB_OFF_SCALE)
+
+    let track_style = native.Style {
+        width: SWITCH_TRACK_WIDTH
+        height: SWITCH_TRACK_HEIGHT
+        radius: SWITCH_TRACK_HEIGHT * 0.5
+        border_width: 2.0
+        border_color: track_border
+        background: track_bg
+        justify: .Center
+        opacity: if opts.disabled { 0.45 } else { native.UNSET }
+    }
+    let _ = v.begin(key, native.V_VIEW, track_style)
+    defer v.close()
+    v.role(.Switch)
+    if opts.label.len() > 0 { v.label(opts.label) }
+    if !opts.disabled { v.on_press(send(!on)) }
+    if v.skips() { return }
+    v.space("thumb", native.Style {
+        width: SWITCH_THUMB_SIZE
+        height: SWITCH_THUMB_SIZE
+        radius: SWITCH_THUMB_SIZE * 0.5
+        background: thumb_bg
+        move_x: thumb_x
+        scale: thumb_scale
+    })
+}

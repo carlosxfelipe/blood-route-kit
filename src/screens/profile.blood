@@ -89,7 +89,7 @@ pub fn profile(s: State, mut v: native.View<Msg>) {
                     v.on_press(Msg.ToggleNotifications)
                     v.lines("label", "Notifications", 1, native.Style { color: ink, ..PREF_TITLE })
                 }
-                v.switch("switch", s.notifications, BLOOD, { on => Msg.SetNotifications(on) })
+                switch("switch", s.notifications, SwitchOptions { tint: BLOOD, dark: .Some(dark), label: "Notifications" }, { on => Msg.SetNotifications(on) }, mut v)
             }
 
             v.space("divider", native.Style { background: ink.fade(0.10), ..PREFS_DIVIDER })
