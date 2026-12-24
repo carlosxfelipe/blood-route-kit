@@ -6,6 +6,16 @@
 
 Mobile starter kit built with [Blood](https://blood-lang.org) and [Blood Native](https://github.com/erkamyaman/blood-native) (real native iOS and Android views inside Expo).
 
+## Preview
+
+### Light Mode
+
+![Blood Route Kit — Light Mode (Home, Explore, Profile)](preview/screens-light.png)
+
+### Dark Mode
+
+![Blood Route Kit — Dark Mode (Home, Explore, Profile)](preview/screens-dark.png)
+
 ## Clone
 
 ```sh
