@@ -1,0 +1,74 @@
+namespace app
+
+// Centralized color palette and theme helpers for light and dark mode.
+
+pub const BLOOD: native.Color = native.rgb(0xC4122F)
+pub const BLOOD_BRIGHT: native.Color = native.rgb(0xFF5C75)
+
+// Text and surface colors
+pub const INK_LIGHT: native.Color = native.rgb(0x16090C)
+pub const INK_DARK: native.Color = native.rgb(0xF7F1F1)
+pub const PAPER_LIGHT: native.Color = native.rgb(0xF3F4F6)
+pub const PAPER_DARK: native.Color = native.rgb(0x100B0C)
+pub const SURFACE_LOW_DARK: native.Color = native.rgb(0x1C1416)
+pub const SURFACE_HIGH_LIGHT: native.Color = native.rgb(0xE8E3E5)
+pub const SURFACE_HIGH_DARK: native.Color = native.rgb(0x2B2022)
+
+// Button variant and state colors
+pub const BUTTON_DISABLED_BG_LIGHT: native.Color = native.rgb(0xDDD6D8)
+pub const BUTTON_DISABLED_BG_DARK: native.Color = native.rgb(0x2C2224)
+pub const BUTTON_TONAL_BG_LIGHT: native.Color = native.rgb(0xF9E3E7)
+pub const BUTTON_TONAL_BG_DARK: native.Color = native.rgb(0x38151C)
+pub const BUTTON_TONAL_FG_LIGHT: native.Color = native.rgb(0x9E0E26)
+pub const BUTTON_TONAL_FG_DARK: native.Color = native.rgb(0xFFB3BF)
+
+// Blood simulation palette
+pub const CHAMBER_BG_LIGHT: native.Color = native.rgb(0x36050F)
+pub const CHAMBER_BG_DARK: native.Color = native.rgb(0x26040A)
+pub const CHAMBER_GRADIENT_LIGHT: native.Color = native.rgb(0x6D0B1E)
+pub const CHAMBER_GRADIENT_DARK: native.Color = native.rgb(0x520816)
+pub const CHAMBER_ACCENT: native.Color = native.rgb(0xFF4D6D)
+pub const AURA_OUTER_COLOR: native.Color = native.rgb(0xFF2E4D)
+pub const AURA_INNER_COLOR: native.Color = native.rgb(0xFB3758)
+pub const CELL_BG_COLOR: native.Color = native.rgb(0xE11D48)
+pub const CELL_DEEP_COLOR: native.Color = native.rgb(0x880B20)
+pub const CELL_HIGHLIGHT_COLOR: native.Color = native.rgb(0xFF8FA3)
+pub const CELL_DIMPLE_COLOR: native.Color = native.rgb(0x5A0716)
+pub const DROP_BG_COLOR: native.Color = native.rgb(0xFF3355)
+pub const DROP_DEEP_COLOR: native.Color = native.rgb(0x9E0B22)
+pub const DROP_BORDER_COLOR: native.Color = native.rgb(0xFFA3B2)
+pub const WAVE_BACK_GRADIENT: native.Color = native.rgb(0xB8102C)
+pub const WAVE_FRONT_GRADIENT: native.Color = native.rgb(0xE81C3E)
+pub const WAVE_FRONT_BORDER: native.Color = native.rgb(0xFF758F)
+pub const HUD_PAUSED_DOT: native.Color = native.rgb(0xA38B90)
+pub const HUD_LIVE_TEXT: native.Color = native.rgb(0xFFB3BF)
+
+/// The text color for the given dark mode flag.
+pub fn ink_for(dark: bool) -> native.Color {
+    if dark { INK_DARK } else { INK_LIGHT }
+}
+
+/// The page color for the given dark mode flag.
+pub fn paper_for(dark: bool) -> native.Color {
+    if dark { PAPER_DARK } else { PAPER_LIGHT }
+}
+
+/// The elevated card color for the given dark mode flag.
+pub fn surface_low_for(dark: bool) -> native.Color {
+    if dark { SURFACE_LOW_DARK } else { native.WHITE }
+}
+
+/// The secondary surface color for avatars and unselected chips.
+pub fn surface_high_for(dark: bool) -> native.Color {
+    if dark { SURFACE_HIGH_DARK } else { SURFACE_HIGH_LIGHT }
+}
+
+/// The text color for light and dark mode.
+pub fn ink_of(v: native.View<Msg>) -> native.Color {
+    ink_for(v.env.dark)
+}
+
+/// The page color for light and dark mode.
+pub fn paper_of(v: native.View<Msg>) -> native.Color {
+    paper_for(v.env.dark)
+}

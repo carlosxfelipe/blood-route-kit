@@ -1,0 +1,19 @@
+namespace app
+
+test "theme color helpers return distinct light and dark colors" {
+    assert ink_for(false) == INK_LIGHT
+    assert ink_for(true) == INK_DARK
+    assert ink_for(false) != ink_for(true)
+
+    assert paper_for(false) == PAPER_LIGHT
+    assert paper_for(true) == PAPER_DARK
+    assert paper_for(false) != paper_for(true)
+
+    assert surface_low_for(false) == native.WHITE
+    assert surface_low_for(true) == SURFACE_LOW_DARK
+    assert surface_low_for(false) != surface_low_for(true)
+
+    assert surface_high_for(false) == SURFACE_HIGH_LIGHT
+    assert surface_high_for(true) == SURFACE_HIGH_DARK
+    assert surface_high_for(false) != surface_high_for(true)
+}

@@ -4,8 +4,6 @@ namespace app
 // `primary_button` is generic over the message type. `counter` uses the app's
 // `Msg`: a generic closure that captures locals is refused by the checker today.
 
-pub const BLOOD: native.Color = native.rgb(0xC4122F)
-
 const COUNTER_LINE: native.Style = native.Style { flex: 1.0, justify: .Center }
 const COUNTER_TEXT: native.Style = native.Style { font_size: 168.0, weight: .Bold, letter_spacing: -6.0, tabular: true }
 const PRIMARY_BUTTON: native.Style = native.Style { padding_y: 17.0, radius: 16.0, background: BLOOD, color: native.WHITE, font_size: 18.0, weight: .Semibold, press_scale: 0.97 }
@@ -39,11 +37,11 @@ priv struct ButtonPalette {
 }
 
 priv fn button_palette(variant: ButtonVariant, disabled: bool, dark: bool, ink: native.Color) -> ButtonPalette {
-    let accent = if dark { native.rgb(0xFF5C75) } else { BLOOD }
+    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
     if disabled {
         let bg = match variant {
-            .Filled => if dark { native.rgb(0x2C2224) } else { native.rgb(0xDDD6D8) }
-            .Tonal => if dark { native.rgb(0x2C2224) } else { native.rgb(0xDDD6D8) }
+            .Filled => if dark { BUTTON_DISABLED_BG_DARK } else { BUTTON_DISABLED_BG_LIGHT }
+            .Tonal => if dark { BUTTON_DISABLED_BG_DARK } else { BUTTON_DISABLED_BG_LIGHT }
             .Outlined => native.CLEAR
             .Text => native.CLEAR
         }
@@ -56,43 +54,13 @@ priv fn button_palette(variant: ButtonVariant, disabled: bool, dark: bool, ink: 
     match variant {
         .Filled => ButtonPalette { bg: BLOOD, fg: native.WHITE, border: native.CLEAR }
         .Tonal => ButtonPalette {
-            bg: if dark { native.rgb(0x38151C) } else { native.rgb(0xF9E3E7) }
-            fg: if dark { native.rgb(0xFFB3BF) } else { native.rgb(0x9E0E26) }
+            bg: if dark { BUTTON_TONAL_BG_DARK } else { BUTTON_TONAL_BG_LIGHT }
+            fg: if dark { BUTTON_TONAL_FG_DARK } else { BUTTON_TONAL_FG_LIGHT }
             border: native.CLEAR
         }
         .Outlined => ButtonPalette { bg: native.CLEAR, fg: accent, border: ink.fade(0.18) }
         .Text => ButtonPalette { bg: native.CLEAR, fg: accent, border: native.CLEAR }
     }
-}
-
-/// The text color for the given dark mode flag.
-pub fn ink_for(dark: bool) -> native.Color {
-    if dark { native.rgb(0xF7F1F1) } else { native.rgb(0x16090C) }
-}
-
-/// The page color for the given dark mode flag.
-pub fn paper_for(dark: bool) -> native.Color {
-    if dark { native.rgb(0x100B0C) } else { native.rgb(0xF3F4F6) }
-}
-
-/// The elevated card color for the given dark mode flag.
-pub fn surface_low_for(dark: bool) -> native.Color {
-    if dark { native.rgb(0x1C1416) } else { native.WHITE }
-}
-
-/// The secondary surface color for avatars and unselected chips.
-pub fn surface_high_for(dark: bool) -> native.Color {
-    if dark { native.rgb(0x2B2022) } else { native.rgb(0xE8E3E5) }
-}
-
-/// The text color for light and dark mode.
-pub fn ink_of(v: native.View<Msg>) -> native.Color {
-    ink_for(v.env.dark)
-}
-
-/// The page color for light and dark mode.
-pub fn paper_of(v: native.View<Msg>) -> native.Color {
-    paper_for(v.env.dark)
 }
 
 /// A big centered number that bounces when it changes.
@@ -213,17 +181,17 @@ priv fn draw_blood_cell<Msg>(key: str, cell: BloodCellSpec, t: f32, surge: f32, 
         move_y: y
         rotate: rot
         scale: scale
-        background: native.rgb(0xE11D48).fade(cell.alpha)
-        gradient_to: native.rgb(0x880B20).fade(cell.alpha)
+        background: CELL_BG_COLOR.fade(cell.alpha)
+        gradient_to: CELL_DEEP_COLOR.fade(cell.alpha)
         gradient_angle: 135.0
         border_width: 1.5
-        border_color: native.rgb(0xFF8FA3).fade(cell.alpha * 0.42)
+        border_color: CELL_HIGHLIGHT_COLOR.fade(cell.alpha * 0.42)
     })
     v.space("dimple", native.Style {
         width: cell.size * 0.46
         height: h * 0.46
         radius: cell.size * 0.25
-        background: native.rgb(0x5A0716).fade(cell.alpha * 0.75)
+        background: CELL_DIMPLE_COLOR.fade(cell.alpha * 0.75)
     })
     v.close()
 }
@@ -273,11 +241,11 @@ priv fn draw_blood_drop<Msg>(tick: u64, surge: f32, mut v: native.View<Msg>) {
         move_y: drop_y
         scale: drop_scale
         opacity: drop_alpha
-        background: native.rgb(0xFF3355)
-        gradient_to: native.rgb(0x9E0B22)
+        background: DROP_BG_COLOR
+        gradient_to: DROP_DEEP_COLOR
         gradient_angle: 135.0
         border_width: 1.0
-        border_color: native.rgb(0xFFA3B2).fade(0.38)
+        border_color: DROP_BORDER_COLOR.fade(0.38)
     })
     v.space("shine", native.Style {
         position: .Absolute
@@ -306,7 +274,7 @@ priv fn draw_blood_drop<Msg>(tick: u64, surge: f32, mut v: native.View<Msg>) {
         height: 16.0
         radius: 8.0
         border_width: 2.0
-        border_color: native.rgb(0xFF8FA3).fade(ripple_alpha)
+        border_color: CELL_HIGHLIGHT_COLOR.fade(ripple_alpha)
         scale: ripple_scale
         opacity: ripple_alpha
     })
@@ -338,8 +306,8 @@ priv fn draw_blood_waves<Msg>(t: f32, surge: f32, mut v: native.View<Msg>) {
         move_x: bx
         move_y: by
         rotate: br
-        background: native.rgb(0x880B20).fade(0.88)
-        gradient_to: native.rgb(0xB8102C).fade(0.92)
+        background: CELL_DEEP_COLOR.fade(0.88)
+        gradient_to: WAVE_BACK_GRADIENT.fade(0.92)
         gradient_angle: 90.0
     })
     v.space("wave_front", native.Style {
@@ -352,10 +320,10 @@ priv fn draw_blood_waves<Msg>(t: f32, surge: f32, mut v: native.View<Msg>) {
         move_y: fy
         rotate: fr
         background: BLOOD
-        gradient_to: native.rgb(0xE81C3E)
+        gradient_to: WAVE_FRONT_GRADIENT
         gradient_angle: 90.0
         border_width: 1.0
-        border_color: native.rgb(0xFF758F).fade(0.32)
+        border_color: WAVE_FRONT_BORDER.fade(0.32)
     })
     v.close()
 }
@@ -377,14 +345,14 @@ priv fn draw_blood_hud<Msg>(sim: BloodSim, core_scale: f32, surge: f32, mut v: n
         height: 8.0
         radius: 4.0
         scale: if sim.playing { core_scale } else { 1.0 }
-        background: if sim.playing { native.rgb(0xFF4D6D) } else { native.rgb(0xA38B90) }
+        background: if sim.playing { CHAMBER_ACCENT } else { HUD_PAUSED_DOT }
     })
     v.lines("bpm", bpm_text, 1, native.Style { color: native.WHITE, ..BLOOD_HUD_TEXT })
     v.close()
 
     let _ = v.begin("status_pill", native.V_VIEW, native.Style { background: pill_bg, ..BLOOD_PILL })
     v.lines("status", if sim.playing { "LIVE" } else { "PAUSED" }, 1, native.Style {
-        color: if sim.playing { native.rgb(0xFFB3BF) } else { native.WHITE.fade(0.72) }
+        color: if sim.playing { HUD_LIVE_TEXT } else { native.WHITE.fade(0.72) }
         ..BLOOD_STATUS_TEXT
     })
     v.close()
@@ -425,11 +393,11 @@ pub fn blood_animation<Msg: std.Clone>(
         height: 204.0
         radius: 20.0
         overflow: .Hidden
-        background: if dark { native.rgb(0x26040A) } else { native.rgb(0x36050F) }
-        gradient_to: if dark { native.rgb(0x520816) } else { native.rgb(0x6D0B1E) }
+        background: if dark { CHAMBER_BG_DARK } else { CHAMBER_BG_LIGHT }
+        gradient_to: if dark { CHAMBER_GRADIENT_DARK } else { CHAMBER_GRADIENT_LIGHT }
         gradient_angle: 165.0
         border_width: 1.0
-        border_color: native.rgb(0xFF4D6D).fade(if dark { 0.22 } else { 0.30 })
+        border_color: CHAMBER_ACCENT.fade(if dark { 0.22 } else { 0.30 })
         shadow_y: 8.0
         shadow_blur: 18.0
         shadow_color: BLOOD.fade(0.28)
@@ -446,7 +414,7 @@ pub fn blood_animation<Msg: std.Clone>(
             radius: 74.0
             move_y: -10.0
             scale: aura_scale
-            background: native.rgb(0xFF2E4D).fade(aura_alpha)
+            background: AURA_OUTER_COLOR.fade(aura_alpha)
         })
         v.space("aura_inner", native.Style {
             position: .Absolute
@@ -455,7 +423,7 @@ pub fn blood_animation<Msg: std.Clone>(
             radius: 46.0
             move_y: -10.0
             scale: core_scale
-            background: native.rgb(0xFB3758).fade(aura_alpha + 0.10)
+            background: AURA_INNER_COLOR.fade(aura_alpha + 0.10)
         })
         v.close()
 
