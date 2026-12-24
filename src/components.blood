@@ -1,0 +1,36 @@
+namespace app
+
+// Reusable pieces for the screens of this app.
+// `primary_button` is generic over the message type. `counter` uses the app's
+// `Msg`: a generic closure that captures locals is refused by the checker today.
+
+pub const BLOOD: native.Color = native.rgb(0xC4122F)
+
+const COUNTER_LINE: native.Style = native.Style { flex: 1.0, justify: .Center }
+const COUNTER_TEXT: native.Style = native.Style { font_size: 168.0, weight: .Bold, letter_spacing: -6.0, tabular: true }
+const PRIMARY_BUTTON: native.Style = native.Style { padding_y: 17.0, radius: 16.0, background: BLOOD, color: native.WHITE, font_size: 18.0, weight: .Semibold, press_scale: 0.97 }
+
+/// The text color for light and dark mode.
+pub fn ink_of(v: native.View<Msg>) -> native.Color {
+    if v.env.dark { native.rgb(0xF7F1F1) } else { native.rgb(0x16090C) }
+}
+
+/// The page color for light and dark mode.
+pub fn paper_of(v: native.View<Msg>) -> native.Color {
+    if v.env.dark { native.rgb(0x100B0C) } else { native.rgb(0xF3F4F6) }
+}
+
+/// A big centered number that bounces when it changes.
+/// Draws `key/value`.
+pub fn counter(key: str, value: u64, ink: native.Color, mut v: native.View<Msg>) {
+    let to = value.to_f32()
+    let beat = 1.0 + (to - v.spring("${key}_beat", to, native.BOUNCY)) * 0.18
+    v.row(key, COUNTER_LINE) { v =>
+        v.text("value", "$value", native.Style { color: ink, scale: beat, ..COUNTER_TEXT })
+    }
+}
+
+/// The filled red button. Sends `msg` when pressed.
+pub fn primary_button<Msg>(key: str, label: str, move msg: Msg, mut v: native.View<Msg>) {
+    v.button(key, label, move msg, PRIMARY_BUTTON)
+}

@@ -1,0 +1,20 @@
+namespace app
+
+const EMPTY_PAGE: native.Style = native.Style { flex: 1.0, justify: .Center, align: .Center }
+const EMPTY_TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6 }
+
+/// Explore screen. Empty for now.
+pub fn explore(mut v: native.View<Msg>) {
+    let ink = ink_of(v)
+    v.col("explore", EMPTY_PAGE) { v =>
+        v.text("title", "Explore", native.Style { color: ink, ..EMPTY_TITLE })
+    }
+}
+
+/// Profile screen. Empty for now.
+pub fn profile(mut v: native.View<Msg>) {
+    let ink = ink_of(v)
+    v.col("profile", EMPTY_PAGE) { v =>
+        v.text("title", "Profile", native.Style { color: ink, ..EMPTY_TITLE })
+    }
+}

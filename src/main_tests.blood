@@ -2,15 +2,36 @@ namespace app
 
 test "a tap counts" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    assert t.text("page/line/count") == "0"
-    t.tap("page/tap")
-    t.tap("page/tap")
-    assert t.text("page/line/count") == "2"
+    assert t.text("app/home/counter/value") == "0"
+    t.tap("app/home/tap")
+    t.tap("app/home/tap")
+    assert t.text("app/home/counter/value") == "2"
     assert t.called("haptics", "play") == "[\"light\"]"
 }
 
 test "dark mode changes the page" {
     let light = native.Test.open<State, Msg>(State {}, draw, on)
     let dark = native.Test.open_in<State, Msg>(State {}, native.Env { dark: true }, draw, on)
-    assert light.prop("page", "backgroundColor") != dark.prop("page", "backgroundColor")
+    assert light.prop("app", "backgroundColor") != dark.prop("app", "backgroundColor")
+}
+
+test "the tab bar moves between screens" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    assert t.has("app/home")
+    t.tap("app/tabs/explore")
+    assert t.app.state.tab == Tab.Explore
+    assert t.has("app/explore")
+    assert !t.has("app/home")
+    t.tap("app/tabs/profile")
+    assert t.has("app/profile")
+    t.tap("app/tabs/home")
+    assert t.has("app/home")
+}
+
+test "the count stays when coming back home" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("app/home/tap")
+    t.tap("app/tabs/profile")
+    t.tap("app/tabs/home")
+    assert t.text("app/home/counter/value") == "1"
 }
