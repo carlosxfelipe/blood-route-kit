@@ -16,6 +16,13 @@ Mobile starter kit built with [Blood](https://blood-lang.org) and [Blood Native]
 
 ![Blood Route Kit — Dark Mode (Home, Explore, Profile)](preview/screens-dark.png)
 
+## Prerequisites
+
+This project uses **Blood `v0.0.22`** and **`blood-native ^0.1.0`**. To run, test, or build locally, you need **Node.js**, the **Blood** compiler, and **Clang 16+ / `lld`** with WebAssembly support.
+
+- **Install Blood (macOS, Linux & Windows):** follow the official instructions at [blood-lang.org](https://blood-lang.org) or download a release from [GitHub Releases](https://github.com/anomalyco/blood/releases).
+- **Blood Native setup:** see the [Blood Native repository](https://github.com/erkamyaman/blood-native) for platform requirements, or run `npm run doctor` after installing dependencies.
+
 ## Clone
 
 ```sh
@@ -90,7 +97,17 @@ Export a standalone static WebAssembly bundle (`index.html`, `runtime.js`, `app.
 npm run build:web
 ```
 
+Or directly via Blood Native:
+
+```sh
+npx blood-native export dist
+```
+
 You can deploy the generated `dist/` folder directly to any static host (such as Netlify via drag-and-drop or `netlify deploy --prod --dir=dist`). Note that `npm run build:web` requires the Blood compiler and WebAssembly `clang`/`lld` toolchain on the machine running the build, so default CI containers like Netlify's cannot build it without installing them first.
+
+## Editor Support (VS Code / Antigravity IDE)
+
+For `.blood` syntax highlighting, language server support, and file icons, install the **[Blood](https://github.com/LegacyCodeHQ/vscode-blood)** extension (`legacycodehq.blood`) in VS Code or Antigravity IDE.
 
 ## Notes
 
