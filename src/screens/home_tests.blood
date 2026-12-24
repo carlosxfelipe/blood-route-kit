@@ -8,3 +8,11 @@ test "home uses the counter and the button" {
     t.tap("app/home/tap")
     assert t.app.state.taps == 8
 }
+
+test "home compacts typography and spacing on short web viewports" {
+    let tall = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web, width: 393.0, height: 852.0, top: 0.0, bottom: 0.0 }, draw, on)
+    let short = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web, width: 393.0, height: 380.0, top: 0.0, bottom: 0.0 }, draw, on)
+    assert tall.prop("app/home/title", "fontSize") == "30.0"
+    assert short.prop("app/home/title", "fontSize") == "24.0"
+    assert short.prop("app/home/counter/value", "fontSize") != "168.0"
+}

@@ -1,16 +1,34 @@
 namespace app
 
-const HOME_PAGE: native.Style = native.Style { flex: 1.0, justify: .End, padding_x: 24.0, padding_bottom: 24.0, gap: 10.0 }
-const HOME_TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6 }
-const HOME_HINT: native.Style = native.Style { font_size: 17.0, line_height: 24.0, margin_bottom: 14.0 }
-
-/// The home screen, built from `counter` and `primary_button`.
+/// The home screen, built from `counter` and `primary_button`, adapting spacing on short viewports.
 pub fn home(s: State, mut v: native.View<Msg>) {
     let ink = ink_for(dark_of(s, v))
-    v.col("home", HOME_PAGE) { v =>
+    let compact = v.env.height < 600.0
+    let page = native.Style {
+        flex: 1.0
+        justify: .End
+        padding_top: v.env.top + (if compact { 8.0 } else { 16.0 })
+        padding_x: 24.0
+        padding_bottom: if compact { 14.0 } else { 24.0 }
+        gap: if compact { 6.0 } else { 10.0 }
+    }
+    let title_style = native.Style {
+        color: ink
+        font_size: if compact { 24.0 } else { 30.0 }
+        line_height: if compact { 30.0 } else { 36.0 }
+        weight: .Bold
+        letter_spacing: -0.6
+    }
+    let hint_style = native.Style {
+        color: ink.fade(0.65)
+        font_size: if compact { 15.0 } else { 17.0 }
+        line_height: if compact { 20.0 } else { 24.0 }
+        margin_bottom: if compact { 6.0 } else { 14.0 }
+    }
+    v.col("home", page) { v =>
         counter("counter", s.taps, ink, mut v)
-        v.text("title", "Your app, in Blood", native.Style { color: ink, ..HOME_TITLE })
-        v.text("hint", "Change src/main.blood and save. The screen follows and the count stays.", native.Style { color: ink.fade(0.65), ..HOME_HINT })
+        v.text("title", "Your app, in Blood", title_style)
+        v.text("hint", "Change src/main.blood and save. The screen follows and the count stays.", hint_style)
         primary_button("tap", "Tap", Msg.Tap, mut v)
     }
 }

@@ -11,4 +11,16 @@ test "counter renders formatted value and adapts text color to dark mode" {
     let dark = native.Test.open_in<State, Msg>(State { taps: 42 }, native.Env { dark: true }, draw_counter_test, on)
     assert light.text("root/counter/value") == "42"
     assert light.prop("root/counter/value", "color") != dark.prop("root/counter/value", "color")
+    assert light.prop("root/counter/value", "fontSize") == "168.0"
+}
+
+test "counter scales down on short viewports to avoid clipping" {
+    let short = native.Test.open_in<State, Msg>(
+        State { taps: 5 },
+        native.Env { platform: .Web, width: 393.0, height: 380.0, top: 0.0, bottom: 0.0 },
+        draw_counter_test,
+        on,
+    )
+    assert short.text("root/counter/value") == "5"
+    assert short.prop("root/counter/value", "fontSize") != "168.0"
 }
