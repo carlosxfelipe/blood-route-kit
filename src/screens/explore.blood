@@ -42,14 +42,14 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
                 v.space("gap_states", native.Style { height: 24.0 })
                 section_title("states_title", "Icons & States", ink, mut v)
                 v.row("states", ROW_WRAP) { v =>
-                    button("left_icon", "Left Icon", Msg.ExploreTap, ButtonOptions { left_icon: "+", dark: theme_dark }, mut v)
-                    button("right_icon", "Right Icon", Msg.ExploreTap, ButtonOptions { variant: .Outlined, right_icon: "→", dark: theme_dark }, mut v)
+                    button("left_icon", "Left Icon", Msg.ExploreTap, ButtonOptions { left_icon: .Some(.Plus), dark: theme_dark }, mut v)
+                    button("right_icon", "Right Icon", Msg.ExploreTap, ButtonOptions { variant: .Outlined, right_icon: .Some(.ArrowRight), dark: theme_dark }, mut v)
                     button("disabled", "Disabled", Msg.ExploreTap, ButtonOptions { disabled: true, dark: theme_dark }, mut v)
                     button("loading", "Tap to Load", Msg.ExploreLoad, ButtonOptions { variant: .Tonal, loading: s.explore_loading, dark: theme_dark }, mut v)
                 }
 
                 v.space("gap_full", native.Style { height: 12.0 })
-                button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: "✓", full_width: true, dark: theme_dark }, mut v)
+                button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: .Some(.Check), full_width: true, dark: theme_dark }, mut v)
                 v.space("bottom_pad", native.Style { height: 28.0 })
             }
         }

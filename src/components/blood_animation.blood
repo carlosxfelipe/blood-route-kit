@@ -311,7 +311,7 @@ pub fn blood_animation<Msg: std.Clone>(
     v.close()
 
     let _ = v.begin("controls", native.V_VIEW, native.Style { dir: .Row, gap: 10.0, align: .Center })
-    button("pulse", "Pulse", move on_pulse, ButtonOptions { left_icon: "♥", height: 42.0, dark: .Some(dark) }, mut v)
+    button("pulse", "Pulse", move on_pulse, ButtonOptions { left_icon: .Some(.Heart), height: 42.0, dark: .Some(dark) }, mut v)
     button("toggle", if sim.playing { "Pause" } else { "Resume" }, move on_toggle, ButtonOptions { variant: .Tonal, height: 42.0, dark: .Some(dark) }, mut v)
     v.close()
 }

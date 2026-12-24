@@ -19,7 +19,7 @@ test "button variants apply distinct surface and border props" {
     assert text_btn.prop("root/btn", "borderWidth") == ""
 }
 
-@derive(Eq)
+@derive(Copy, Eq)
 priv struct ButtonTestState {
     count: u64 = 0
     opts: ButtonOptions = ButtonOptions {}
@@ -44,11 +44,11 @@ priv fn on_btn_test(mut s: ButtonTestState, move msg: ButtonTestMsg, mut cmds: n
 }
 
 priv fn open_button_case(
-    move opts: ButtonOptions,
+    opts: ButtonOptions,
     dark: bool,
 ) -> native.Test<ButtonTestState, ButtonTestMsg> {
     native.Test.open_in<ButtonTestState, ButtonTestMsg>(
-        ButtonTestState { opts: move opts },
+        ButtonTestState { opts },
         native.Env { dark },
         draw_btn_test,
         on_btn_test,
@@ -57,8 +57,8 @@ priv fn open_button_case(
 
 test "button renders icons, sizing, and full width" {
     let t = open_button_case(ButtonOptions {
-        left_icon: "+"
-        right_icon: "→"
+        left_icon: .Some(.Plus)
+        right_icon: .Some(.ArrowRight)
         full_width: true
         height: 40.0
         radius: 20.0

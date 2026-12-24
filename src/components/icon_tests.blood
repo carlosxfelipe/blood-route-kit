@@ -1,0 +1,47 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct IconTestState {
+    name: IconName = .Home
+}
+
+@derive(Copy, Eq)
+priv enum IconTestMsg {
+    Noop
+}
+
+priv fn draw_icon_test(s: IconTestState, mut v: native.View<IconTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        icon("ic", s.name, IconOptions { size: 22.0, line_height: 26.0, color: BLOOD }, mut v)
+    }
+}
+
+priv fn on_icon_test(mut s: IconTestState, move msg: IconTestMsg, mut cmds: native.Cmds<IconTestMsg>) {
+    let _ = s
+    let _ = msg
+    let _ = cmds
+}
+
+test "icon renders typed glyphs with size, line_height, and color" {
+    let t = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name: .Home }, draw_icon_test, on_icon_test)
+    assert t.text("root/ic") == "⌂"
+    assert t.prop("root/ic", "fontSize") == "22.0"
+    assert t.prop("root/ic", "lineHeight") == "26.0"
+    assert t.prop("root/ic", "color") != ""
+
+    let heart = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name: .Heart }, draw_icon_test, on_icon_test)
+    assert heart.text("root/ic") == "♥"
+}
+
+priv fn draw_default_icon_test(_s: IconTestState, mut v: native.View<IconTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        icon("ic", .Check, IconOptions {}, mut v)
+    }
+}
+
+test "icon adapts default ink color to light and dark mode" {
+    let light = native.Test.open_in<IconTestState, IconTestMsg>(IconTestState {}, native.Env { dark: false }, draw_default_icon_test, on_icon_test)
+    let dark = native.Test.open_in<IconTestState, IconTestMsg>(IconTestState {}, native.Env { dark: true }, draw_default_icon_test, on_icon_test)
+    assert light.text("root/ic") == "✓"
+    assert light.prop("root/ic", "color") != dark.prop("root/ic", "color")
+}

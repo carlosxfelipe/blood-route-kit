@@ -1,0 +1,55 @@
+namespace app
+
+@derive(Copy, Eq)
+pub enum IconName {
+    Home
+    Explore
+    Profile
+    Plus
+    ArrowRight
+    ArrowLeft
+    Check
+    Close
+    Heart
+    Search
+    Settings
+    Star
+}
+
+@derive(Copy, Eq)
+pub struct IconOptions {
+    pub size: f32 = 20.0
+    pub color: native.Color = native.CLEAR
+    pub weight: native.Weight = .Semibold
+    pub line_height: f32 = native.UNSET
+}
+
+/// Returns the Unicode glyph representing `IconName`.
+pub fn IconName.glyph(n: IconName) -> str {
+    match n {
+        .Home => "⌂"
+        .Explore => "◎"
+        .Profile => "◉"
+        .Plus => "+"
+        .ArrowRight => "→"
+        .ArrowLeft => "←"
+        .Check => "✓"
+        .Close => "✕"
+        .Heart => "♥"
+        .Search => "⌕"
+        .Settings => "⚙"
+        .Star => "★"
+    }
+}
+
+/// Centralized typed icon component rendered via native text glyphs for consistent tinting across iOS, Android, and Web.
+pub fn icon<Msg>(key: str, name: IconName, opts: IconOptions, mut v: native.View<Msg>) {
+    let lh = if opts.line_height != native.UNSET { opts.line_height } else { opts.size + 4.0 }
+    v.lines(key, name.glyph(), 1, native.Style {
+        font_size: opts.size
+        line_height: lh
+        weight: opts.weight
+        color: opts.color
+        text_align: .Center
+    })
+}

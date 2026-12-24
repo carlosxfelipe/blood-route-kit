@@ -6,17 +6,16 @@ const PRIMARY_BUTTON: native.Style = native.Style { padding_y: 17.0, radius: 16.
 const BUTTON_INNER: native.Style = native.Style { justify: .Center, align: .Center }
 const BUTTON_CONTENT: native.Style = native.Style { gap: 8.0, justify: .Center, align: .Center }
 const BUTTON_LABEL: native.Style = native.Style { font_size: 14.0, line_height: 20.0, weight: .Semibold }
-const BUTTON_ICON: native.Style = native.Style { font_size: 16.0, line_height: 20.0, weight: .Semibold }
 const BUTTON_SPINNER_WRAP: native.Style = native.Style { position: .Absolute, width: 20.0, height: 20.0, justify: .Center, align: .Center }
 
 @derive(Copy, Eq)
 pub enum ButtonVariant { Filled, Tonal, Outlined, Text }
 
-@derive(Eq)
+@derive(Copy, Eq)
 pub struct ButtonOptions {
     pub variant: ButtonVariant = .Filled
-    pub left_icon: str = ""
-    pub right_icon: str = ""
+    pub left_icon: Option<IconName> = .None
+    pub right_icon: Option<IconName> = .None
     pub disabled: bool = false
     pub loading: bool = false
     pub full_width: bool = false
@@ -100,12 +99,12 @@ pub fn button<Msg>(key: str, label: str, move msg: Msg, opts: ButtonOptions, mut
         opacity: if opts.loading { 0.0 } else { 1.0 }
         ..BUTTON_CONTENT
     })
-    if !opts.left_icon.is_empty() {
-        v.text("left_icon", opts.left_icon, native.Style { color: palette.fg, ..BUTTON_ICON })
+    if opts.left_icon is .Some(ic) {
+        icon("left_icon", ic, IconOptions { size: 16.0, line_height: 20.0, color: palette.fg }, mut v)
     }
     v.lines("label", label, 1, native.Style { color: palette.fg, ..BUTTON_LABEL })
-    if !opts.right_icon.is_empty() {
-        v.text("right_icon", opts.right_icon, native.Style { color: palette.fg, ..BUTTON_ICON })
+    if opts.right_icon is .Some(ic) {
+        icon("right_icon", ic, IconOptions { size: 16.0, line_height: 20.0, color: palette.fg }, mut v)
     }
     v.close()
     if opts.loading {

@@ -2,7 +2,6 @@ namespace app
 
 const TAB_BAR: native.Style = native.Style { dir: .Row, padding_top: 8.0, border_top: 0.5 }
 const TAB_ITEM: native.Style = native.Style { flex: 1.0, align: .Center, gap: 2.0, padding_y: 4.0, press_opacity: 0.6 }
-const TAB_ICON: native.Style = native.Style { font_size: 22.0, line_height: 26.0 }
 const TAB_LABEL: native.Style = native.Style { font_size: 11.0, weight: .Medium }
 
 pub fn Tab.key(t: Tab) -> str {
@@ -21,11 +20,11 @@ pub fn Tab.label(t: Tab) -> str {
     }
 }
 
-pub fn Tab.icon(t: Tab) -> str {
+pub fn Tab.icon(t: Tab) -> IconName {
     match t {
-        .Home => "⌂"
-        .Explore => "◎"
-        .Profile => "◉"
+        .Home => .Home
+        .Explore => .Explore
+        .Profile => .Profile
     }
 }
 
@@ -41,7 +40,7 @@ pub fn tab_bar(current: Tab, dark: bool, mut v: native.View<Msg>) {
                 v.on_press(Msg.Go(tab))
                 v.role(.Button)
                 v.label(tab.label())
-                v.text("icon", tab.icon(), native.Style { color: color, ..TAB_ICON })
+                icon("icon", tab.icon(), IconOptions { size: 22.0, line_height: 26.0, color: color, weight: .Auto }, mut v)
                 v.text("label", tab.label(), native.Style { color: color, ..TAB_LABEL })
             }
         }

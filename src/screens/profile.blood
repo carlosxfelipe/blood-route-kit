@@ -2,7 +2,6 @@ namespace app
 
 const PROFILE_HEADER: native.Style = native.Style { align: .Center, margin_bottom: 24.0 }
 const PROFILE_AVATAR: native.Style = native.Style { width: 88.0, height: 88.0, radius: 44.0, justify: .Center, align: .Center, margin_bottom: 14.0 }
-const PROFILE_AVATAR_ICON: native.Style = native.Style { font_size: 36.0, line_height: 42.0 }
 const PROFILE_NAME: native.Style = native.Style { font_size: 24.0, line_height: 30.0, weight: .Semibold }
 const PROFILE_HANDLE: native.Style = native.Style { font_size: 14.0, line_height: 20.0, margin_top: 4.0 }
 
@@ -70,7 +69,7 @@ pub fn profile(s: State, mut v: native.View<Msg>) {
     v.scroll_with("profile", page, native.ScrollOptions { bars: false }) { v =>
         v.col("header", PROFILE_HEADER) { v =>
             v.col("avatar", native.Style { background: surface_high, ..PROFILE_AVATAR }) { v =>
-                v.text("icon", "◉", native.Style { color: ink, ..PROFILE_AVATAR_ICON })
+                icon("icon", .Profile, IconOptions { size: 36.0, line_height: 42.0, color: ink, weight: .Auto }, mut v)
             }
             v.lines("name", "Carlos Felipe", 1, native.Style { color: ink, ..PROFILE_NAME })
             v.lines("handle", "@carlosxfelipe", 1, native.Style { color: muted, ..PROFILE_HANDLE })
