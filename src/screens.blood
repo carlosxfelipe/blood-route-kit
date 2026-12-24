@@ -2,12 +2,45 @@ namespace app
 
 const EMPTY_PAGE: native.Style = native.Style { flex: 1.0, justify: .Center, align: .Center }
 const EMPTY_TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6 }
+const EXPLORE_TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6, margin_bottom: 20.0 }
+const SECTION_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold, margin_bottom: 12.0 }
+const ROW_WRAP: native.Style = native.Style { wrap: true, gap: 12.0 }
 
-/// Explore screen. Empty for now.
-pub fn explore(mut v: native.View<Msg>) {
+priv fn section_title(key: str, title: str, ink: native.Color, mut v: native.View<Msg>) {
+    v.lines(key, title, 1, native.Style { color: ink, ..SECTION_TITLE })
+}
+
+/// Explore screen demonstrating Blood button variants, icons, and states.
+pub fn explore(s: State, mut v: native.View<Msg>) {
     let ink = ink_of(v)
-    v.col("explore", EMPTY_PAGE) { v =>
-        v.text("title", "Explore", native.Style { color: ink, ..EMPTY_TITLE })
+    let page = native.Style {
+        flex: 1.0
+        padding_top: v.env.top + 16.0
+        padding_x: 16.0
+        padding_bottom: 28.0
+    }
+    v.scroll_with("explore", page, native.ScrollOptions { bars: false }) { v =>
+        v.text("title", "Explore", native.Style { color: ink, ..EXPLORE_TITLE })
+
+        section_title("variants_title", "Button Variants", ink, mut v)
+        v.row("variants", ROW_WRAP) { v =>
+            button("filled", "Filled", Msg.ExploreTap, ButtonOptions {}, mut v)
+            button("tonal", "Tonal", Msg.ExploreTap, ButtonOptions { variant: .Tonal }, mut v)
+            button("outlined", "Outlined", Msg.ExploreTap, ButtonOptions { variant: .Outlined }, mut v)
+            button("text", "Text", Msg.ExploreTap, ButtonOptions { variant: .Text }, mut v)
+        }
+
+        v.space("gap_states", native.Style { height: 24.0 })
+        section_title("states_title", "Icons & States", ink, mut v)
+        v.row("states", ROW_WRAP) { v =>
+            button("left_icon", "Left Icon", Msg.ExploreTap, ButtonOptions { left_icon: "+" }, mut v)
+            button("right_icon", "Right Icon", Msg.ExploreTap, ButtonOptions { variant: .Outlined, right_icon: "→" }, mut v)
+            button("disabled", "Disabled", Msg.ExploreTap, ButtonOptions { disabled: true }, mut v)
+            button("loading", "Tap to Load", Msg.ExploreLoad, ButtonOptions { variant: .Tonal, loading: s.explore_loading }, mut v)
+        }
+
+        v.space("gap_full", native.Style { height: 12.0 })
+        button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: "✓", full_width: true }, mut v)
     }
 }
 

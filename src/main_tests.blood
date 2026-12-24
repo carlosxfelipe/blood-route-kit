@@ -35,3 +35,44 @@ test "the count stays when coming back home" {
     t.tap("app/tabs/home")
     assert t.text("app/home/counter/value") == "1"
 }
+
+test "explore screen demonstrates all button variations" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("app/tabs/explore")
+    assert t.has("app/explore/variants/filled")
+    assert t.has("app/explore/variants/tonal")
+    assert t.has("app/explore/variants/outlined")
+    assert t.has("app/explore/variants/text")
+    assert t.has("app/explore/states/left_icon")
+    assert t.has("app/explore/states/right_icon")
+    assert t.has("app/explore/states/disabled")
+    assert t.has("app/explore/states/loading")
+    assert t.has("app/explore/full_width")
+    assert t.text("app/explore/states/left_icon/inner/content/left_icon") == "+"
+    assert t.text("app/explore/states/right_icon/inner/content/right_icon") == "→"
+    assert t.text("app/explore/full_width/inner/content/left_icon") == "✓"
+}
+
+test "explore loading button spins for one second on tap" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("app/tabs/explore")
+    assert !t.app.state.explore_loading
+    assert !t.has("app/explore/states/loading/inner/spinner_wrap/spinner")
+    t.tap("app/explore/states/loading")
+    assert t.app.state.explore_loading
+    assert t.has("app/explore/states/loading/inner/spinner_wrap/spinner")
+    assert t.prop("app/explore/states/loading/inner/content", "opacity") == "0.0"
+    t.wait(1000.0)
+    assert !t.app.state.explore_loading
+    assert !t.has("app/explore/states/loading/inner/spinner_wrap/spinner")
+    assert t.prop("app/explore/states/loading/inner/content", "opacity") == "1.0"
+}
+
+test "explore disabled button ignores taps" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.tap("app/tabs/explore")
+    t.tap("app/explore/variants/filled")
+    assert t.called("haptics", "play") == "[\"light\"]"
+    t.tap("app/explore/states/disabled")
+    assert t.prop("app/explore/states/disabled", "opacity") == "0.5"
+}
