@@ -1,53 +1,174 @@
 namespace app
 
-const EMPTY_PAGE: native.Style = native.Style { flex: 1.0, justify: .Center, align: .Center }
-const EMPTY_TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6 }
-const EXPLORE_TITLE: native.Style = native.Style { font_size: 30.0, line_height: 36.0, weight: .Bold, letter_spacing: -0.6, margin_bottom: 20.0 }
 const SECTION_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold, margin_bottom: 12.0 }
 const ROW_WRAP: native.Style = native.Style { wrap: true, gap: 12.0 }
+
+const PROFILE_HEADER: native.Style = native.Style { align: .Center, margin_bottom: 24.0 }
+const PROFILE_AVATAR: native.Style = native.Style { width: 88.0, height: 88.0, radius: 44.0, justify: .Center, align: .Center, margin_bottom: 14.0 }
+const PROFILE_AVATAR_ICON: native.Style = native.Style { font_size: 36.0, line_height: 42.0 }
+const PROFILE_NAME: native.Style = native.Style { font_size: 24.0, line_height: 30.0, weight: .Semibold }
+const PROFILE_HANDLE: native.Style = native.Style { font_size: 14.0, line_height: 20.0, margin_top: 4.0 }
+
+const STATS_CARD: native.Style = native.Style { dir: .Row, justify: .Around, padding_y: 16.0, padding_x: 12.0, radius: 16.0, margin_bottom: 24.0 }
+const STAT_ITEM: native.Style = native.Style { flex: 1.0, align: .Center }
+const STAT_VALUE: native.Style = native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold, tabular: true }
+const STAT_LABEL: native.Style = native.Style { font_size: 12.0, line_height: 16.0, margin_top: 2.0 }
+
+const PREFS_HEADER: native.Style = native.Style { font_size: 13.0, line_height: 18.0, weight: .Medium, margin_bottom: 8.0, margin_left: 4.0 }
+const PREFS_CARD: native.Style = native.Style { radius: 16.0, margin_bottom: 20.0 }
+const NOTIF_ROW: native.Style = native.Style { justify: .Between, align: .Center, padding_y: 12.0, padding_x: 16.0 }
+const NOTIF_LABEL_WRAP: native.Style = native.Style { flex: 1.0, padding_y: 4.0, press_opacity: 0.7 }
+const PREF_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
+const PREFS_DIVIDER: native.Style = native.Style { height: 1.0, margin_x: 16.0 }
+
+const APPEARANCE_BLOCK: native.Style = native.Style { padding_y: 14.0, padding_x: 16.0, gap: 12.0 }
+const APPEARANCE_TOP: native.Style = native.Style { justify: .Between, align: .Center }
+const APPEARANCE_VALUE: native.Style = native.Style { font_size: 15.0, line_height: 20.0 }
+const APPEARANCE_OPTIONS: native.Style = native.Style { gap: 8.0 }
+const THEME_OPTION: native.Style = native.Style { flex: 1.0, padding_y: 8.0, align: .Center, justify: .Center, radius: 8.0, press_opacity: 0.78 }
+const THEME_OPTION_LABEL: native.Style = native.Style { font_size: 13.0, line_height: 18.0, weight: .Semibold }
+
+pub fn ThemeMode.key(m: ThemeMode) -> str {
+    match m {
+        .Light => "light"
+        .Dark => "dark"
+        .System => "system"
+    }
+}
+
+pub fn ThemeMode.label(m: ThemeMode) -> str {
+    match m {
+        .Light => "Light"
+        .Dark => "Dark"
+        .System => "System"
+    }
+}
 
 priv fn section_title(key: str, title: str, ink: native.Color, mut v: native.View<Msg>) {
     v.lines(key, title, 1, native.Style { color: ink, ..SECTION_TITLE })
 }
 
-/// Explore screen demonstrating Blood button variants, icons, and states.
+/// Explore screen in a native navigation stack with an "Explore" header, demonstrating Blood button variants, icons, and states.
 pub fn explore(s: State, mut v: native.View<Msg>) {
-    let ink = ink_of(v)
+    let dark = dark_of(s, v)
+    let ink = ink_for(dark)
+    let paper = paper_for(dark)
+    let theme_dark: Option<bool> = .Some(dark)
     let page = native.Style {
         flex: 1.0
-        padding_top: v.env.top + 16.0
+        padding_top: 16.0
         padding_x: 16.0
-        padding_bottom: 28.0
     }
-    v.scroll_with("explore", page, native.ScrollOptions { bars: false }) { v =>
-        v.text("title", "Explore", native.Style { color: ink, ..EXPLORE_TITLE })
+    v.stack("explore") { v =>
+        v.screen("main", native.Screen {
+            title: "Explore"
+            title_color: ink
+            tint: ink
+            bar: paper
+            background: paper
+        }) { v =>
+            v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>
+                section_title("variants_title", "Button Variants", ink, mut v)
+                v.row("variants", ROW_WRAP) { v =>
+                    button("filled", "Filled", Msg.ExploreTap, ButtonOptions { dark: theme_dark }, mut v)
+                    button("tonal", "Tonal", Msg.ExploreTap, ButtonOptions { variant: .Tonal, dark: theme_dark }, mut v)
+                    button("outlined", "Outlined", Msg.ExploreTap, ButtonOptions { variant: .Outlined, dark: theme_dark }, mut v)
+                    button("text", "Text", Msg.ExploreTap, ButtonOptions { variant: .Text, dark: theme_dark }, mut v)
+                }
 
-        section_title("variants_title", "Button Variants", ink, mut v)
-        v.row("variants", ROW_WRAP) { v =>
-            button("filled", "Filled", Msg.ExploreTap, ButtonOptions {}, mut v)
-            button("tonal", "Tonal", Msg.ExploreTap, ButtonOptions { variant: .Tonal }, mut v)
-            button("outlined", "Outlined", Msg.ExploreTap, ButtonOptions { variant: .Outlined }, mut v)
-            button("text", "Text", Msg.ExploreTap, ButtonOptions { variant: .Text }, mut v)
+                v.space("gap_states", native.Style { height: 24.0 })
+                section_title("states_title", "Icons & States", ink, mut v)
+                v.row("states", ROW_WRAP) { v =>
+                    button("left_icon", "Left Icon", Msg.ExploreTap, ButtonOptions { left_icon: "+", dark: theme_dark }, mut v)
+                    button("right_icon", "Right Icon", Msg.ExploreTap, ButtonOptions { variant: .Outlined, right_icon: "→", dark: theme_dark }, mut v)
+                    button("disabled", "Disabled", Msg.ExploreTap, ButtonOptions { disabled: true, dark: theme_dark }, mut v)
+                    button("loading", "Tap to Load", Msg.ExploreLoad, ButtonOptions { variant: .Tonal, loading: s.explore_loading, dark: theme_dark }, mut v)
+                }
+
+                v.space("gap_full", native.Style { height: 12.0 })
+                button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: "✓", full_width: true, dark: theme_dark }, mut v)
+                v.space("bottom_pad", native.Style { height: 28.0 })
+            }
         }
-
-        v.space("gap_states", native.Style { height: 24.0 })
-        section_title("states_title", "Icons & States", ink, mut v)
-        v.row("states", ROW_WRAP) { v =>
-            button("left_icon", "Left Icon", Msg.ExploreTap, ButtonOptions { left_icon: "+" }, mut v)
-            button("right_icon", "Right Icon", Msg.ExploreTap, ButtonOptions { variant: .Outlined, right_icon: "→" }, mut v)
-            button("disabled", "Disabled", Msg.ExploreTap, ButtonOptions { disabled: true }, mut v)
-            button("loading", "Tap to Load", Msg.ExploreLoad, ButtonOptions { variant: .Tonal, loading: s.explore_loading }, mut v)
-        }
-
-        v.space("gap_full", native.Style { height: 12.0 })
-        button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: "✓", full_width: true }, mut v)
     }
 }
 
-/// Profile screen. Empty for now.
-pub fn profile(mut v: native.View<Msg>) {
-    let ink = ink_of(v)
-    v.col("profile", EMPTY_PAGE) { v =>
-        v.text("title", "Profile", native.Style { color: ink, ..EMPTY_TITLE })
+priv fn profile_stat(key: str, label: str, value: str, ink: native.Color, muted: native.Color, mut v: native.View<Msg>) {
+    v.col(key, STAT_ITEM) { v =>
+        v.lines("value", value, 1, native.Style { color: ink, ..STAT_VALUE })
+        v.lines("label", label, 1, native.Style { color: muted, ..STAT_LABEL })
+    }
+}
+
+/// Profile screen modeled after Nitro UI: avatar, stats, notifications switch, and appearance selector.
+pub fn profile(s: State, mut v: native.View<Msg>) {
+    let dark = dark_of(s, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.6)
+    let card_bg = surface_low_for(dark)
+    let surface_high = surface_high_for(dark)
+    let appearance_label = match s.theme {
+        .System => if dark { "System (Dark)" } else { "System (Light)" }
+        .Dark => "Dark"
+        .Light => "Light"
+    }
+    let page = native.Style {
+        flex: 1.0
+        padding_top: v.env.top + 24.0
+        padding_bottom: 24.0
+        padding_left: v.env.left + 20.0
+        padding_right: v.env.right + 20.0
+    }
+    v.scroll_with("profile", page, native.ScrollOptions { bars: false }) { v =>
+        v.col("header", PROFILE_HEADER) { v =>
+            v.col("avatar", native.Style { background: surface_high, ..PROFILE_AVATAR }) { v =>
+                v.text("icon", "◉", native.Style { color: ink, ..PROFILE_AVATAR_ICON })
+            }
+            v.lines("name", "Carlos Felipe", 1, native.Style { color: ink, ..PROFILE_NAME })
+            v.lines("handle", "@carlosxfelipe", 1, native.Style { color: muted, ..PROFILE_HANDLE })
+        }
+
+        v.row("stats", native.Style { background: card_bg, ..STATS_CARD }) { v =>
+            profile_stat("routes", "Routes", "12", ink, muted, mut v)
+            profile_stat("saved", "Saved", "28", ink, muted, mut v)
+            profile_stat("km", "Km", "148", ink, muted, mut v)
+        }
+
+        v.lines("preferences_title", "PREFERENCES", 1, native.Style { color: muted, ..PREFS_HEADER })
+        v.col("preferences", native.Style { background: card_bg, ..PREFS_CARD }) { v =>
+            v.row("notifications", NOTIF_ROW) { v =>
+                v.col("label_wrap", NOTIF_LABEL_WRAP) { v =>
+                    v.on_press(Msg.ToggleNotifications)
+                    v.lines("label", "Notifications", 1, native.Style { color: ink, ..PREF_TITLE })
+                }
+                v.switch("switch", s.notifications, BLOOD, { on => Msg.SetNotifications(on) })
+            }
+
+            v.space("divider", native.Style { background: ink.fade(0.10), ..PREFS_DIVIDER })
+
+            v.col("appearance", APPEARANCE_BLOCK) { v =>
+                v.row("top", APPEARANCE_TOP) { v =>
+                    v.lines("label", "Appearance", 1, native.Style { color: ink, ..PREF_TITLE })
+                    v.lines("value", appearance_label, 1, native.Style { color: muted, ..APPEARANCE_VALUE })
+                }
+                v.row("options", APPEARANCE_OPTIONS) { v =>
+                    for opt in [ThemeMode.Light, ThemeMode.Dark, ThemeMode.System] {
+                        let selected = s.theme == opt
+                        v.col(opt.key(), native.Style {
+                            background: if selected { BLOOD } else { surface_high }
+                            ..THEME_OPTION
+                        }) { v =>
+                            v.role(.Button)
+                            v.label(opt.label())
+                            v.on_press(Msg.SetTheme(opt))
+                            v.lines("label", opt.label(), 1, native.Style {
+                                color: if selected { native.WHITE } else { ink }
+                                ..THEME_OPTION_LABEL
+                            })
+                        }
+                    }
+                }
+            }
+        }
     }
 }

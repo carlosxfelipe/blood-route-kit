@@ -4,10 +4,15 @@ namespace app
 pub enum Tab { Home, Explore, Profile }
 
 @derive(Copy, Eq, std.Json)
+pub enum ThemeMode { Light, Dark, System }
+
+@derive(Copy, Eq, std.Json)
 pub struct State {
     taps: u64 = 0
     tab: Tab = .Home
     explore_loading: bool = false
+    notifications: bool = true
+    theme: ThemeMode = .System
 }
 
 @derive(Copy, Eq)
@@ -17,6 +22,17 @@ pub enum Msg {
     ExploreTap
     ExploreLoad
     ExploreLoaded
+    ToggleNotifications
+    SetNotifications(bool)
+    SetTheme(ThemeMode)
+}
+
+pub fn dark_of(s: State, v: native.View<Msg>) -> bool {
+    match s.theme {
+        .System => v.env.dark
+        .Light => false
+        .Dark => true
+    }
 }
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
@@ -42,17 +58,37 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .ExploreLoaded => {
             s.explore_loading = false
         }
+        .ToggleNotifications => {
+            s.notifications = !s.notifications
+            cmds.haptic(.Light)
+        }
+        .SetNotifications(on) => {
+            if s.notifications == on { return }
+            s.notifications = on
+            cmds.haptic(.Light)
+        }
+        .SetTheme(theme) => {
+            if s.theme == theme { return }
+            s.theme = theme
+            cmds.haptic(.Select)
+        }
     }
 }
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
-    let paper = paper_of(v)
+    let dark = dark_of(s, v)
+    let paper = paper_for(dark)
+    v.status_bar(match s.theme {
+        .System => .Auto
+        .Light => .Dark
+        .Dark => .Light
+    })
     v.col("app", native.Style { flex: 1.0, background: paper }) { v =>
         match s.tab {
             .Home => home(s, mut v)
             .Explore => explore(s, mut v)
-            .Profile => profile(mut v)
+            .Profile => profile(s, mut v)
         }
-        tab_bar(s.tab, mut v)
+        tab_bar(s.tab, dark, mut v)
     }
 }

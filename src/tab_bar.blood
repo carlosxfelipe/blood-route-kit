@@ -30,9 +30,9 @@ pub fn Tab.icon(t: Tab) -> str {
 }
 
 /// The bar at the bottom of the app. Draws `tabs/home`, `tabs/explore` and `tabs/profile`.
-pub fn tab_bar(current: Tab, mut v: native.View<Msg>) {
-    let ink = ink_of(v)
-    let paper = paper_of(v)
+pub fn tab_bar(current: Tab, dark: bool, mut v: native.View<Msg>) {
+    let ink = ink_for(dark)
+    let paper = paper_for(dark)
     let bottom = v.env.bottom + 4.0
     v.row("tabs", native.Style { background: paper, border_color: ink.fade(0.12), padding_bottom: bottom, ..TAB_BAR }) { v =>
         for tab in [Tab.Home, Tab.Explore, Tab.Profile] {

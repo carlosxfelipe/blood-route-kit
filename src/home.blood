@@ -6,7 +6,7 @@ const HOME_HINT: native.Style = native.Style { font_size: 17.0, line_height: 24.
 
 /// The home screen, built from `counter` and `primary_button`.
 pub fn home(s: State, mut v: native.View<Msg>) {
-    let ink = ink_of(v)
+    let ink = ink_for(dark_of(s, v))
     v.col("home", HOME_PAGE) { v =>
         counter("counter", s.taps, ink, mut v)
         v.text("title", "Your app, in Blood", native.Style { color: ink, ..HOME_TITLE })

@@ -28,6 +28,7 @@ pub struct ButtonOptions {
     pub full_width: bool = false
     pub height: f32 = 48.0
     pub radius: f32 = 14.0
+    pub dark: Option<bool> = .None
 }
 
 @derive(Copy)
@@ -64,14 +65,34 @@ priv fn button_palette(variant: ButtonVariant, disabled: bool, dark: bool, ink: 
     }
 }
 
+/// The text color for the given dark mode flag.
+pub fn ink_for(dark: bool) -> native.Color {
+    if dark { native.rgb(0xF7F1F1) } else { native.rgb(0x16090C) }
+}
+
+/// The page color for the given dark mode flag.
+pub fn paper_for(dark: bool) -> native.Color {
+    if dark { native.rgb(0x100B0C) } else { native.rgb(0xF3F4F6) }
+}
+
+/// The elevated card color for the given dark mode flag.
+pub fn surface_low_for(dark: bool) -> native.Color {
+    if dark { native.rgb(0x1C1416) } else { native.WHITE }
+}
+
+/// The secondary surface color for avatars and unselected chips.
+pub fn surface_high_for(dark: bool) -> native.Color {
+    if dark { native.rgb(0x2B2022) } else { native.rgb(0xE8E3E5) }
+}
+
 /// The text color for light and dark mode.
 pub fn ink_of(v: native.View<Msg>) -> native.Color {
-    if v.env.dark { native.rgb(0xF7F1F1) } else { native.rgb(0x16090C) }
+    ink_for(v.env.dark)
 }
 
 /// The page color for light and dark mode.
 pub fn paper_of(v: native.View<Msg>) -> native.Color {
-    if v.env.dark { native.rgb(0x100B0C) } else { native.rgb(0xF3F4F6) }
+    paper_for(v.env.dark)
 }
 
 /// A big centered number that bounces when it changes.
@@ -91,8 +112,11 @@ pub fn primary_button<Msg>(key: str, label: str, move msg: Msg, mut v: native.Vi
 
 /// A button with Filled, Tonal, Outlined, and Text variants, icons, disabled, and loading states.
 pub fn button<Msg>(key: str, label: str, move msg: Msg, opts: ButtonOptions, mut v: native.View<Msg>) {
-    let dark = v.env.dark
-    let ink = if dark { native.rgb(0xF7F1F1) } else { native.rgb(0x16090C) }
+    let dark = match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+    let ink = ink_for(dark)
     let palette = button_palette(opts.variant, opts.disabled, dark, ink)
     let blocked = opts.disabled || opts.loading
     let box_style = native.Style {

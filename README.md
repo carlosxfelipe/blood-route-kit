@@ -6,8 +6,6 @@
 
 Mobile starter kit built with [Blood](https://blood-lang.org) and [Blood Native](https://github.com/erkamyaman/blood-native) (real native iOS and Android views inside Expo).
 
-Repository: [https://github.com/carlosxfelipe/blood-route-kit](https://github.com/carlosxfelipe/blood-route-kit)
-
 ## Clone
 
 ```sh
@@ -57,9 +55,15 @@ Run Blood type and ownership checks:
 blood check
 ```
 
-## Build Release (iOS & Android)
+## Build Android APK
 
-Expo Go is enough while developing. To compile a standalone release build for device or store distribution:
+Using the `package.json` script (prebuilds `android/`, builds the release APK, and copies it to `apk/blood-route-kit-v1.0.0.apk`):
+
+```sh
+npm run build:android
+```
+
+Or directly via Expo (also supports iOS):
 
 ```sh
 npx expo run:ios --configuration Release
@@ -71,5 +75,6 @@ Update the app name, icons (`assets/`), and `com.example.bloodroutekit` identifi
 ## Notes
 
 - **Architecture (`src/`):** State, messages, update logic (`on`), and view rendering (`draw`) live in `src/main.blood`, with screens in `src/home.blood` and `src/screens.blood`, bottom navigation in `src/tab_bar.blood`, and reusable UI pieces in `src/components.blood`.
-- **Button component (`src/components.blood`):** `button` supports `Filled`, `Tonal`, `Outlined`, and `Text` variants (`ButtonVariant`), `left_icon` / `right_icon`, `disabled`, `loading` (with native `v.spinner`), `full_width`, `height`, and `radius` via `ButtonOptions`, with light/dark mode palettes and press feedback. A live showcase of all variants and states is available on the **Explore** tab (`src/screens.blood`).
+- **Explore & Button component (`src/components.blood`, `src/screens.blood`):** `button` supports `Filled`, `Tonal`, `Outlined`, and `Text` variants (`ButtonVariant`), `left_icon` / `right_icon`, `disabled`, `loading` (with native `v.spinner`), `full_width`, `height`, and `radius` via `ButtonOptions`. The **Explore** tab wraps this showcase inside a native navigation stack (`v.stack` + `v.screen`) with an `"Explore"` header themed to the active light/dark palette.
+- **Profile & Theme switching (`src/screens.blood`, `src/main.blood`):** The **Profile** tab displays user stats, a native `v.switch` notifications toggle, and an **Appearance** selector (`Light`, `Dark`, `System`) backed by `ThemeMode` in `State` (updating surfaces, text, buttons, tab bar, and `v.status_bar`).
 - **Agent guide:** See `AGENTS.md` for Blood and Blood Native conventions used in this project.
