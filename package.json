@@ -7,6 +7,7 @@
     "ios": "expo start --ios",
     "android": "expo start --android",
     "build:android": "npx expo prebuild --platform android --no-install --no-clean && ./android/gradlew -p android assembleRelease && node -e 'const fs=require(\"node:fs\");const pkg=require(\"./package.json\");const dir=\"./android/app/build/outputs/apk/release\";const meta=JSON.parse(fs.readFileSync(`${dir}/output-metadata.json`,\"utf8\"));fs.mkdirSync(\"apk\",{recursive:true});const out=`apk/${pkg.name}-v${pkg.version}.apk`;fs.copyFileSync(`${dir}/${meta.elements[0].outputFile}`,out);console.log(\"APK:\",out)'",
+    "build:web": "blood-native export dist",
     "web": "blood-native web",
     "test": "blood-native test",
     "doctor": "blood-native doctor"

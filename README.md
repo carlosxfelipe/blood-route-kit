@@ -82,6 +82,16 @@ npx expo run:android --variant release
 
 Update the app name, icons (`assets/`), and `com.example.bloodroutekit` identifiers in `app.json` before publishing.
 
+## Build Web (Static Export)
+
+Export a standalone static WebAssembly bundle (`index.html`, `runtime.js`, `app.wasm`, and supported `assets/`) into `dist/`:
+
+```sh
+npm run build:web
+```
+
+You can deploy the generated `dist/` folder directly to any static host (such as Netlify via drag-and-drop or `netlify deploy --prod --dir=dist`). Note that `npm run build:web` requires the Blood compiler and WebAssembly `clang`/`lld` toolchain on the machine running the build, so default CI containers like Netlify's cannot build it without installing them first.
+
 ## Notes
 
 - **Architecture (`src/`):** State, messages, update logic (`on`), and view rendering (`draw`) live in `src/main.blood`, centralized colors and light/dark helpers in `src/theme.blood`, screens in `src/screens/` (`home.blood`, `explore.blood`, `profile.blood`), reusable UI pieces in `src/components/` (`icon.blood`, `switch.blood`, `button.blood`, `counter.blood`, `tab_bar.blood`, `blood_animation.blood`), and co-located tests in matching `*_tests.blood` files across `src/`.
