@@ -63,9 +63,9 @@ test "button renders icons, sizing, and full width" {
         height: 40.0
         radius: 20.0
     }, false)
-    assert t.text("root/btn/inner/content/left_icon") == "+"
+    assert t.prop("root/btn/inner/content/left_icon/p", "d") == IconName.Plus.path_data()
     assert t.text("root/btn/inner/content/label") == "Action"
-    assert t.text("root/btn/inner/content/right_icon") == "→"
+    assert t.prop("root/btn/inner/content/right_icon/p", "d") == IconName.ArrowRight.path_data()
     assert t.prop("root/btn", "alignSelf") == "stretch"
     assert t.prop("root/btn", "minHeight") == "40.0"
     assert t.prop("root/btn", "borderRadius") == "20.0"

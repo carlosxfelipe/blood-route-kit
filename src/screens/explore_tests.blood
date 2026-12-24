@@ -16,9 +16,9 @@ test "explore screen demonstrates all button variations" {
     assert t.has("app/explore/main/scroll/states/disabled")
     assert t.has("app/explore/main/scroll/states/loading")
     assert t.has("app/explore/main/scroll/full_width")
-    assert t.text("app/explore/main/scroll/states/left_icon/inner/content/left_icon") == "+"
-    assert t.text("app/explore/main/scroll/states/right_icon/inner/content/right_icon") == "→"
-    assert t.text("app/explore/main/scroll/full_width/inner/content/left_icon") == "✓"
+    assert t.prop("app/explore/main/scroll/states/left_icon/inner/content/left_icon/p", "d") == IconName.Plus.path_data()
+    assert t.prop("app/explore/main/scroll/states/right_icon/inner/content/right_icon/p", "d") == IconName.ArrowRight.path_data()
+    assert t.prop("app/explore/main/scroll/full_width/inner/content/left_icon/p", "d") == IconName.Check.path_data()
 }
 
 test "explore loading button spins for one second on tap" {
