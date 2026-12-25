@@ -31,6 +31,18 @@ test "the tab bar moves between screens on iOS native tabs" {
     assert t.has("app/tabs/home/home")
 }
 
+test "the iOS native tab bar matches the app theme mode" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    assert t.prop("app/tabs", "colorScheme") == "inherit"
+    t.open_tab("app/tabs/profile")
+    t.tap("app/tabs/profile/profile/preferences/appearance/options/dark")
+    assert t.prop("app/tabs", "colorScheme") == "dark"
+    t.tap("app/tabs/profile/profile/preferences/appearance/options/light")
+    assert t.prop("app/tabs", "colorScheme") == "light"
+    t.tap("app/tabs/profile/profile/preferences/appearance/options/system")
+    assert t.prop("app/tabs", "colorScheme") == "inherit"
+}
+
 test "android and web use the custom tab bar fallback" {
     for platform in [native.Platform.Android, native.Platform.Web] {
         let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)

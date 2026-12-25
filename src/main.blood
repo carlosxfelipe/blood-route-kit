@@ -108,7 +108,12 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
     })
     v.col("app", native.Style { flex: 1.0, background: paper }) { v =>
         if v.env.platform is .Ios {
-            v.tabs("tabs", native.Tabs { tint: BLOOD }) { v =>
+            let scheme: native.ColorScheme = match s.theme {
+                .System => .Auto
+                .Light => .Light
+                .Dark => .Dark
+            }
+            v.tabs("tabs", native.Tabs { tint: BLOOD, scheme }) { v =>
                 v.tab("home", native.Tab { title: "Home", symbol: "house.fill" }, s.tab is .Home, Msg.Go(.Home)) { v =>
                     home(s, mut v)
                 }
