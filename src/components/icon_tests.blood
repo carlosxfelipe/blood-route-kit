@@ -22,15 +22,17 @@ priv fn on_icon_test(mut s: IconTestState, move msg: IconTestMsg, mut cmds: nati
     let _ = cmds
 }
 
-test "icon renders typed glyphs with size, line_height, and color" {
+test "icon renders vector SVG with size, viewBox, and color" {
     let t = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name: .Home }, draw_icon_test, on_icon_test)
-    assert t.text("root/ic") == "⌂"
-    assert t.prop("root/ic", "fontSize") == "22.0"
-    assert t.prop("root/ic", "lineHeight") == "26.0"
-    assert t.prop("root/ic", "color") != ""
+    assert t.has("root/ic/p")
+    assert t.prop("root/ic", "bbWidth") == "22.0"
+    assert t.prop("root/ic", "vbWidth") == "24.0"
+    assert t.prop("root/ic", "color") == "#${BLOOD.argb}"
+    assert t.prop("root/ic/p", "d") == IconName.Home.path_data()
+    assert t.prop("root/ic/p", "stroke") == "currentColor"
 
     let heart = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name: .Heart }, draw_icon_test, on_icon_test)
-    assert heart.text("root/ic") == "♥"
+    assert heart.prop("root/ic/p", "d") == IconName.Heart.path_data()
 }
 
 priv fn draw_default_icon_test(_s: IconTestState, mut v: native.View<IconTestMsg>) {
@@ -42,6 +44,6 @@ priv fn draw_default_icon_test(_s: IconTestState, mut v: native.View<IconTestMsg
 test "icon adapts default ink color to light and dark mode" {
     let light = native.Test.open_in<IconTestState, IconTestMsg>(IconTestState {}, native.Env { dark: false }, draw_default_icon_test, on_icon_test)
     let dark = native.Test.open_in<IconTestState, IconTestMsg>(IconTestState {}, native.Env { dark: true }, draw_default_icon_test, on_icon_test)
-    assert light.text("root/ic") == "✓"
+    assert light.prop("root/ic/p", "d") == IconName.Check.path_data()
     assert light.prop("root/ic", "color") != dark.prop("root/ic", "color")
 }
