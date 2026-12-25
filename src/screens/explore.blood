@@ -21,9 +21,10 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
     v.stack("explore") { v =>
         v.screen("main", native.Screen {
             title: "Explore"
+            large_title: v.env.platform is .Ios
             title_color: ink
             tint: ink
-            bar: paper
+            bar: if v.env.platform is .Ios { native.CLEAR } else { paper }
             background: paper
         }) { v =>
             v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>

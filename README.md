@@ -8,6 +8,8 @@ Mobile starter kit built with [Blood](https://blood-lang.org) and [Blood Native]
 
 ## Preview
 
+Live web preview: **[blood-route-kit.netlify.app](https://blood-route-kit.netlify.app/)**
+
 ### Light Mode
 
 ![Blood Route Kit — Light Mode (Home, Explore, Profile)](preview/screens-light.png)
