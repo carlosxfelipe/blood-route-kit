@@ -2,47 +2,47 @@ namespace app
 
 test "explore screen demonstrates all button variations" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.tap("app/tabs/explore")
-    assert t.prop("app/explore/main/~header", "title") == "Explore"
-    assert t.prop("app/explore/main/~header", "hidden") == "false"
-    assert t.text("app/explore/main/scroll/blood_title") == "Blood Simulation"
-    assert t.has("app/explore/main/scroll/blood_sim/chamber")
-    assert t.has("app/explore/main/scroll/variants/filled")
-    assert t.has("app/explore/main/scroll/variants/tonal")
-    assert t.has("app/explore/main/scroll/variants/outlined")
-    assert t.has("app/explore/main/scroll/variants/text")
-    assert t.has("app/explore/main/scroll/states/left_icon")
-    assert t.has("app/explore/main/scroll/states/right_icon")
-    assert t.has("app/explore/main/scroll/states/disabled")
-    assert t.has("app/explore/main/scroll/states/loading")
-    assert t.has("app/explore/main/scroll/full_width")
-    assert t.prop("app/explore/main/scroll/states/left_icon/inner/content/left_icon/p", "d") == IconName.Plus.path_data()
-    assert t.prop("app/explore/main/scroll/states/right_icon/inner/content/right_icon/p", "d") == IconName.ArrowRight.path_data()
-    assert t.prop("app/explore/main/scroll/full_width/inner/content/left_icon/p", "d") == IconName.Check.path_data()
+    t.open_tab("app/tabs/explore")
+    assert t.prop("app/tabs/explore/explore/main/~header", "title") == "Explore"
+    assert t.prop("app/tabs/explore/explore/main/~header", "hidden") == "false"
+    assert t.text("app/tabs/explore/explore/main/scroll/blood_title") == "Blood Simulation"
+    assert t.has("app/tabs/explore/explore/main/scroll/blood_sim/chamber")
+    assert t.has("app/tabs/explore/explore/main/scroll/variants/filled")
+    assert t.has("app/tabs/explore/explore/main/scroll/variants/tonal")
+    assert t.has("app/tabs/explore/explore/main/scroll/variants/outlined")
+    assert t.has("app/tabs/explore/explore/main/scroll/variants/text")
+    assert t.has("app/tabs/explore/explore/main/scroll/states/left_icon")
+    assert t.has("app/tabs/explore/explore/main/scroll/states/right_icon")
+    assert t.has("app/tabs/explore/explore/main/scroll/states/disabled")
+    assert t.has("app/tabs/explore/explore/main/scroll/states/loading")
+    assert t.has("app/tabs/explore/explore/main/scroll/full_width")
+    assert t.prop("app/tabs/explore/explore/main/scroll/states/left_icon/inner/content/left_icon/p", "d") == IconName.Plus.path_data()
+    assert t.prop("app/tabs/explore/explore/main/scroll/states/right_icon/inner/content/right_icon/p", "d") == IconName.ArrowRight.path_data()
+    assert t.prop("app/tabs/explore/explore/main/scroll/full_width/inner/content/left_icon/p", "d") == IconName.Check.path_data()
 }
 
 test "explore loading button spins for one second on tap" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.tap("app/tabs/explore")
+    t.open_tab("app/tabs/explore")
     assert !t.app.state.explore_loading
-    assert !t.has("app/explore/main/scroll/states/loading/inner/spinner_wrap/spinner")
-    t.tap("app/explore/main/scroll/states/loading")
+    assert !t.has("app/tabs/explore/explore/main/scroll/states/loading/inner/spinner_wrap/spinner")
+    t.tap("app/tabs/explore/explore/main/scroll/states/loading")
     assert t.app.state.explore_loading
-    assert t.has("app/explore/main/scroll/states/loading/inner/spinner_wrap/spinner")
-    assert t.prop("app/explore/main/scroll/states/loading/inner/content", "opacity") == "0.0"
+    assert t.has("app/tabs/explore/explore/main/scroll/states/loading/inner/spinner_wrap/spinner")
+    assert t.prop("app/tabs/explore/explore/main/scroll/states/loading/inner/content", "opacity") == "0.0"
     t.wait(1000.0)
     assert !t.app.state.explore_loading
-    assert !t.has("app/explore/main/scroll/states/loading/inner/spinner_wrap/spinner")
-    assert t.prop("app/explore/main/scroll/states/loading/inner/content", "opacity") == "1.0"
+    assert !t.has("app/tabs/explore/explore/main/scroll/states/loading/inner/spinner_wrap/spinner")
+    assert t.prop("app/tabs/explore/explore/main/scroll/states/loading/inner/content", "opacity") == "1.0"
 }
 
 test "explore disabled button ignores taps" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.tap("app/tabs/explore")
-    t.tap("app/explore/main/scroll/variants/filled")
+    t.open_tab("app/tabs/explore")
+    t.tap("app/tabs/explore/explore/main/scroll/variants/filled")
     assert t.called("haptics", "play") == "[\"light\"]"
-    t.tap("app/explore/main/scroll/states/disabled")
-    assert t.prop("app/explore/main/scroll/states/disabled", "opacity") == "0.5"
+    t.tap("app/tabs/explore/explore/main/scroll/states/disabled")
+    assert t.prop("app/tabs/explore/explore/main/scroll/states/disabled", "opacity") == "0.5"
 }
 
 test "explore blood simulation animates, pulses, pauses, and stops off-tab" {
@@ -50,30 +50,30 @@ test "explore blood simulation animates, pulses, pauses, and stops off-tab" {
     t.wait(480.0)
     assert t.app.state.blood.tick == 0
 
-    t.tap("app/tabs/explore")
-    assert t.text("app/explore/main/scroll/blood_sim/chamber/hud/top/status_pill/status") == "LIVE"
+    t.open_tab("app/tabs/explore")
+    assert t.text("app/tabs/explore/explore/main/scroll/blood_sim/chamber/hud/top/status_pill/status") == "LIVE"
     t.wait(320.0)
     assert t.app.state.blood.tick == 2
 
-    t.tap("app/explore/main/scroll/blood_sim/chamber")
+    t.tap("app/tabs/explore/explore/main/scroll/blood_sim/chamber")
     assert t.app.state.blood.pulses == 1
     assert t.called("haptics", "play") == "[\"medium\"]"
-    assert t.text("app/explore/main/scroll/blood_sim/chamber/hud/bottom/pulses") == "Pulses: 1"
+    assert t.text("app/tabs/explore/explore/main/scroll/blood_sim/chamber/hud/bottom/pulses") == "Pulses: 1"
 
-    t.tap("app/explore/main/scroll/blood_sim/controls/pulse")
+    t.tap("app/tabs/explore/explore/main/scroll/blood_sim/controls/pulse")
     assert t.app.state.blood.pulses == 2
-    assert t.text("app/explore/main/scroll/blood_sim/chamber/hud/bottom/pulses") == "Pulses: 2"
+    assert t.text("app/tabs/explore/explore/main/scroll/blood_sim/chamber/hud/bottom/pulses") == "Pulses: 2"
 
-    t.tap("app/explore/main/scroll/blood_sim/controls/toggle")
+    t.tap("app/tabs/explore/explore/main/scroll/blood_sim/controls/toggle")
     assert !t.app.state.blood.playing
-    assert t.text("app/explore/main/scroll/blood_sim/chamber/hud/top/status_pill/status") == "PAUSED"
+    assert t.text("app/tabs/explore/explore/main/scroll/blood_sim/chamber/hud/top/status_pill/status") == "PAUSED"
     let paused_tick = t.app.state.blood.tick
     t.wait(480.0)
     assert t.app.state.blood.tick == paused_tick
 
-    t.tap("app/explore/main/scroll/blood_sim/controls/toggle")
+    t.tap("app/tabs/explore/explore/main/scroll/blood_sim/controls/toggle")
     assert t.app.state.blood.playing
-    t.tap("app/tabs/home")
+    t.open_tab("app/tabs/home")
     let off_tab_tick = t.app.state.blood.tick
     t.wait(480.0)
     assert t.app.state.blood.tick == off_tab_tick

@@ -2,14 +2,18 @@ namespace app
 
 /// The home screen, built from `counter` and `primary_button`, adapting spacing on short viewports.
 pub fn home(s: State, mut v: native.View<Msg>) {
-    let ink = ink_for(dark_of(s, v))
+    let dark = dark_of(s, v)
+    let ink = ink_for(dark)
+    let paper = paper_for(dark)
     let compact = v.env.height < 600.0
+    let bottom_inset = if v.env.platform is .Ios { v.env.bottom } else { 0.0 }
     let page = native.Style {
         flex: 1.0
+        background: paper
         justify: .End
         padding_top: v.env.top + (if compact { 8.0 } else { 16.0 })
         padding_x: 24.0
-        padding_bottom: if compact { 14.0 } else { 24.0 }
+        padding_bottom: bottom_inset + (if compact { 14.0 } else { 24.0 })
         gap: if compact { 6.0 } else { 10.0 }
     }
     let title_style = native.Style {

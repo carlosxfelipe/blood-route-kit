@@ -70,7 +70,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_loading = false
         }
         .BloodTick => {
-            if s.blood.playing { s.blood.tick += 1 }
+            if s.blood.playing && s.tab is .Explore { s.blood.tick += 1 }
         }
         .BloodPulse => {
             s.blood.pulses += 1
@@ -107,11 +107,25 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
         .Dark => .Light
     })
     v.col("app", native.Style { flex: 1.0, background: paper }) { v =>
-        match s.tab {
-            .Home => home(s, mut v)
-            .Explore => explore(s, mut v)
-            .Profile => profile(s, mut v)
+        if v.env.platform is .Ios {
+            v.tabs("tabs", native.Tabs { tint: BLOOD }) { v =>
+                v.tab("home", native.Tab { title: "Home", symbol: "house.fill" }, s.tab is .Home, Msg.Go(.Home)) { v =>
+                    home(s, mut v)
+                }
+                v.tab("explore", native.Tab { title: "Explore", symbol: "safari" }, s.tab is .Explore, Msg.Go(.Explore)) { v =>
+                    explore(s, mut v)
+                }
+                v.tab("profile", native.Tab { title: "Profile", symbol: "person.fill" }, s.tab is .Profile, Msg.Go(.Profile)) { v =>
+                    profile(s, mut v)
+                }
+            }
+        } else {
+            match s.tab {
+                .Home => home(s, mut v)
+                .Explore => explore(s, mut v)
+                .Profile => profile(s, mut v)
+            }
+            tab_bar(s.tab, dark, mut v)
         }
-        tab_bar(s.tab, dark, mut v)
     }
 }

@@ -2,10 +2,10 @@ namespace app
 
 test "a tap counts" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    assert t.text("app/home/counter/value") == "0"
-    t.tap("app/home/tap")
-    t.tap("app/home/tap")
-    assert t.text("app/home/counter/value") == "2"
+    assert t.text("app/tabs/home/home/counter/value") == "0"
+    t.tap("app/tabs/home/home/tap")
+    t.tap("app/tabs/home/home/tap")
+    assert t.text("app/tabs/home/home/counter/value") == "2"
     assert t.called("haptics", "play") == "[\"light\"]"
 }
 
@@ -15,23 +15,42 @@ test "dark mode changes the page" {
     assert light.prop("app", "backgroundColor") != dark.prop("app", "backgroundColor")
 }
 
-test "the tab bar moves between screens" {
+test "the tab bar moves between screens on iOS native tabs" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    assert t.has("app/home")
-    t.tap("app/tabs/explore")
+    assert t.has("app/tabs/home/home")
+    assert t.prop("app/tabs/home", "iconType") == "sfSymbol"
+    assert t.prop("app/tabs/home", "iconResourceName") == "house.fill"
+    assert t.prop("app/tabs/explore", "iconResourceName") == "safari"
+    assert t.prop("app/tabs/profile", "iconResourceName") == "person.fill"
+    t.open_tab("app/tabs/explore")
     assert t.app.state.tab == Tab.Explore
-    assert t.has("app/explore")
-    assert !t.has("app/home")
-    t.tap("app/tabs/profile")
-    assert t.has("app/profile")
-    t.tap("app/tabs/home")
-    assert t.has("app/home")
+    assert t.has("app/tabs/explore/explore")
+    t.open_tab("app/tabs/profile")
+    assert t.has("app/tabs/profile/profile")
+    t.open_tab("app/tabs/home")
+    assert t.has("app/tabs/home/home")
+}
+
+test "android and web use the custom tab bar fallback" {
+    for platform in [native.Platform.Android, native.Platform.Web] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        assert t.has("app/home")
+        assert t.has("app/tabs/home/icon/p")
+        t.tap("app/tabs/explore")
+        assert t.app.state.tab == Tab.Explore
+        assert t.has("app/explore")
+        assert !t.has("app/home")
+        t.tap("app/tabs/profile")
+        assert t.has("app/profile")
+        t.tap("app/tabs/home")
+        assert t.has("app/home")
+    }
 }
 
 test "the count stays when coming back home" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
-    t.tap("app/home/tap")
-    t.tap("app/tabs/profile")
-    t.tap("app/tabs/home")
-    assert t.text("app/home/counter/value") == "1"
+    t.tap("app/tabs/home/home/tap")
+    t.open_tab("app/tabs/profile")
+    t.open_tab("app/tabs/home")
+    assert t.text("app/tabs/home/home/counter/value") == "1"
 }

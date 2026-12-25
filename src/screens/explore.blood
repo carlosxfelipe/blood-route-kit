@@ -28,7 +28,7 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
         }) { v =>
             v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>
                 section_title("blood_title", "Blood Simulation", ink, mut v)
-                blood_animation("blood_sim", s.blood, dark, Msg.BloodTick, Msg.BloodPulse, Msg.BloodToggle, mut v)
+                blood_animation_with("blood_sim", s.blood, dark, s.tab is .Explore, Msg.BloodTick, Msg.BloodPulse, Msg.BloodToggle, mut v)
 
                 v.space("gap_variants", native.Style { height: 24.0 })
                 section_title("variants_title", "Button Variants", ink, mut v)
@@ -50,7 +50,7 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
 
                 v.space("gap_full", native.Style { height: 12.0 })
                 button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: .Some(.Check), full_width: true, dark: theme_dark }, mut v)
-                v.space("bottom_pad", native.Style { height: 28.0 })
+                v.space("bottom_pad", native.Style { height: 28.0 + (if v.env.platform is .Ios { v.env.bottom } else { 0.0 }) })
             }
         }
     }

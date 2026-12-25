@@ -51,6 +51,7 @@ priv fn profile_stat(key: str, label: str, value: str, ink: native.Color, muted:
 pub fn profile(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
     let ink = ink_for(dark)
+    let paper = paper_for(dark)
     let muted = ink.fade(0.6)
     let card_bg = surface_low_for(dark)
     let surface_high = surface_high_for(dark)
@@ -59,10 +60,12 @@ pub fn profile(s: State, mut v: native.View<Msg>) {
         .Dark => "Dark"
         .Light => "Light"
     }
+    let bottom_inset = if v.env.platform is .Ios { v.env.bottom } else { 0.0 }
     let page = native.Style {
         flex: 1.0
+        background: paper
         padding_top: v.env.top + 24.0
-        padding_bottom: 24.0
+        padding_bottom: bottom_inset + 24.0
         padding_left: v.env.left + 20.0
         padding_right: v.env.right + 20.0
     }

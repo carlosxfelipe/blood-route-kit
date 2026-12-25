@@ -245,9 +245,23 @@ pub fn blood_animation<Msg: std.Clone>(
     move on_toggle: Msg,
     mut v: native.View<Msg>,
 ) {
+    blood_animation_with(key, sim, dark, true, move on_tick, move on_pulse, move on_toggle, mut v)
+}
+
+/// Interactive crimson blood simulation component with explicit `active` control for off-tab timer pausing.
+pub fn blood_animation_with<Msg: std.Clone>(
+    key: str,
+    sim: BloodSim,
+    dark: bool,
+    active: bool,
+    move on_tick: Msg,
+    move on_pulse: Msg,
+    move on_toggle: Msg,
+    mut v: native.View<Msg>,
+) {
     let _ = v.begin(key, native.V_VIEW, native.Style { gap: 12.0 })
     defer v.close()
-    if sim.playing {
+    if sim.playing && active {
         v.every("tick", 160.0, move on_tick)
     }
     if v.skips() { return }
