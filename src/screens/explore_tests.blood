@@ -85,6 +85,8 @@ test "explore screen card navigates to dedicated rubro screen with all component
     let scroll = "app/tabs/explore/explore/main/scroll"
     assert t.text("$scroll/rubro_title") == "UI Library"
     assert t.text("$scroll/rubro_card/row/words/title") == "Rubro Components"
+    assert t.prop("$scroll/rubro_card", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("$scroll/rubro_card/row/badge", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
     assert !t.has("app/tabs/explore/explore/rubro_screen")
 
     t.tap("$scroll/rubro_card")
@@ -143,6 +145,8 @@ test "profile appearance setting overrides light and dark mode on rubro componen
     t.open_tab("app/tabs/profile")
     t.tap("app/tabs/profile/profile/preferences/appearance/options/dark")
     t.open_tab("app/tabs/explore")
+    assert t.prop("app/tabs/explore/explore/main/scroll/rubro_card", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert t.prop("app/tabs/explore/explore/main/scroll/rubro_card/row/badge", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
     let dark_card = t.prop("app/tabs/explore/explore/rubro_screen/scroll/rubro/theme_card", "backgroundColor")
     t.tap("app/tabs/explore/explore/rubro_screen/scroll/rubro/items_card/genre_item")
     let dark_sheet = t.prop("app/tabs/explore/explore/rubro_sheet", "backgroundColor")

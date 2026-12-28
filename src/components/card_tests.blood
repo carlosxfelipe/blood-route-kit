@@ -1,0 +1,93 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct CardTestState {
+    taps: u64 = 0
+    opts: CardOptions = CardOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum CardTestMsg {
+    Press
+}
+
+priv fn draw_card_test(s: CardTestState, mut v: native.View<CardTestMsg>) {
+    v.col("root", native.Style {}) { v =>
+        card("plain", s.opts, mut v) { v =>
+            card_title("title", "Title", s.opts, mut v)
+            card_text("text", "Pressed ${s.taps} times", s.opts, mut v)
+        }
+        card("with_header", s.opts, mut v) { v =>
+            card_header("header", "Header", "Subtitle", s.opts, mut v)
+            card_footer("footer", mut v) { v =>
+                button("action", "Tap", CardTestMsg.Press, ButtonOptions { dark: s.opts.dark }, mut v)
+            }
+        }
+        card("short_header", s.opts, mut v) { v =>
+            card_header("header", "Only Title", "", s.opts, mut v)
+        }
+        card_button("btn", "Open item", CardTestMsg.Press, s.opts, mut v) { v =>
+            card_title("title", "Interactive", s.opts, mut v)
+        }
+    }
+}
+
+priv fn on_card_test(mut s: CardTestState, move msg: CardTestMsg, mut cmds: native.Cmds<CardTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Press => { s.taps += 1 }
+    }
+}
+
+priv fn open_card_case(opts: CardOptions, dark: bool) -> native.Test<CardTestState, CardTestMsg> {
+    native.Test.open_in<CardTestState, CardTestMsg>(
+        CardTestState { opts },
+        native.Env { dark },
+        draw_card_test,
+        on_card_test,
+    )
+}
+
+test "card renders title, text, header, and footer actions" {
+    let t = open_card_case(CardOptions {}, false)
+    assert t.text("root/plain/title") == "Title"
+    assert t.text("root/plain/text") == "Pressed 0 times"
+    assert t.text("root/with_header/header/title") == "Header"
+    assert t.prop("root/with_header/header/title", "accessibilityRole") == "header"
+    assert t.text("root/with_header/header/text") == "Subtitle"
+    assert !t.has("root/short_header/header/text")
+
+    t.tap("root/with_header/footer/action")
+    assert t.app.state.taps == 1
+    assert t.text("root/plain/text") == "Pressed 1 times"
+}
+
+test "card_button exposes button accessibility and triggers on press" {
+    let t = open_card_case(CardOptions {}, false)
+    assert t.prop("root/btn", "accessibilityRole") == "button"
+    assert t.prop("root/btn", "accessibilityLabel") == "Open item"
+    t.tap("root/btn")
+    assert t.app.state.taps == 1
+}
+
+test "card respects CardOptions sizing, bordered mode, and theme colors" {
+    let borderless = open_card_case(CardOptions {}, false)
+    assert borderless.prop("root/plain", "borderWidth") == ""
+
+    let custom = open_card_case(CardOptions { radius: 24.0, padding: 20.0, bordered: true }, false)
+    assert custom.prop("root/plain", "borderRadius") == "24.0"
+    assert custom.prop("root/plain", "padding") == "20.0"
+    assert custom.prop("root/plain", "borderWidth") == "1.0"
+
+    let light = open_card_case(CardOptions {}, false)
+    let dark = open_card_case(CardOptions {}, true)
+    assert light.prop("root/plain", "backgroundColor") == "#${native.WHITE.argb}"
+    assert dark.prop("root/plain", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("root/btn", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert light.prop("root/plain/title", "color") == "#${INK_LIGHT.argb}"
+    assert dark.prop("root/plain/title", "color") == "#${INK_DARK.argb}"
+    assert dark.prop("root/btn/title", "color") == "#${INK_DARK.argb}"
+
+    let forced_dark = open_card_case(CardOptions { dark: .Some(true) }, false)
+    assert forced_dark.prop("root/plain", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+}

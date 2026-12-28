@@ -54,12 +54,13 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
 
                 v.space("gap_rubro", native.Style { height: 24.0 })
                 section_title("rubro_title", "UI Library", ink, mut v)
-                rubro.card_button(mut v, "rubro_card", "Open Rubro UI components", Msg.OpenRubro) { v =>
+                let card_opts = CardOptions { dark: theme_dark }
+                card_button("rubro_card", "Open Rubro UI components", Msg.OpenRubro, card_opts, mut v) { v =>
                     v.row("row", native.Style { align: .Center, gap: 14.0 }) { v =>
-                        rubro.avatar(mut v, "badge", "Rubro UI", "", 44.0)
+                        avatar("badge", "Rubro UI", AvatarOptions { size: 44.0, dark: theme_dark }, mut v)
                         v.col("words", native.Style { flex: 1.0, gap: 2.0 }) { v =>
-                            rubro.card_title(mut v, "title", "Rubro Components")
-                            rubro.card_text(mut v, "text", "Browse all 11 components on a dedicated screen")
+                            card_title("title", "Rubro Components", card_opts, mut v)
+                            card_text("text", "Browse all 11 components on a dedicated screen", card_opts, mut v)
                         }
                         icon("arrow", .ArrowRight, IconOptions { size: 18.0, color: ink.fade(0.55) }, mut v)
                     }

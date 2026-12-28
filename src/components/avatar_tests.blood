@@ -1,0 +1,84 @@
+namespace app
+
+const AVATAR_TEST_PHOTO: str = "https://example.com/carlos.jpg"
+
+@derive(Eq)
+priv struct AvatarTestState {
+    name: str = "Carlos Felipe"
+    opts: AvatarOptions = AvatarOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum AvatarTestMsg {
+    Noop
+}
+
+priv fn draw_avatar_test(s: AvatarTestState, mut v: native.View<AvatarTestMsg>) {
+    v.col("root", native.Style {}) { v =>
+        avatar("av", s.name, s.opts, mut v)
+    }
+}
+
+priv fn on_avatar_test(mut s: AvatarTestState, move msg: AvatarTestMsg, mut cmds: native.Cmds<AvatarTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Noop => { s.name = "" }
+    }
+}
+
+priv fn open_avatar_case(name: str, move opts: AvatarOptions, env: native.Env) -> native.Test<AvatarTestState, AvatarTestMsg> {
+    native.Test.open_in<AvatarTestState, AvatarTestMsg>(
+        AvatarTestState { name: name.clone(), opts: move opts },
+        env,
+        draw_avatar_test,
+        on_avatar_test,
+    )
+}
+
+test "avatar extracts initials across whitespace, accents, and multi-word names" {
+    for (name, want) in [
+        ("Carlos", "C")
+        ("Carlos Felipe", "CF")
+        ("Maria da Graça Costa", "MC")
+        ("  ana \t souza\n", "AS")
+        ("", "")
+        ("   ", "")
+        ("érico Ávila", "ÉÁ")
+        ("山田　太郎", "山太")
+    ] {
+        let t = open_avatar_case(name, AvatarOptions {}, native.Env {})
+        assert t.text("root/av/initials") == want
+    }
+}
+
+test "avatar keeps initials under absolute picture and sets image accessibility" {
+    let t = open_avatar_case("Carlos Felipe", AvatarOptions { size: 64.0, picture: AVATAR_TEST_PHOTO.clone() }, native.Env {})
+    assert t.text("root/av/initials") == "CF"
+    assert t.prop("root/av/picture", "source").contains(AVATAR_TEST_PHOTO)
+    assert t.prop("root/av/picture", "position") == "absolute"
+    assert t.prop("root/av", "width") == "64.0"
+    assert t.prop("root/av", "height") == "64.0"
+    assert t.prop("root/av", "borderRadius") == "32.0"
+    assert t.prop("root/av/initials", "allowFontScaling") == "false"
+    assert t.prop("root/av", "accessibilityRole") == "image"
+    assert t.prop("root/av", "accessibilityLabel") == "Carlos Felipe"
+}
+
+test "avatar skips accessibility when name is blank" {
+    let t = open_avatar_case(" ", AvatarOptions {}, native.Env {})
+    assert t.prop("root/av", "accessible") == ""
+    assert t.prop("root/av", "accessibilityRole") == ""
+    assert !t.has("root/av/picture")
+}
+
+test "avatar uses app theme surface_high and ink colors in light and dark mode" {
+    let light = open_avatar_case("Carlos Felipe", AvatarOptions {}, native.Env { dark: false })
+    let dark = open_avatar_case("Carlos Felipe", AvatarOptions {}, native.Env { dark: true })
+    assert light.prop("root/av", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert dark.prop("root/av", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert light.prop("root/av/initials", "color") == "#${INK_LIGHT.argb}"
+    assert dark.prop("root/av/initials", "color") == "#${INK_DARK.argb}"
+
+    let override_dark = open_avatar_case("Carlos Felipe", AvatarOptions { dark: .Some(true) }, native.Env { dark: false })
+    assert override_dark.prop("root/av", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+}

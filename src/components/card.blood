@@ -1,0 +1,89 @@
+namespace app
+
+const CARD_TITLE_STYLE: native.Style = native.Style { font_size: 17.0, line_height: 23.0, weight: .Semibold }
+const CARD_TEXT_STYLE: native.Style = native.Style { font_size: 15.0, line_height: 21.0 }
+
+@derive(Copy, Eq)
+pub struct CardOptions {
+    pub radius: f32 = 16.0
+    pub padding: f32 = 16.0
+    pub gap: f32 = 4.0
+    pub bordered: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn card_dark<Msg>(opts: CardOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn card_surface<Msg>(opts: CardOptions, v: native.View<Msg>) -> native.Style {
+    let dark = card_dark(opts, v)
+    let ink = ink_for(dark)
+    native.Style {
+        background: surface_low_for(dark)
+        border_width: if opts.bordered { 1.0 } else { native.UNSET }
+        border_color: if opts.bordered { ink.fade(0.10) } else { native.CLEAR }
+        radius: opts.radius
+        padding: opts.padding
+        gap: opts.gap
+    }
+}
+
+/// Elevated container grouping related content using the app theme surface palette.
+pub fn card<Msg>(key: str, opts: CardOptions, mut v: native.View<Msg>, body: |mut native.View<Msg>| -> ()) {
+    v.col(key, card_surface(opts, v), body)
+}
+
+/// Interactive card that acts as a single button sending `msg` on press.
+pub fn card_button<Msg>(
+    key: str,
+    label: str,
+    move msg: Msg,
+    opts: CardOptions,
+    mut v: native.View<Msg>,
+    body: |mut native.View<Msg>| -> (),
+) {
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        press_scale: 0.98
+        press_opacity: 0.85
+        ..card_surface(opts, v)
+    })
+    defer v.close()
+    v.on_press(move msg)
+    v.role(.Button)
+    v.label(label)
+    if v.skips() { return }
+    body(mut v)
+}
+
+/// Header block for a card with an accessible heading title and optional subtitle text.
+pub fn card_header<Msg>(key: str, title: str, text: str, opts: CardOptions, mut v: native.View<Msg>) {
+    v.col(key, native.Style { gap: 4.0, padding_bottom: 8.0 }) { v =>
+        let ink = ink_for(card_dark(opts, v))
+        v.rich("title", native.Style { color: ink, ..CARD_TITLE_STYLE }) { v =>
+            v.role(.Header)
+            v.raw("text", title)
+        }
+        if !text.is_empty() { card_text("text", text, opts, mut v) }
+    }
+}
+
+/// Wrapping action row at the bottom of a card.
+pub fn card_footer<Msg>(key: str, mut v: native.View<Msg>, body: |mut native.View<Msg>| -> ()) {
+    v.row(key, native.Style { wrap: true, gap: 8.0, padding_top: 12.0 }, body)
+}
+
+/// Primary title text inside a card.
+pub fn card_title<Msg>(key: str, text: str, opts: CardOptions, mut v: native.View<Msg>) {
+    let dark = card_dark(opts, v)
+    v.text(key, text, native.Style { color: ink_for(dark), ..CARD_TITLE_STYLE })
+}
+
+/// Muted secondary text inside a card.
+pub fn card_text<Msg>(key: str, text: str, opts: CardOptions, mut v: native.View<Msg>) {
+    let dark = card_dark(opts, v)
+    v.text(key, text, native.Style { color: ink_for(dark).fade(0.60), ..CARD_TEXT_STYLE })
+}
