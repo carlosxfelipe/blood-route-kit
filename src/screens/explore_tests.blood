@@ -124,12 +124,13 @@ test "explore screen item navigates to dedicated rubro screen with all component
 
 test "android back closes the dedicated rubro screen" {
     let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
-    t.tap("app/tabs/explore")
-    t.tap("app/explore/main/scroll/items_card/link")
-    assert t.has("app/explore/rubro_screen")
+    let root = "app/shell/tabs_page/content"
+    t.tap("$root/tabs/explore")
+    t.tap("$root/explore/main/scroll/items_card/link")
+    assert t.has("$root/explore/rubro_screen")
     t.back()
     assert !t.app.state.rubro_screen
-    assert !t.has("app/explore/rubro_screen")
+    assert !t.has("$root/explore/rubro_screen")
 }
 
 test "explore screen showcases all app components" {
@@ -244,18 +245,30 @@ test "profile appearance setting overrides light and dark mode on rubro componen
     assert light_chip != dark_chip
 }
 
-test "explore web bottom sheet rises from zero over tab bar and closes on scrim tap" {
-    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
-    t.tap("app/tabs/explore")
-    t.tap("app/explore/main/scroll/bottom_sheet_card/footer/open")
-    assert t.app.state.explore_bottom_sheet
-    assert t.has("app/explore_bottom_sheet")
-    assert t.prop("app/explore_bottom_sheet", "bottom") == "0.0"
-    assert t.prop("app/explore_bottom_sheet/panel", "bottom") == "0.0"
-    assert t.prop("app/explore_bottom_sheet/panel", "borderTopWidth") == "1.0"
-    assert !t.has("app/explore/explore_bottom_sheet")
+test "explore web and android bottom sheets mount above tab bar in root shell" {
+    let web = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
+    let root = "app/shell/tabs_page/content"
+    web.tap("$root/tabs/explore")
+    web.tap("$root/explore/main/scroll/bottom_sheet_card/footer/open")
+    assert web.app.state.explore_bottom_sheet
+    assert web.has("app/shell/explore_bottom_sheet")
+    assert web.prop("app/shell/explore_bottom_sheet", "bottom") == "0.0"
+    assert web.prop("app/shell/explore_bottom_sheet/panel", "bottom") == "0.0"
+    assert web.prop("app/shell/explore_bottom_sheet/panel", "borderTopWidth") == "1.0"
+    assert !web.has("$root/explore/explore_bottom_sheet")
 
-    t.tap("app/explore_bottom_sheet/scrim")
-    assert !t.app.state.explore_bottom_sheet
-    assert !t.has("app/explore_bottom_sheet")
+    web.tap("app/shell/explore_bottom_sheet/scrim")
+    assert !web.app.state.explore_bottom_sheet
+    assert !web.has("app/shell/explore_bottom_sheet")
+
+    let android = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
+    android.tap("$root/tabs/explore")
+    android.tap("$root/explore/main/scroll/bottom_sheet_card/footer/open")
+    assert android.app.state.explore_bottom_sheet
+    assert android.has("app/shell/explore_bottom_sheet")
+    assert android.prop("app/shell/explore_bottom_sheet", "stackPresentation") == "formSheet"
+    assert !android.has("$root/explore/explore_bottom_sheet")
+    android.back()
+    assert !android.app.state.explore_bottom_sheet
+    assert !android.has("app/shell/explore_bottom_sheet")
 }

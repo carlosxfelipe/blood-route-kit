@@ -358,7 +358,7 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
             }
             toast("explore_toast", s.explore_toast, Msg.DismissExploreToast, ToastOptions { dark: .Some(dark) }, mut v)
         }
-        if !(v.env.platform is .Web) && s.explore_bottom_sheet {
+        if v.env.platform is .Ios && s.explore_bottom_sheet {
             explore_bottom_sheet_overlay(dark, mut v)
         }
         if s.rubro_screen {

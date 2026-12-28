@@ -34,16 +34,17 @@ test "the tab bar moves between screens on iOS native tabs" {
 test "android and web use the custom tab bar fallback" {
     for platform in [native.Platform.Android, native.Platform.Web] {
         let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
-        assert t.has("app/home")
-        assert t.has("app/tabs/home/icon/p")
-        t.tap("app/tabs/explore")
+        let root = "app/shell/tabs_page/content"
+        assert t.has("$root/home")
+        assert t.has("$root/tabs/home/icon/p")
+        t.tap("$root/tabs/explore")
         assert t.app.state.tab == Tab.Explore
-        assert t.has("app/explore")
-        assert !t.has("app/home")
-        t.tap("app/tabs/profile")
-        assert t.has("app/profile")
-        t.tap("app/tabs/home")
-        assert t.has("app/home")
+        assert t.has("$root/explore")
+        assert !t.has("$root/home")
+        t.tap("$root/tabs/profile")
+        assert t.has("$root/profile")
+        t.tap("$root/tabs/home")
+        assert t.has("$root/home")
     }
 }
 

@@ -224,14 +224,20 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 }
             }
         } else {
-            match s.tab {
-                .Home => home(s, mut v)
-                .Explore => explore(s, mut v)
-                .Profile => profile(s, mut v)
-            }
-            tab_bar(s.tab, dark, mut v)
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
-                explore_bottom_sheet_overlay(dark, mut v)
+            v.stack("shell") { v =>
+                v.screen("tabs_page", native.Screen { header: false, background: paper }) { v =>
+                    v.col("content", native.Style { flex: 1.0, background: paper }) { v =>
+                        match s.tab {
+                            .Home => home(s, mut v)
+                            .Explore => explore(s, mut v)
+                            .Profile => profile(s, mut v)
+                        }
+                        tab_bar(s.tab, dark, mut v)
+                    }
+                }
+                if s.tab is .Explore && s.explore_bottom_sheet {
+                    explore_bottom_sheet_overlay(dark, mut v)
+                }
             }
         }
     }
