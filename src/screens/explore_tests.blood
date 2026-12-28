@@ -84,7 +84,7 @@ test "explore screen item navigates to dedicated rubro screen with all component
     t.open_tab("app/tabs/explore")
     let scroll = "app/tabs/explore/explore/main/scroll"
     assert t.text("$scroll/items_card/link/texts/label") == "Rubro UI"
-    assert t.text("$scroll/items_card/link/texts/detail") == "Browse all 11 components"
+    assert t.text("$scroll/items_card/link/texts/detail") == "Browse all 10 components"
     assert t.prop("$scroll/items_card", "backgroundColor") == "#${native.WHITE.argb}"
     assert t.prop("$scroll/avatars_card/row/cf", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
     assert !t.has("app/tabs/explore/explore/rubro_screen")
@@ -150,6 +150,7 @@ test "explore screen showcases all app components" {
 
     assert t.text("$scroll/info_card/header/title") == "Card Component"
     assert t.has("$scroll/info_card/footer/confirm")
+    assert t.has("$scroll/info_card/footer/cancel")
     t.tap("$scroll/press_card")
     assert t.text("$scroll/press_card/text") == "Pressed once."
 
@@ -171,6 +172,24 @@ test "explore screen showcases all app components" {
     assert t.app.state.explore_password == "secret"
     assert t.app.state.explore_password_visible
     assert t.prop("$scroll/password/container/input", "secureTextEntry") == "false"
+
+    assert t.text("$scroll/bottom_sheet_title") == "Bottom Sheet"
+    t.tap("$scroll/bottom_sheet_card/footer/open")
+    assert t.app.state.explore_bottom_sheet
+    assert t.has("app/tabs/explore/explore/explore_bottom_sheet")
+    assert t.text("app/tabs/explore/explore/explore_bottom_sheet/header/title/text") == "Bottom Sheet"
+    assert t.has("app/tabs/explore/explore/explore_bottom_sheet/page/sheet_card/footer/dismiss")
+    t.tap("app/tabs/explore/explore/explore_bottom_sheet/header/close")
+    assert !t.app.state.explore_bottom_sheet
+    assert !t.has("app/tabs/explore/explore/explore_bottom_sheet")
+
+    assert t.text("$scroll/chips_title") == "Chips"
+    assert t.prop("$scroll/chips_card/row/all", "accessibilityState") == "{\"selected\":true,\"disabled\":false}"
+    t.tap("$scroll/chips_card/row/favorites")
+    assert t.app.state.explore_chip == 1
+    assert t.prop("$scroll/chips_card/row/favorites", "accessibilityState") == "{\"selected\":true,\"disabled\":false}"
+    t.tap("$scroll/chips_card/row/locked")
+    assert t.app.state.explore_chip == 1
 
     t.tap("$scroll/items_card/link")
     assert t.app.state.rubro_screen

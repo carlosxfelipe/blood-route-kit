@@ -21,6 +21,8 @@ pub struct State {
     explore_switch: bool = true
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
+    explore_chip: u64 = 0
+    explore_bottom_sheet: bool = false
     explore_username: str = ""
     explore_password: str = ""
     explore_password_visible: bool = false
@@ -41,9 +43,12 @@ pub enum Msg {
     SetExploreSwitch(bool)
     SetExploreAlerts(bool)
     ExploreCardTap
+    SelectExploreChip(u64)
     SetExploreUsername(str)
     SetExplorePassword(str)
     ToggleExplorePassword
+    OpenExploreBottomSheet
+    CloseExploreBottomSheet
     OpenRubro
     CloseRubro
     BloodTick
@@ -100,6 +105,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_card_taps += 1
             cmds.haptic(.Light)
         }
+        .SelectExploreChip(index) => {
+            if s.explore_chip == index { return }
+            s.explore_chip = index
+            cmds.haptic(.Select)
+        }
         .SetExploreUsername(text) => {
             s.explore_username = move text
         }
@@ -109,6 +119,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .ToggleExplorePassword => {
             s.explore_password_visible = !s.explore_password_visible
             cmds.haptic(.Light)
+        }
+        .OpenExploreBottomSheet => {
+            s.explore_bottom_sheet = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreBottomSheet => {
+            s.explore_bottom_sheet = false
         }
         .OpenRubro => {
             s.rubro_screen = true

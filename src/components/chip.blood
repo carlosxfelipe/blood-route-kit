@@ -1,0 +1,65 @@
+namespace app
+
+const CHIPS_ROW: native.Style = native.Style { wrap: true, gap: 8.0, row_gap: 0.0, margin_y: -6.0 }
+const CHIP_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 20.0, weight: .Medium }
+
+@derive(Copy, Eq)
+pub struct ChipOptions {
+    pub icon: Option<IconName> = .None
+    pub disabled: bool = false
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn chip_dark<Msg>(opts: ChipOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Wrapping row container for `chip` items that compensates for their 48pt touch padding.
+pub fn chips<Msg>(key: str, mut v: native.View<Msg>, body: |mut native.View<Msg>| -> ()) {
+    v.row(key, CHIPS_ROW, body)
+}
+
+/// Selectable filter or choice pill with a 48pt touch target, optional leading icon, and app theme colors.
+pub fn chip<Msg>(
+    key: str,
+    label: str,
+    selected: bool,
+    move msg: Msg,
+    opts: ChipOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = chip_dark(opts, v)
+    let bg = if selected { opts.tint } else { surface_high_for(dark) }
+    let fg = if selected { native.WHITE } else { ink_for(dark) }
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        justify: .Center
+        min_height: 48.0
+        padding_y: 6.0
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.7 }
+    })
+    defer v.close()
+    if !opts.disabled { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"selected\":$selected,\"disabled\":${opts.disabled}}")
+    if v.skips() { return }
+    let _ = v.begin("pill", native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        gap: 6.0
+        padding_x: 14.0
+        padding_y: 8.0
+        radius: 18.0
+        background: bg
+    })
+    if opts.icon is .Some(ic) {
+        icon("icon", ic, IconOptions { size: 15.0, color: fg }, mut v)
+    }
+    v.lines("label", label, 1, native.Style { color: fg, ..CHIP_LABEL })
+    v.close()
+}

@@ -1,0 +1,87 @@
+namespace app
+
+@derive(Eq)
+priv struct BottomSheetTestState {
+    open: bool = false
+    opts: BottomSheetOptions = BottomSheetOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum BottomSheetTestMsg {
+    Open
+    Close
+}
+
+priv fn draw_bottom_sheet_test(s: BottomSheetTestState, mut v: native.View<BottomSheetTestMsg>) {
+    v.stack("nav") { v =>
+        v.screen("home", native.Screen { header: false }) { v =>
+            v.button("open", "Open", BottomSheetTestMsg.Open, native.Style {})
+        }
+        if s.open {
+            bottom_sheet("details", "Sheet Title", BottomSheetTestMsg.Close, s.opts, mut v) { v =>
+                v.text("hint", "Body content", native.Style {})
+            }
+        }
+    }
+}
+
+priv fn on_bottom_sheet_test(mut s: BottomSheetTestState, move msg: BottomSheetTestMsg, mut cmds: native.Cmds<BottomSheetTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Open => { s.open = true }
+        .Close => { s.open = false }
+    }
+}
+
+priv fn open_bottom_sheet_case(open: bool, move opts: BottomSheetOptions, env: native.Env) -> native.Test<BottomSheetTestState, BottomSheetTestMsg> {
+    native.Test.open_in<BottomSheetTestState, BottomSheetTestMsg>(
+        BottomSheetTestState { open, opts: move opts },
+        env,
+        draw_bottom_sheet_test,
+        on_bottom_sheet_test,
+    )
+}
+
+test "bottom_sheet opens and closes via button, swipe_back, and Android back" {
+    let t = open_bottom_sheet_case(false, BottomSheetOptions {}, native.Env {})
+    assert !t.has("nav/details")
+    t.tap("nav/home/open")
+    assert t.prop("nav/details", "stackPresentation") == "formSheet"
+    assert t.text("nav/details/header/title") == "Sheet Title"
+    assert t.prop("nav/details/header/title", "accessibilityRole") == "header"
+    assert t.prop("nav/details/header/close", "accessibilityRole") == "button"
+    assert t.prop("nav/details/header/close", "accessibilityLabel") == "Close"
+    assert t.prop("nav/details/header/close", "minHeight") == "48.0"
+    assert t.prop("nav/details/header/close/pill/icon/p", "d") == IconName.Close.path_data()
+    assert t.text("nav/details/page/hint") == "Body content"
+
+    t.tap("nav/details/header/close")
+    assert !t.has("nav/details")
+
+    t.tap("nav/home/open")
+    t.swipe_back("nav/details")
+    assert !t.has("nav/details")
+
+    let android = open_bottom_sheet_case(true, BottomSheetOptions {}, native.Env { platform: .Android })
+    assert android.prop("nav/details/page", "nestedScrollEnabled") == "true"
+    android.back()
+    assert !android.has("nav/details")
+}
+
+test "bottom_sheet respects BottomSheetOptions and app theme colors in light and dark mode" {
+    let custom = open_bottom_sheet_case(true, BottomSheetOptions { half: false, grabber: false, close_label: "Done" }, native.Env {})
+    assert custom.prop("nav/details", "sheetGrabberVisible") == "false"
+    assert custom.prop("nav/details/header/close", "accessibilityLabel") == "Done"
+
+    let light = open_bottom_sheet_case(true, BottomSheetOptions {}, native.Env { dark: false })
+    let dark = open_bottom_sheet_case(true, BottomSheetOptions {}, native.Env { dark: true })
+    assert light.prop("nav/details", "backgroundColor") == "#${native.WHITE.argb}"
+    assert dark.prop("nav/details", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert light.prop("nav/details/header/title", "color") == "#${INK_LIGHT.argb}"
+    assert dark.prop("nav/details/header/title", "color") == "#${INK_DARK.argb}"
+    assert light.prop("nav/details/header/close/pill", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert dark.prop("nav/details/header/close/pill", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+
+    let forced_dark = open_bottom_sheet_case(true, BottomSheetOptions { dark: .Some(true) }, native.Env { dark: false })
+    assert forced_dark.prop("nav/details", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+}

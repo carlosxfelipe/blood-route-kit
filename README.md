@@ -20,7 +20,7 @@ Live web preview: **[blood-route-kit.netlify.app](https://blood-route-kit.netlif
 
 ## Prerequisites
 
-This project uses **Blood `v0.0.22`** and **`blood-native ^0.1.0`**. To run, test, or build locally, you need **Node.js**, the **Blood** compiler, and **Clang 16+ / `lld`** with WebAssembly support.
+This project uses **Blood `0.0.23`** and **`blood-native ^0.2.2`**. To run, test, or build locally, you need **Node.js**, the **Blood** compiler, and **Clang 16+ / `lld`** with WebAssembly support.
 
 - **Install Blood (macOS, Linux & Windows):** follow the official instructions at [blood-lang.org](https://blood-lang.org) or download a release from [GitHub Releases](https://github.com/anomalyco/blood/releases).
 - **Blood Native setup:** see the [Blood Native repository](https://github.com/erkamyaman/blood-native) for platform requirements, or run `npm run doctor` after installing dependencies.
@@ -74,11 +74,17 @@ Run Blood type and ownership checks:
 blood check
 ```
 
+Run the full verification script (checks, lint, tests, and web export):
+
+```sh
+./scripts/verify.sh
+```
+
 ## Rubro UI
 
-This starter includes all 11 UI components from **[Rubro](https://github.com/caionunespn/rubro)** (`avatar`, `button`, `card`, `chip`, `field`, `item`, `progress`, `sheet`, `skeleton`, `theme`, and `toast`), copied directly into `src/ui/` as source code you own (namespace `app.rubro`).
+This starter includes all 10 UI components from **[Rubro](https://github.com/caionunespn/rubro)** (`avatar`, `button`, `card`, `chip`, `field`, `item`, `progress`, `sheet`, `skeleton`, and `toast`) plus the shared `theme` tokens, copied directly into `src/ui/` as source code you own (namespace `app.rubro`).
 
-In the app, the **Explore** tab showcases all app components and provides a **Rubro UI** row under **Items** (`src/screens/explore.blood`) that navigates to a dedicated **Rubro UI** screen (`src/screens/rubro.blood`) displaying every Rubro component via `src/components/rubro_showcase.blood` — including light and dark mode synced with the **Profile** Appearance selector (`Light`, `Dark`, `System`).
+In the app, the **Explore** tab showcases the app components in `src/components/` styled with `src/theme.blood` (including internalized versions of `avatar`, `bottom_sheet`, `button`, `card`, `chip`, `item`, and `text_field`, alongside `icon`, `switch`, `tab_bar`, `counter`, and `blood_animation`) and provides a **Rubro UI** row under **Items** (`src/screens/explore.blood`) that navigates to a dedicated **Rubro UI** screen (`src/screens/rubro.blood`) displaying every Rubro component via `src/components/rubro_showcase.blood` — synced with the **Profile** Appearance selector (`Light`, `Dark`, `System`).
 
 ### Rubro CLI commands
 
@@ -91,8 +97,8 @@ npx rubro list
 # Copy one or more components (and their dependencies, such as theme) into src/ui/
 npx rubro add card chip
 
-# Copy all 11 components at once
-npx rubro add avatar button card chip field item progress sheet skeleton theme toast
+# Copy all 10 components (and theme) at once
+npx rubro add avatar button card chip field item progress sheet skeleton toast
 
 # Overwrite local edits in src/ui/
 npx rubro add card --force
@@ -101,7 +107,7 @@ npx rubro add card --force
 npx rubro diff
 ```
 
-Because `rubro add` and `rubro diff` expect components under `src/ui/` (`app.rubro`), keeping Rubro files in `src/ui/` preserves 1:1 compatibility with the Rubro CLI while app-specific components live in `src/components/`.
+Because `rubro add` and `rubro diff` expect components under `src/ui/` (`app.rubro`), keeping Rubro files in `src/ui/` preserves 1:1 compatibility with the Rubro CLI while app-themed and custom components live in `src/components/`.
 
 ## Build Android APK
 
@@ -142,7 +148,7 @@ For `.blood` syntax highlighting, language server support, and file icons, insta
 
 ## Notes
 
-- **Architecture (`src/`):** App state/loop in `src/main.blood`, theme tokens in `src/theme.blood`, screens in `src/screens/`, app components in `src/components/`, [Rubro](https://github.com/caionunespn/rubro) components in `src/ui/`, and co-located tests in `*_tests.blood`.
+- **Architecture (`src/`):** App state/loop in `src/main.blood`, theme tokens in `src/theme.blood`, screens in `src/screens/`, app-themed and custom components in `src/components/`, untouched [Rubro](https://github.com/caionunespn/rubro) components in `src/ui/`, and co-located tests in `*_tests.blood`.
 - **Navigation:** Native `v.tabs` (`UITabBarController` + SF Symbols) on iOS and custom `tab_bar` fallback on Android/Web; **Explore** pushes the dedicated **Rubro UI** screen (`src/screens/rubro.blood`) inside `v.stack`.
 - **Theme & Controls:** `ThemeMode` (`Light`, `Dark`, `System`) drives app colors, `v.status_bar`, and `v.env.dark` for Rubro; `switch` uses native `v.switch` on iOS/Web and an animated fallback on Android.
 - **Icons & Feedback:** Vector 24×24 SVG icons via `src/components/icon.blood` (`react-native-svg` / `<svg>`); tactile feedback via `cmds.haptic(...)` (`expo-haptics`).
