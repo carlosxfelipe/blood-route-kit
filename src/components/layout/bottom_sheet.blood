@@ -2,6 +2,11 @@ namespace app
 
 const BOTTOM_SHEET_HEADING: native.Style = native.Style { flex: 1.0, font_size: 20.0, line_height: 26.0, weight: .Semibold }
 
+/// Configuration options for `bottom_sheet`.
+/// - `half`: opens at half height (`[0.5, 1]` iOS, `[0.5, 0.93]` Android, `50%` Web) when `true`, or full height when `false`.
+/// - `grabber`: shows the top drag handle on iOS/Android and a visual pill on Web.
+/// - `close_label`: accessibility label for the circular close button (`IconName.Close`).
+/// - `dark`: overrides theme polarity (`.None` inherits `v.env.dark`).
 @derive(Eq)
 pub struct BottomSheetOptions {
     pub half: bool = true
@@ -141,7 +146,12 @@ priv fn draw_web_bottom_sheet<Msg: std.Clone>(
     v.close()
 }
 
-/// Native bottom sheet presented inside a `v.stack` (and full-screen web overlay), styled with the app theme palette.
+/// Cross-platform bottom sheet styled with `src/theme.blood`.
+///
+/// Placement by platform (to rise from `bottom: 0` over the bottom tab bar):
+/// - iOS: mount inside the active tab's `v.stack`; `UITabBarController` presents `.Sheet` over the full screen.
+/// - Android: mount inside the root `v.stack` after the tab container (`tabs_page`) so native `formSheet` covers `tab_bar`.
+/// - Web: mount outside any `v.stack` at the end of root `app` (draws a full-screen scrim, border, and grabber without triggering `RNSScreenStack` push slides).
 pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
     key: str,
     title: str,

@@ -238,9 +238,12 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                         }
                     }
                 }
-                if s.tab is .Explore && s.explore_bottom_sheet {
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_bottom_sheet {
                     explore_bottom_sheet_overlay(dark, mut v)
                 }
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
+                explore_bottom_sheet_overlay(dark, mut v)
             }
         }
     }

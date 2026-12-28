@@ -123,8 +123,12 @@ priv fn draw_explore_toast(ink: native.Color, dark: bool, mut v: native.View<Msg
 priv fn draw_explore_skeleton(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("skeleton_title", "Skeleton", ink, mut v)
     card("skeleton_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        v.row("toggle_row", native.Style { justify: .Between, align: .Center }) { v =>
-            card_text("label", "Loading placeholder", CardOptions { dark: .Some(dark) }, mut v)
+        v.row("toggle_row", native.Style { justify: .Between, align: .Center, gap: 12.0 }) { v =>
+            v.col("texts", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                let opts = CardOptions { dark: .Some(dark) }
+                card_title("title", "Loading Placeholder", opts, mut v)
+                card_text("label", "Pulsing loading preview", opts, mut v)
+            }
             switch("toggle", s.explore_skeletons, SwitchOptions { tint: BLOOD, dark: .Some(dark), label: "Show skeleton" }, { on => Msg.ToggleExploreSkeletons(on) }, mut v)
         }
         if s.explore_skeletons {
@@ -178,14 +182,15 @@ priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: nativ
 
 priv fn draw_explore_bottom_sheet(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("bottom_sheet_title", "Bottom Sheet", ink, mut v)
+    let web = v.env.platform is .Web
+    let card_heading = if web { "Sheet Overlay" } else { "Native Bottom Sheet" }
+    let card_body = if web {
+        "Half-height sheet overlay with dimmed backdrop, border, grabber, and scrollable body."
+    } else {
+        "Half-detent native sheet with grabber, themed palette, and scrollable body."
+    }
     card("bottom_sheet_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        card_header(
-            "header",
-            "Native Bottom Sheet",
-            "Half-detent native sheet with grabber, themed palette, and scrollable body.",
-            CardOptions { dark: .Some(dark) },
-            mut v,
-        )
+        card_header("header", card_heading, card_body, CardOptions { dark: .Some(dark) }, mut v)
         card_footer("footer", mut v) { v =>
             button(
                 "open",
@@ -284,13 +289,13 @@ priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg
 
 /// Renders the Explore internal bottom sheet overlay.
 pub fn explore_bottom_sheet_overlay(dark: bool, mut v: native.View<Msg>) {
+    let sheet_desc = if v.env.platform is .Web {
+        "Sheet overlay with dimmed backdrop, grabber, themed surfaces, and scrollable body."
+    } else {
+        "Native sheet presentation with grabber, themed surfaces, and scrollable body."
+    }
     bottom_sheet("explore_bottom_sheet", "Bottom Sheet", Msg.CloseExploreBottomSheet, BottomSheetOptions { dark: .Some(dark) }, mut v) { v =>
-        card_text(
-            "description",
-            "Native sheet presentation with grabber, themed surfaces, and scrollable body.",
-            CardOptions {},
-            mut v,
-        )
+        card_text("description", sheet_desc, CardOptions {}, mut v)
         button("dismiss", "Done", Msg.CloseExploreBottomSheet, ButtonOptions { full_width: true, height: 44.0 }, mut v)
     }
 }
