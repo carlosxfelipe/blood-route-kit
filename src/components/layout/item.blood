@@ -55,7 +55,7 @@ pub fn item<Msg>(
     let _ = v.begin("texts", native.V_VIEW, ITEM_TEXTS)
     item_texts(title, detail, ink, mut v)
     v.close()
-    icon("chevron", .ArrowRight, IconOptions { size: 16.0, color: ink.fade(0.45) }, mut v)
+    icon("chevron", .ChevronRight, IconOptions { size: 16.0, color: ink.fade(0.45) }, mut v)
 }
 
 /// Settings list row pairing a tappable text block (`key/label_wrap`) with the app `switch` (`key/switch`).

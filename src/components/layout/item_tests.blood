@@ -37,7 +37,7 @@ test "item renders title, optional detail, chevron, and responds to tap" {
     let t = open_item_case(ItemOptions {}, native.Env {})
     assert t.text("root/row/texts/label") == "Theme"
     assert t.text("root/row/texts/detail") == "Dark"
-    assert t.prop("root/row/chevron/p", "d") == IconName.ArrowRight.path_data()
+    assert t.prop("root/row/chevron/p", "d") == IconName.ChevronRight.path_data()
     assert t.prop("root/row", "accessibilityRole") == "button"
     assert t.prop("root/row", "accessibilityLabel") == "Theme, Dark"
     assert !t.has("root/plain/texts/detail")

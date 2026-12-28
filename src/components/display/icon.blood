@@ -12,6 +12,10 @@ pub enum IconName {
     ArrowLeft
     ArrowUp
     ArrowDown
+    ChevronRight
+    ChevronLeft
+    ChevronUp
+    ChevronDown
     Check
     Close
     Heart
@@ -62,6 +66,10 @@ pub fn IconName.path_data(n: IconName) -> str {
         .ArrowLeft => "M19 12H5 M12 19l-7-7 7-7"
         .ArrowUp => "M5 12l7-7 7 7 M12 19V5"
         .ArrowDown => "M12 5v14 M19 12l-7 7-7-7"
+        .ChevronRight => "M9 18l6-6-6-6"
+        .ChevronLeft => "M15 18l-6-6 6-6"
+        .ChevronUp => "M18 15l-6-6-6 6"
+        .ChevronDown => "M6 9l6 6 6-6"
         .Check => "M20 6L9 17l-5-5"
         .Close => "M18 6L6 18 M6 6l12 12"
         .Heart => "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"

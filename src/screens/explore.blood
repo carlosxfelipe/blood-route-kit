@@ -214,7 +214,22 @@ priv fn draw_explore_avatars(ink: native.Color, dark: bool, mut v: native.View<M
 priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("icons_title", "Icons", ink, mut v)
     card("icons_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        v.row("grid", ROW_WRAP) { v =>
+        let gap: f32 = 10.0
+        v.row("grid", native.Style { wrap: true, gap: gap }) { v =>
+            let avail = std.num.max(v.env.width - v.env.left - v.env.right - 64.0, 220.0)
+            let cols: f32 = if avail >= 960.0 {
+                20.0
+            } else if avail >= 580.0 {
+                10.0
+            } else if avail >= 440.0 {
+                8.0
+            } else if avail >= 250.0 {
+                5.0
+            } else {
+                4.0
+            }
+            let tile_w = (avail - 0.5 - gap * (cols - 1.0)) / cols
+            let tile_h = std.num.min(tile_w, 50.0)
             let icon_ink = ink_for(dark)
             let high = surface_high_for(dark)
             for (k, ic) in [
@@ -230,6 +245,10 @@ priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg
                 ("left", IconName.ArrowLeft)
                 ("up", IconName.ArrowUp)
                 ("down", IconName.ArrowDown)
+                ("chevron_right", IconName.ChevronRight)
+                ("chevron_left", IconName.ChevronLeft)
+                ("chevron_up", IconName.ChevronUp)
+                ("chevron_down", IconName.ChevronDown)
                 ("check", IconName.Check)
                 ("close", IconName.Close)
                 ("heart", IconName.Heart)
@@ -255,7 +274,7 @@ priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg
                 ("calendar", IconName.Calendar)
                 ("clock", IconName.Clock)
             ] {
-                v.col(k, native.Style { width: 40.0, height: 40.0, radius: 12.0, justify: .Center, align: .Center, background: high }) { v =>
+                v.col(k, native.Style { width: tile_w, height: tile_h, radius: 12.0, justify: .Center, align: .Center, background: high }) { v =>
                     icon("svg", ic, IconOptions { size: 20.0, color: icon_ink }, mut v)
                 }
             }

@@ -37,6 +37,7 @@ test "icon renders vector SVG with size, viewBox, and color" {
     for name in [
         IconName.Bell, IconName.BellOff, IconName.Bookmark, IconName.BookmarkCheck, IconName.MapPin, IconName.Share,
         IconName.Trash, IconName.Lock, IconName.Unlock, IconName.Minus, IconName.ArrowUp, IconName.ArrowDown,
+        IconName.ChevronRight, IconName.ChevronLeft, IconName.ChevronUp, IconName.ChevronDown,
         IconName.HeartOff, IconName.StarOff, IconName.Camera, IconName.CameraOff, IconName.Calendar, IconName.Clock,
         IconName.Download, IconName.Upload, IconName.Eye, IconName.EyeOff, IconName.Mail, IconName.MailOpen
     ] {
