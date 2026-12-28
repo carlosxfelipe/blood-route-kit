@@ -21,6 +21,7 @@ priv fn draw_bottom_sheet_header<Msg>(
     title: str,
     close_label: str,
     dark: bool,
+    padding_top: f32,
     move close: Msg,
     mut v: native.View<Msg>,
 ) {
@@ -31,7 +32,7 @@ priv fn draw_bottom_sheet_header<Msg>(
         align: .Center
         gap: 12.0
         padding_x: 20.0
-        padding_top: 28.0
+        padding_top: padding_top
         padding_bottom: 14.0
     })
     defer v.close()
@@ -67,7 +68,80 @@ priv fn draw_bottom_sheet_header<Msg>(
     v.close()
 }
 
-/// Native bottom sheet presented inside a `v.stack` after the screen it covers, styled with the app theme palette.
+priv fn draw_web_bottom_sheet<Msg: std.Clone>(
+    key: str,
+    title: str,
+    close_label: str,
+    dark: bool,
+    opts: BottomSheetOptions,
+    move close: Msg,
+    mut v: native.View<Msg>,
+    body: |mut native.View<Msg>| -> (),
+) {
+    let shown = v.spring_from("${key}_in", 0.0, 1.0, native.SNAPPY)
+    let sheet_top = if opts.half { v.env.height * 0.5 } else { v.env.top + 8.0 }
+    let slide_y = (v.env.height - sheet_top) * (1.0 - shown)
+    let ink = ink_for(dark)
+    let outer_dark = v.env.dark
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: 0.0
+        bottom: 0.0
+        z: 20.0
+    })
+    defer v.close()
+
+    let _ = v.begin("scrim", native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: 0.0
+        bottom: 0.0
+        background: native.BLACK.fade(if dark { 0.45 } else { 0.24 })
+        opacity: shown
+    })
+    v.on_press(close.clone())
+    v.close()
+
+    let _ = v.begin("panel", native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: sheet_top
+        bottom: 0.0
+        border_top: 1.0
+        border_left: 1.0
+        border_right: 1.0
+        border_color: ink.fade(0.14)
+        radius_top_left: 28.0
+        radius_top_right: 28.0
+        overflow: .Hidden
+        background: surface_low_for(dark)
+        move_y: slide_y
+    })
+    v.env.dark = dark
+    if opts.grabber {
+        v.row("grabber_row", native.Style { justify: .Center, padding_top: 10.0 }) { v =>
+            v.space("grabber", native.Style { width: 36.0, height: 4.0, radius: 2.0, background: ink_for(v.env.dark).fade(0.22) })
+        }
+    }
+    draw_bottom_sheet_header(title, close_label, dark, if opts.grabber { 14.0 } else { 24.0 }, close.clone(), mut v)
+    v.scroll("page", native.Style {
+        flex: 1.0
+        padding_x: 20.0
+        padding_top: 6.0
+        padding_bottom: v.env.bottom + 20.0
+        gap: 16.0
+    }) { v =>
+        body(mut v)
+    }
+    v.env.dark = outer_dark
+    v.close()
+}
+
+/// Native bottom sheet presented inside a `v.stack` (and full-screen web overlay), styled with the app theme palette.
 pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
     key: str,
     title: str,
@@ -78,6 +152,10 @@ pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
 ) {
     let dark = bottom_sheet_dark(opts, v)
     let close_label = opts.close_label.clone()
+    if v.env.platform is .Web {
+        draw_web_bottom_sheet(key, title, close_label, dark, opts, move close, mut v, body)
+        return
+    }
     v.screen(key, native.Screen {
         presentation: .Sheet
         half: opts.half
@@ -91,7 +169,7 @@ pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
         } else {
             v.env.bottom
         }
-        draw_bottom_sheet_header(title, close_label, dark, close.clone(), mut v)
+        draw_bottom_sheet_header(title, close_label, dark, 28.0, close.clone(), mut v)
         v.scroll("page", native.Style {
             flex: 1.0
             padding_x: 20.0

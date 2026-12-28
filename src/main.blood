@@ -230,6 +230,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 .Profile => profile(s, mut v)
             }
             tab_bar(s.tab, dark, mut v)
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
+                explore_bottom_sheet_overlay(dark, mut v)
+            }
         }
     }
 }

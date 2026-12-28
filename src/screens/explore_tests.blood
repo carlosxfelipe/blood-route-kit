@@ -180,7 +180,8 @@ test "explore screen showcases all app components" {
     assert t.app.state.explore_bottom_sheet
     assert t.has("app/tabs/explore/explore/explore_bottom_sheet")
     assert t.text("app/tabs/explore/explore/explore_bottom_sheet/header/title/text") == "Bottom Sheet"
-    assert t.has("app/tabs/explore/explore/explore_bottom_sheet/page/sheet_card/footer/dismiss")
+    assert t.has("app/tabs/explore/explore/explore_bottom_sheet/page/description")
+    assert t.has("app/tabs/explore/explore/explore_bottom_sheet/page/dismiss")
     t.tap("app/tabs/explore/explore/explore_bottom_sheet/header/close")
     assert !t.app.state.explore_bottom_sheet
     assert !t.has("app/tabs/explore/explore/explore_bottom_sheet")
@@ -241,4 +242,20 @@ test "profile appearance setting overrides light and dark mode on rubro componen
     assert light_card != dark_card
     assert light_sheet != dark_sheet
     assert light_chip != dark_chip
+}
+
+test "explore web bottom sheet rises from zero over tab bar and closes on scrim tap" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
+    t.tap("app/tabs/explore")
+    t.tap("app/explore/main/scroll/bottom_sheet_card/footer/open")
+    assert t.app.state.explore_bottom_sheet
+    assert t.has("app/explore_bottom_sheet")
+    assert t.prop("app/explore_bottom_sheet", "bottom") == "0.0"
+    assert t.prop("app/explore_bottom_sheet/panel", "bottom") == "0.0"
+    assert t.prop("app/explore_bottom_sheet/panel", "borderTopWidth") == "1.0"
+    assert !t.has("app/explore/explore_bottom_sheet")
+
+    t.tap("app/explore_bottom_sheet/scrim")
+    assert !t.app.state.explore_bottom_sheet
+    assert !t.has("app/explore_bottom_sheet")
 }

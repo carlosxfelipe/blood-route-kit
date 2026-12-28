@@ -85,3 +85,17 @@ test "bottom_sheet respects BottomSheetOptions and app theme colors in light and
     let forced_dark = open_bottom_sheet_case(true, BottomSheetOptions { dark: .Some(true) }, native.Env { dark: false })
     assert forced_dark.prop("nav/details", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
 }
+
+test "bottom_sheet on web renders full-viewport scrim, border, grabber, and closes on backdrop tap" {
+    let t = open_bottom_sheet_case(true, BottomSheetOptions {}, native.Env { platform: .Web })
+    assert t.prop("nav/details", "bottom") == "0.0"
+    assert t.prop("nav/details/panel", "bottom") == "0.0"
+    assert t.prop("nav/details/panel", "borderTopWidth") == "1.0"
+    assert t.prop("nav/details/panel", "borderTopLeftRadius") == "28.0"
+    assert t.has("nav/details/panel/grabber_row/grabber")
+    assert t.text("nav/details/panel/header/title") == "Sheet Title"
+
+    t.tap("nav/details/scrim")
+    assert !t.app.state.open
+    assert !t.has("nav/details")
+}

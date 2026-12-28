@@ -282,6 +282,19 @@ priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg
     }
 }
 
+/// Renders the Explore internal bottom sheet overlay.
+pub fn explore_bottom_sheet_overlay(dark: bool, mut v: native.View<Msg>) {
+    bottom_sheet("explore_bottom_sheet", "Bottom Sheet", Msg.CloseExploreBottomSheet, BottomSheetOptions { dark: .Some(dark) }, mut v) { v =>
+        card_text(
+            "description",
+            "Native sheet presentation with grabber, themed surfaces, and scrollable body.",
+            CardOptions {},
+            mut v,
+        )
+        button("dismiss", "Done", Msg.CloseExploreBottomSheet, ButtonOptions { full_width: true, height: 44.0 }, mut v)
+    }
+}
+
 /// Explore screen in a native navigation stack with an "Explore" header, demonstrating all app components and navigation to the Rubro UI screen.
 pub fn explore(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
@@ -345,21 +358,8 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
             }
             toast("explore_toast", s.explore_toast, Msg.DismissExploreToast, ToastOptions { dark: .Some(dark) }, mut v)
         }
-        if s.explore_bottom_sheet {
-            bottom_sheet("explore_bottom_sheet", "Bottom Sheet", Msg.CloseExploreBottomSheet, BottomSheetOptions { dark: .Some(dark) }, mut v) { v =>
-                card("sheet_card", CardOptions {}, mut v) { v =>
-                    card_header(
-                        "header",
-                        "Internal Bottom Sheet",
-                        "Native sheet presentation with grabber, themed surfaces, and scrollable body.",
-                        CardOptions {},
-                        mut v,
-                    )
-                    card_footer("footer", mut v) { v =>
-                        button("dismiss", "Done", Msg.CloseExploreBottomSheet, ButtonOptions { height: 40.0 }, mut v)
-                    }
-                }
-            }
+        if !(v.env.platform is .Web) && s.explore_bottom_sheet {
+            explore_bottom_sheet_overlay(dark, mut v)
         }
         if s.rubro_screen {
             rubro_screen(s, mut v)

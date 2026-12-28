@@ -80,3 +80,10 @@ Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`
 3. **Verify:**
    - Run `./scripts/verify.sh`.
    - Test saved credential autofill in Chrome and Safari on `npm run web` in both Light and Dark mode.
+
+---
+
+# TODO: Upstream `blood-native` Web `formSheet` Visuals
+
+- `node_modules/blood-native/web/runtime.js` currently renders `stackPresentation: "formSheet"` without a dimmed backdrop, border/shadow, grabber indicator, or drag-to-dismiss.
+- Our internal `bottom_sheet` component (`src/components/layout/bottom_sheet.blood`) handles this via a dedicated Web overlay (`scrim` + top/side border + grabber) mounted at root above `tab_bar` in `src/main.blood`, while `src/ui/sheet.blood` (Rubro) still uses the upstream `formSheet` fallback.
