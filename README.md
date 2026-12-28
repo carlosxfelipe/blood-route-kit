@@ -80,34 +80,31 @@ Run the full verification script (checks, lint, tests, and web export):
 ./scripts/verify.sh
 ```
 
+## Components
+
+All app components live in `src/components/`, styled with `src/theme.blood` (`Light`, `Dark`, `System`) and tested in co-located `*_tests.blood` suites. You can try them interactively on the **Explore** tab (`src/screens/explore.blood`):
+
+- **Controls & Inputs:** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `chip` / `chips`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
+- **Layout & Navigation:** `card` (`card_button`, `card_header`, `card_footer`), `item` / `item_switch`, `bottom_sheet` (native iOS/Android sheet with grabber and close icon), and `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`).
+- **Media & Display:** `avatar` (initials, icon, or image), `icon` (36 typed 24×24 Lucide vector SVG icons with zero extra dependencies), `counter`, and `blood_animation` (interactive simulation on **Explore**).
+
 ## Rubro UI
 
-This starter includes all 10 UI components from **[Rubro](https://github.com/caionunespn/rubro)** (`avatar`, `button`, `card`, `chip`, `field`, `item`, `progress`, `sheet`, `skeleton`, and `toast`) plus the shared `theme` tokens, copied directly into `src/ui/` as source code you own (namespace `app.rubro`).
-
-In the app, the **Explore** tab showcases the app components in `src/components/` styled with `src/theme.blood` (including internalized versions of `avatar`, `bottom_sheet`, `button`, `card`, `chip`, `item`, and `text_field`, alongside `icon`, `switch`, `tab_bar`, `counter`, and `blood_animation`) and provides a **Rubro UI** row under **Items** (`src/screens/explore.blood`) that navigates to a dedicated **Rubro UI** screen (`src/screens/rubro.blood`) displaying every Rubro component via `src/components/rubro_showcase.blood` — synced with the **Profile** Appearance selector (`Light`, `Dark`, `System`).
-
-### Rubro CLI commands
-
-Run these inside the project root (`blood-route-kit/`):
+For reference and comparison, `src/ui/` (`app.rubro`) also keeps an untouched 1:1 copy of the 10 components and `theme` from **[Rubro](https://github.com/caionunespn/rubro)** (`avatar`, `button`, `card`, `chip`, `field`, `item`, `progress`, `sheet`, `skeleton`, `toast`), browsable from **Explore -> Items -> Rubro UI** (`src/screens/rubro.blood`).
 
 ```sh
 # List all available Rubro components
 npx rubro list
 
-# Copy one or more components (and their dependencies, such as theme) into src/ui/
+# Compare src/ui/ against Rubro (pass a name to filter)
+npx rubro diff
+
+# Copy components (and dependencies such as theme) into src/ui/
 npx rubro add card chip
 
-# Copy all 10 components (and theme) at once
-npx rubro add avatar button card chip field item progress sheet skeleton toast
-
-# Overwrite local edits in src/ui/
-npx rubro add card --force
-
-# Compare your src/ui/ files against the latest Rubro source
-npx rubro diff
+# Update existing components in src/ui/ (overwriting local changes)
+npx rubro add avatar button card chip field item progress sheet skeleton toast --force
 ```
-
-Because `rubro add` and `rubro diff` expect components under `src/ui/` (`app.rubro`), keeping Rubro files in `src/ui/` preserves 1:1 compatibility with the Rubro CLI while app-themed and custom components live in `src/components/`.
 
 ## Build Android APK
 

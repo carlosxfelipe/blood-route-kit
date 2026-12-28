@@ -30,6 +30,132 @@ priv fn draw_explore_buttons(s: State, ink: native.Color, dark: bool, mut v: nat
     button("full_width", "Full Width Button", Msg.ExploreTap, ButtonOptions { left_icon: .Some(.Check), full_width: true, dark: theme_dark }, mut v)
 }
 
+priv fn draw_explore_chips(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("chips_title", "Chips", ink, mut v)
+    card("chips_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        chips("row", mut v) { v =>
+            let picked = s.explore_chip
+            let theme_dark: Option<bool> = .Some(dark)
+            chip("all", "All", picked == 0, Msg.SelectExploreChip(0), ChipOptions { dark: theme_dark }, mut v)
+            chip("favorites", "Favorites", picked == 1, Msg.SelectExploreChip(1), ChipOptions { icon: .Some(.Heart), dark: theme_dark }, mut v)
+            chip("nearby", "Nearby", picked == 2, Msg.SelectExploreChip(2), ChipOptions { icon: .Some(.MapPin), dark: theme_dark }, mut v)
+            chip("locked", "Locked", picked == 3, Msg.SelectExploreChip(3), ChipOptions { icon: .Some(.Lock), disabled: true, dark: theme_dark }, mut v)
+        }
+    }
+}
+
+priv fn draw_explore_switch(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("switch_title", "Switch", ink, mut v)
+    card("switch_card", CardOptions { padding_y: 12.0, padding_x: 16.0, dark: .Some(dark) }, mut v) { v =>
+        v.row("row", native.Style { justify: .Between, align: .Center }) { v =>
+            let local_ink = ink_for(dark)
+            let state_label = if s.explore_switch { "State: On" } else { "State: Off" }
+            v.lines("label", state_label, 1, native.Style { font_size: 16.0, line_height: 22.0, color: local_ink })
+            switch("toggle", s.explore_switch, SwitchOptions { tint: BLOOD, dark: .Some(dark), label: "Switch" }, { on => Msg.SetExploreSwitch(on) }, mut v)
+        }
+    }
+}
+
+priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("text_field_title", "TextField", ink, mut v)
+    text_field(
+        "username",
+        s.explore_username,
+        TextFieldOptions {
+            label: "Username"
+            hint: "Enter your handle"
+            prefix_icon: .Some(.Profile)
+            capitalize: .None
+            dark: .Some(dark)
+        },
+        { move text => Msg.SetExploreUsername(move text) },
+        mut v,
+    )
+    v.space("text_field_gap", native.Style { height: 14.0 })
+    text_field_password(
+        "password",
+        s.explore_password,
+        s.explore_password_visible,
+        TextFieldOptions {
+            label: "Password"
+            prefix_icon: .Some(.Lock)
+            dark: .Some(dark)
+        },
+        Msg.ToggleExplorePassword,
+        { move text => Msg.SetExplorePassword(move text) },
+        mut v,
+    )
+}
+
+priv fn draw_explore_cards(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("cards_title", "Cards", ink, mut v)
+    card("info_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        card_header("header", "Card Component", "Header, body text, and wrapping footer actions", CardOptions { dark: .Some(dark) }, mut v)
+        card_footer("footer", mut v) { v =>
+            button("confirm", "Confirm", Msg.ExploreTap, ButtonOptions { height: 40.0, dark: .Some(dark) }, mut v)
+            button("cancel", "Secondary", Msg.ExploreTap, ButtonOptions { variant: .Tonal, height: 40.0, dark: .Some(dark) }, mut v)
+        }
+    }
+    v.space("cards_gap", native.Style { height: 12.0 })
+    card_button("press_card", "Interactive card button", Msg.ExploreCardTap, CardOptions { dark: .Some(dark) }, mut v) { v =>
+        let opts = CardOptions { dark: .Some(dark) }
+        let msg = if s.explore_card_taps == 0 {
+            "Tap anywhere on this card to count."
+        } else if s.explore_card_taps == 1 {
+            "Pressed once."
+        } else {
+            "Pressed ${s.explore_card_taps} times."
+        }
+        card_title("title", "Interactive Card", opts, mut v)
+        card_text("text", msg, opts, mut v)
+    }
+}
+
+priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("items_title", "Items", ink, mut v)
+    card("items_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
+        let opts = ItemOptions { tint: BLOOD, dark: .Some(dark) }
+        item("link", "Rubro UI", "Browse all 10 components", Msg.OpenRubro, opts, mut v)
+        v.space("divider", native.Style { height: 1.0, margin_x: 16.0, background: ink_for(dark).fade(0.10) })
+        item_switch("alerts", "Item switch", "Toggles alert state", s.explore_alerts, { on => Msg.SetExploreAlerts(on) }, opts, mut v)
+    }
+}
+
+priv fn draw_explore_bottom_sheet(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("bottom_sheet_title", "Bottom Sheet", ink, mut v)
+    card("bottom_sheet_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        card_header(
+            "header",
+            "Native Bottom Sheet",
+            "Half-detent native sheet with grabber, themed palette, and scrollable body.",
+            CardOptions { dark: .Some(dark) },
+            mut v,
+        )
+        card_footer("footer", mut v) { v =>
+            button(
+                "open",
+                "Open Bottom Sheet",
+                Msg.OpenExploreBottomSheet,
+                ButtonOptions { left_icon: .Some(.ArrowUp), height: 40.0, dark: .Some(dark) },
+                mut v,
+            )
+        }
+    }
+}
+
+priv fn draw_explore_avatars(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("avatars_title", "Avatars", ink, mut v)
+    card("avatars_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        v.row("row", native.Style { align: .Center, gap: 12.0 }) { v =>
+            let theme_dark: Option<bool> = .Some(dark)
+            avatar("cf", "Carlos Felipe", AvatarOptions { size: 48.0, dark: theme_dark }, mut v)
+            avatar("mg", "Maria da Graça", AvatarOptions { size: 40.0, dark: theme_dark }, mut v)
+            avatar("icon_profile", "Profile", AvatarOptions { size: 40.0, icon: .Some(.Profile), dark: theme_dark }, mut v)
+            avatar("icon_heart", "Favorites", AvatarOptions { size: 36.0, icon: .Some(.Heart), background: BLOOD, text_color: native.WHITE, dark: theme_dark }, mut v)
+        }
+    }
+}
+
 priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("icons_title", "Icons", ink, mut v)
     card("icons_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
@@ -82,132 +208,6 @@ priv fn draw_explore_icons(ink: native.Color, dark: bool, mut v: native.View<Msg
     }
 }
 
-priv fn draw_explore_avatars(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("avatars_title", "Avatars", ink, mut v)
-    card("avatars_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        v.row("row", native.Style { align: .Center, gap: 12.0 }) { v =>
-            let theme_dark: Option<bool> = .Some(dark)
-            avatar("cf", "Carlos Felipe", AvatarOptions { size: 48.0, dark: theme_dark }, mut v)
-            avatar("mg", "Maria da Graça", AvatarOptions { size: 40.0, dark: theme_dark }, mut v)
-            avatar("icon_profile", "Profile", AvatarOptions { size: 40.0, icon: .Some(.Profile), dark: theme_dark }, mut v)
-            avatar("icon_heart", "Favorites", AvatarOptions { size: 36.0, icon: .Some(.Heart), background: BLOOD, text_color: native.WHITE, dark: theme_dark }, mut v)
-        }
-    }
-}
-
-priv fn draw_explore_cards(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("cards_title", "Cards", ink, mut v)
-    card("info_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        card_header("header", "Card Component", "Header, body text, and wrapping footer actions", CardOptions { dark: .Some(dark) }, mut v)
-        card_footer("footer", mut v) { v =>
-            button("confirm", "Confirm", Msg.ExploreTap, ButtonOptions { height: 40.0, dark: .Some(dark) }, mut v)
-            button("cancel", "Secondary", Msg.ExploreTap, ButtonOptions { variant: .Tonal, height: 40.0, dark: .Some(dark) }, mut v)
-        }
-    }
-    v.space("cards_gap", native.Style { height: 12.0 })
-    card_button("press_card", "Interactive card button", Msg.ExploreCardTap, CardOptions { dark: .Some(dark) }, mut v) { v =>
-        let opts = CardOptions { dark: .Some(dark) }
-        let msg = if s.explore_card_taps == 0 {
-            "Tap anywhere on this card to count."
-        } else if s.explore_card_taps == 1 {
-            "Pressed once."
-        } else {
-            "Pressed ${s.explore_card_taps} times."
-        }
-        card_title("title", "Interactive Card", opts, mut v)
-        card_text("text", msg, opts, mut v)
-    }
-}
-
-priv fn draw_explore_switch(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("switch_title", "Switch", ink, mut v)
-    card("switch_card", CardOptions { padding_y: 12.0, padding_x: 16.0, dark: .Some(dark) }, mut v) { v =>
-        v.row("row", native.Style { justify: .Between, align: .Center }) { v =>
-            let local_ink = ink_for(dark)
-            let state_label = if s.explore_switch { "State: On" } else { "State: Off" }
-            v.lines("label", state_label, 1, native.Style { font_size: 16.0, line_height: 22.0, color: local_ink })
-            switch("toggle", s.explore_switch, SwitchOptions { tint: BLOOD, dark: .Some(dark), label: "Switch" }, { on => Msg.SetExploreSwitch(on) }, mut v)
-        }
-    }
-}
-
-priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("items_title", "Items", ink, mut v)
-    card("items_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
-        let opts = ItemOptions { tint: BLOOD, dark: .Some(dark) }
-        item("link", "Rubro UI", "Browse all 10 components", Msg.OpenRubro, opts, mut v)
-        v.space("divider", native.Style { height: 1.0, margin_x: 16.0, background: ink_for(dark).fade(0.10) })
-        item_switch("alerts", "Item switch", "Toggles alert state", s.explore_alerts, { on => Msg.SetExploreAlerts(on) }, opts, mut v)
-    }
-}
-
-priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("text_field_title", "TextField", ink, mut v)
-    text_field(
-        "username",
-        s.explore_username,
-        TextFieldOptions {
-            label: "Username"
-            hint: "Enter your handle"
-            prefix_icon: .Some(.Profile)
-            capitalize: .None
-            dark: .Some(dark)
-        },
-        { move text => Msg.SetExploreUsername(move text) },
-        mut v,
-    )
-    v.space("text_field_gap", native.Style { height: 14.0 })
-    text_field_password(
-        "password",
-        s.explore_password,
-        s.explore_password_visible,
-        TextFieldOptions {
-            label: "Password"
-            prefix_icon: .Some(.Lock)
-            dark: .Some(dark)
-        },
-        Msg.ToggleExplorePassword,
-        { move text => Msg.SetExplorePassword(move text) },
-        mut v,
-    )
-}
-
-priv fn draw_explore_bottom_sheet(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("bottom_sheet_title", "Bottom Sheet", ink, mut v)
-    card("bottom_sheet_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        card_header(
-            "header",
-            "Native Bottom Sheet",
-            "Half-detent native sheet with grabber, themed palette, and scrollable body.",
-            CardOptions { dark: .Some(dark) },
-            mut v,
-        )
-        card_footer("footer", mut v) { v =>
-            button(
-                "open",
-                "Open Bottom Sheet",
-                Msg.OpenExploreBottomSheet,
-                ButtonOptions { left_icon: .Some(.ArrowUp), height: 40.0, dark: .Some(dark) },
-                mut v,
-            )
-        }
-    }
-}
-
-priv fn draw_explore_chips(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
-    section_title("chips_title", "Chips", ink, mut v)
-    card("chips_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        chips("row", mut v) { v =>
-            let picked = s.explore_chip
-            let theme_dark: Option<bool> = .Some(dark)
-            chip("all", "All", picked == 0, Msg.SelectExploreChip(0), ChipOptions { dark: theme_dark }, mut v)
-            chip("favorites", "Favorites", picked == 1, Msg.SelectExploreChip(1), ChipOptions { icon: .Some(.Heart), dark: theme_dark }, mut v)
-            chip("nearby", "Nearby", picked == 2, Msg.SelectExploreChip(2), ChipOptions { icon: .Some(.MapPin), dark: theme_dark }, mut v)
-            chip("locked", "Locked", picked == 3, Msg.SelectExploreChip(3), ChipOptions { icon: .Some(.Lock), disabled: true, dark: theme_dark }, mut v)
-        }
-    }
-}
-
 /// Explore screen in a native navigation stack with an "Explore" header, demonstrating all app components and navigation to the Rubro UI screen.
 pub fn explore(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
@@ -234,29 +234,29 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
                 v.space("gap_variants", native.Style { height: 24.0 })
                 draw_explore_buttons(s, ink, dark, mut v)
 
-                v.space("gap_icons", native.Style { height: 24.0 })
-                draw_explore_icons(ink, dark, mut v)
-
-                v.space("gap_avatars", native.Style { height: 24.0 })
-                draw_explore_avatars(ink, dark, mut v)
-
-                v.space("gap_cards", native.Style { height: 24.0 })
-                draw_explore_cards(s, ink, dark, mut v)
+                v.space("gap_chips", native.Style { height: 24.0 })
+                draw_explore_chips(s, ink, dark, mut v)
 
                 v.space("gap_switch", native.Style { height: 24.0 })
                 draw_explore_switch(s, ink, dark, mut v)
 
-                v.space("gap_items", native.Style { height: 24.0 })
-                draw_explore_items(s, ink, dark, mut v)
-
                 v.space("gap_text_field", native.Style { height: 24.0 })
                 draw_explore_text_fields(s, ink, dark, mut v)
+
+                v.space("gap_cards", native.Style { height: 24.0 })
+                draw_explore_cards(s, ink, dark, mut v)
+
+                v.space("gap_items", native.Style { height: 24.0 })
+                draw_explore_items(s, ink, dark, mut v)
 
                 v.space("gap_bottom_sheet", native.Style { height: 24.0 })
                 draw_explore_bottom_sheet(ink, dark, mut v)
 
-                v.space("gap_chips", native.Style { height: 24.0 })
-                draw_explore_chips(s, ink, dark, mut v)
+                v.space("gap_avatars", native.Style { height: 24.0 })
+                draw_explore_avatars(ink, dark, mut v)
+
+                v.space("gap_icons", native.Style { height: 24.0 })
+                draw_explore_icons(ink, dark, mut v)
 
                 v.space("bottom_pad", native.Style { height: 28.0 + (if v.env.platform is .Ios { v.env.bottom } else { 0.0 }) })
             }
