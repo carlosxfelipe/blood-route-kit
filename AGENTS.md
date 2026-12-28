@@ -117,3 +117,11 @@ test "the total counts notes" {
 ```
 
 `native.Test.open<State, Msg>(State {}, draw, on)` gives a phone you can `tap("page/save")`, `type_text(path, "milk")`, `wait(300.0)` and `reply("http", 200, body)`. Then read `t.text(path)`, `t.has(path)` and `t.app.state`. `t.sketch()` is the whole view tree as text: `assert t.sketch() == ""` fails and prints it.
+
+## Rubro UI
+
+- **Keep `src/ui/` 1:1 with the Rubro CLI:** The 11 files in `src/ui/` (`namespace app.rubro`) are copied and compared by `npx rubro add` / `npx rubro diff`, which expect `src/ui/`. Do not move them out of `src/ui/` or edit them casually; keep app wrappers and non-Rubro UI components in `src/components/` instead, and verify parity with `npx rubro diff`.
+- **Dark/light theme sync:** Rubro components read `rubro.theme(v.env.dark)` directly. `draw` in `src/main.blood` sets `v.env.dark = dark` (from `dark_of(s, v)`) so the Profile **Appearance** selector (`Light`, `Dark`, `System`) overrides Rubro too. Because `.Sheet` screens restore `v.env = v.phone` on iOS/Web, `rubro_showcase_sheet` also re-applies `v.env.dark = dark` inside the sheet body.
+- **Overlay placement (`rubro.toast` and `rubro.sheet`):** Draw `rubro.toast` last inside `v.screen`, outside any `v.scroll` / `v.scroll_with`. Draw `rubro.sheet` inside `v.stack`, after the `v.screen` it covers, and clear open overlay state when closing the parent screen.
+- **Skeletons in tests (`rubro.skeleton`):** `rubro.skeleton` uses an undamped pulsing spring (`damping: 0.0`). Never call `t.settle()` while skeletons are mounted; use `t.wait(...)`, `t.frame()`, or toggle skeletons off before settling.
+- **Generic `<Msg>` helpers with `rubro.card_header` and `rubro.theme`:** Compute `let t = rubro.theme(v.env.dark)` inside the scope/closure that uses it instead of capturing `t` across nested closures, and wrap `rubro.card_header` in a child container (`v.col("header_wrap", native.Style {}) { h => ... }`) if followed by another `mut v` call in a generic helper.

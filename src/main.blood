@@ -13,26 +13,31 @@ pub struct BloodSim {
     pub pulses: u64 = 0
 }
 
-@derive(Copy, Eq, std.Json)
+@derive(Eq, std.Json)
 pub struct State {
     taps: u64 = 0
     tab: Tab = .Home
     explore_loading: bool = false
+    rubro_screen: bool = false
     blood: BloodSim = BloodSim {}
+    rubro: RubroShowcase = RubroShowcase {}
     notifications: bool = true
     theme: ThemeMode = .System
 }
 
-@derive(Copy, Eq)
+@derive(Eq)
 pub enum Msg {
     Tap
     Go(Tab)
     ExploreTap
     ExploreLoad
     ExploreLoaded
+    OpenRubro
+    CloseRubro
     BloodTick
     BloodPulse
     BloodToggle
+    Rubro(RubroEvent)
     ToggleNotifications
     SetNotifications(bool)
     SetTheme(ThemeMode)
@@ -69,6 +74,15 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .ExploreLoaded => {
             s.explore_loading = false
         }
+        .OpenRubro => {
+            s.rubro_screen = true
+            cmds.haptic(.Select)
+        }
+        .CloseRubro => {
+            s.rubro_screen = false
+            s.rubro.sheet_open = false
+            s.rubro.toast = ""
+        }
         .BloodTick => {
             if s.blood.playing && s.tab is .Explore { s.blood.tick += 1 }
         }
@@ -80,6 +94,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .BloodToggle => {
             s.blood.playing = !s.blood.playing
             cmds.haptic(.Light)
+        }
+        .Rubro(ev) => {
+            on_rubro_showcase(mut s.rubro, move ev, mut cmds)
         }
         .ToggleNotifications => {
             s.notifications = !s.notifications
@@ -100,6 +117,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
+    v.env.dark = dark
     let paper = paper_for(dark)
     v.status_bar(match s.theme {
         .System => .Auto

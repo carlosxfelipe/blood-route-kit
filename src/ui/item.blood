@@ -1,0 +1,64 @@
+namespace app.rubro
+
+const LINE: native.Style = native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_y: 12.0 }
+
+/// One line of a list that opens something. An empty `detail` leaves only the
+/// title. Texts wrap, so lines can differ in height: for many, use `v.feed`.
+pub fn item<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, move msg: Msg) {
+    let _ = v.begin(key, native.V_VIEW, native.Style { press_opacity: 0.6, ..LINE })
+    defer v.close()
+    v.on_press(move msg)
+    v.role(.Button)
+    v.label(if detail.is_empty() { title.clone() } else { "$title, $detail" })
+    if v.skips() { return }
+    item_texts(mut v, title, detail)
+    chevron(mut v)
+}
+
+/// One line of a list with a switch. The whole line turns it, and a screen
+/// reader meets it as one switch: `rubro.item_switch(mut v, "wifi", "Wi-Fi", "", s.wifi, { on => .Wifi(on) })`.
+pub fn item_switch<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, on: bool, send: |bool| -> Msg) {
+    let _ = v.begin(key, native.V_VIEW, LINE)
+    defer v.close()
+    v.on_press(send(!on))
+    v.role(.Switch)
+    v.label(title)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+    if !detail.is_empty() { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, detail) }
+    if v.skips() { return }
+    item_texts(mut v, title, detail)
+    // The line is the switch. This one only shows it, so TalkBack skips it, and
+    // the cover takes the finger: otherwise one tap would turn it twice.
+    let control = v.begin("control", native.V_VIEW, native.Style { shrink: 0.0 })
+    defer v.close()
+    v.set_str(control, v.name("importantForAccessibility"), "no-hide-descendants")
+    v.switch("switch", on, theme(v.env.dark).accent, { flag => send(flag) })
+    let cover = v.begin("cover", native.V_VIEW, native.Style { position: .Absolute, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 })
+    v.set_bool(cover, native.K_COLLAPSABLE, false)
+    v.close()
+}
+
+priv fn item_texts<Msg>(mut v: native.View<Msg>, title: str, detail: str) {
+    let t = theme(v.env.dark)
+    let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
+    defer v.close()
+    v.text("title", title, native.Style { font_size: 17.0, line_height: 23.0, color: t.ink })
+    if !detail.is_empty() {
+        v.text("detail", detail, native.Style { font_size: 15.0, line_height: 21.0, color: t.soft })
+    }
+}
+
+// The drawing holds both ‹ and ›, and the box shows only the half at its end.
+// In a right-to-left language the end is on the left, so the arrow turns too.
+priv fn chevron<Msg>(mut v: native.View<Msg>) {
+    v.row("chevron", native.Style { width: 8.0, height: 14.0, shrink: 0.0, justify: .End, overflow: .Hidden }) { v =>
+        v.svg("arrows", native.Svg { width: 16.0, height: 14.0 }, native.Style { shrink: 0.0 }) { v =>
+            v.path("lines", "M6 2L1 7L6 12M10 2L15 7L10 12", native.Shape {
+                stroke: .Solid(theme(v.env.dark).soft)
+                stroke_width: 2.0
+                stroke_cap: .Round
+                stroke_join: .Round
+            })
+        }
+    }
+}

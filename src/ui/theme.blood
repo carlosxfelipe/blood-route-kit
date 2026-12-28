@@ -1,0 +1,43 @@
+namespace app.rubro
+
+/// Every Rubro component takes its colors from here. `accent` is the one to
+/// change first. `on_accent` is the text on it, and needs a contrast of 4.5.
+@derive(Copy)
+pub struct Theme {
+    pub accent: native.Color
+    pub on_accent: native.Color
+    pub page: native.Color
+    pub card: native.Color
+    pub fill: native.Color
+    pub line: native.Color
+    pub ink: native.Color
+    pub soft: native.Color
+    pub danger: native.Color
+}
+
+pub const LIGHT: Theme = Theme {
+    accent: native.rgb(0xC4122F)
+    on_accent: native.rgb(0xFFFFFF)
+    page: native.rgb(0xF6F6F7)
+    card: native.rgb(0xFFFFFF)
+    fill: native.rgb(0xE9E9EC)
+    line: native.rgb(0xDEDEE3)
+    ink: native.rgb(0x17171A)
+    soft: native.rgb(0x5F5F68)
+    danger: native.rgb(0xB3261E)
+}
+
+pub const DARK: Theme = Theme {
+    accent: native.rgb(0xD21F3C)
+    on_accent: native.rgb(0xFFFFFF)
+    page: native.rgb(0x0E0E10)
+    card: native.rgb(0x1A1A1D)
+    fill: native.rgb(0x29292E)
+    line: native.rgb(0x303036)
+    ink: native.rgb(0xF4F4F6)
+    soft: native.rgb(0xA6A6AF)
+    danger: native.rgb(0xFF8A80)
+}
+
+/// The colors for this mode: `rubro.theme(v.env.dark)`.
+pub fn theme(dark: bool) -> Theme { if dark { DARK } else { LIGHT } }

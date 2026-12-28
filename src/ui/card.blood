@@ -1,0 +1,52 @@
+namespace app.rubro
+
+const TITLE: native.Style = native.Style { font_size: 17.0, line_height: 23.0, weight: .Semibold }
+const TEXT: native.Style = native.Style { font_size: 15.0, line_height: 21.0 }
+
+priv fn surface(t: Theme) -> native.Style {
+    native.Style { background: t.card, border_width: 1.0, border_color: t.line, radius: 16.0, padding: 16.0, gap: 4.0 }
+}
+
+/// A box around content that belongs together.
+pub fn card<Msg>(mut v: native.View<Msg>, key: str, body: |mut native.View<Msg>| -> ()) {
+    v.col(key, surface(theme(v.env.dark)), body)
+}
+
+/// A card that is one big button. A screen reader says `label` instead of
+/// everything inside, so put no other button in it.
+pub fn card_button<Msg>(mut v: native.View<Msg>, key: str, label: str, move msg: Msg, body: |mut native.View<Msg>| -> ()) {
+    let _ = v.begin(key, native.V_VIEW, native.Style { press_scale: 0.98, press_opacity: 0.85, ..surface(theme(v.env.dark)) })
+    defer v.close()
+    v.on_press(move msg)
+    v.role(.Button)
+    v.label(label)
+    if v.skips() { return }
+    body(mut v)
+}
+
+/// The top of a card: a title that a screen reader finds as a heading, and a
+/// text under it. An empty `text` leaves only the title.
+pub fn card_header<Msg>(mut v: native.View<Msg>, key: str, title: str, text: str) {
+    v.col(key, native.Style { gap: 4.0, padding_bottom: 8.0 }) { v =>
+        v.rich("title", native.Style { color: theme(v.env.dark).ink, ..TITLE }) { v =>
+            v.role(.Header)
+            v.raw("text", title)
+        }
+        if !text.is_empty() { card_text(mut v, "text", text) }
+    }
+}
+
+/// The bottom of a card, for its buttons. They go on in the next line when it is full.
+pub fn card_footer<Msg>(mut v: native.View<Msg>, key: str, body: |mut native.View<Msg>| -> ()) {
+    v.row(key, native.Style { wrap: true, gap: 8.0, padding_top: 12.0 }, body)
+}
+
+/// The main line of a card.
+pub fn card_title<Msg>(mut v: native.View<Msg>, key: str, text: str) {
+    v.text(key, text, native.Style { color: theme(v.env.dark).ink, ..TITLE })
+}
+
+/// The quieter text of a card.
+pub fn card_text<Msg>(mut v: native.View<Msg>, key: str, text: str) {
+    v.text(key, text, native.Style { color: theme(v.env.dark).soft, ..TEXT })
+}

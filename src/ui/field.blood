@@ -1,0 +1,57 @@
+namespace app.rubro
+
+const NAME: native.Style = native.Style { font_size: 15.0, line_height: 21.0, weight: .Medium }
+const NOTE: native.Style = native.Style { font_size: 14.0, line_height: 20.0, shrink: 1.0 }
+
+// Dark enough to see where the field is: 3 to 1 on the page and on a card.
+priv fn rim(t: Theme) -> native.Color { t.soft.mix(t.card, 0.25) }
+
+/// The line under a field: some help, or what is wrong with the text. A screen
+/// reader reads it with the input, but does not say at once that it came: Blood
+/// Native 0.2.2 cannot. If yours has `cmds.announce`, call it in your `on`.
+@derive(Eq)
+pub enum FieldNote { None, Hint(str), Error(str) }
+
+/// A text input with its name above and a note below. `input` is the field of
+/// Blood Native, for the keyboard, a placeholder or a password. To focus it, use
+/// `cmds.focus` with the path of the field and `/input`.
+pub fn field<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, note: FieldNote, move input: native.Field, send: |move str| -> Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 6.0 })
+    defer v.close()
+    if v.skips() { return }
+    v.text("label", label, native.Style { color: t.ink, ..NAME })
+    // TalkBack reads the text or the placeholder instead of the label, so on
+    // Android the label goes into the hint, which it reads after them.
+    let unnamed = v.env.platform is .Android && (value != "" || input.placeholder != "")
+    // The padding gives back what a thicker border takes, so the text stays.
+    let edge = if v.focused("input") { 2.0 } else { 1.0 }
+    v.field("input", value, native.Field { placeholder_color: t.soft, tint: t.accent, ..input }, native.Style {
+        min_height: 48.0
+        padding_x: 16.0 - edge
+        padding_y: 13.0 - edge
+        radius: 14.0
+        font_size: 16.0
+        color: t.ink
+        background: t.card
+        border_width: edge
+        border_color: if note is .Error(_) { t.danger } else if v.focused("input") { t.ink } else { rim(t) }
+    }, send)
+    let node = (v.tree.nodes.len() - 1).to_u32()
+    v.set_str(node, native.K_ACCESSIBILITY_LABEL, label)
+    match note {
+        .None => { if unnamed { v.set_str(node, native.K_ACCESSIBILITY_HINT, label) } }
+        .Hint(text) => {
+            v.set_str(node, native.K_ACCESSIBILITY_HINT, if unnamed { "$label, $text" } else { text })
+            v.text("hint", text, native.Style { color: t.soft, ..NOTE })
+        }
+        .Error(text) => {
+            v.set_str(node, native.K_ACCESSIBILITY_HINT, if unnamed { "$label, $text" } else { text })
+            let _ = v.begin("error", native.V_VIEW, native.Style { dir: .Row, gap: 6.0 })
+            v.label(text)
+            v.text("mark", "!", native.Style { color: t.danger, weight: .Bold, ..NOTE })
+            v.text("text", text, native.Style { color: t.danger, ..NOTE })
+            v.close()
+        }
+    }
+}

@@ -1,0 +1,158 @@
+namespace app
+
+@derive(Eq, std.Json)
+priv struct ShowcaseTestState {
+    demo: RubroShowcase = RubroShowcase {}
+}
+
+@derive(Eq)
+priv enum ShowcaseTestMsg {
+    Rubro(RubroEvent)
+}
+
+priv fn draw_showcase_test(s: ShowcaseTestState, mut v: native.View<ShowcaseTestMsg>) {
+    v.stack("nav") { v =>
+        v.screen("home", native.Screen { header: false }) { v =>
+            v.scroll("scroll", native.Style { flex: 1.0 }) { v =>
+                rubro_showcase("showcase", s.demo, { move ev => ShowcaseTestMsg.Rubro(move ev) }, mut v)
+            }
+            rubro_showcase_toast("toast", s.demo, ShowcaseTestMsg.Rubro(.DismissToast), mut v)
+        }
+        rubro_showcase_sheet("sheet", s.demo, { move ev => ShowcaseTestMsg.Rubro(move ev) }, mut v)
+    }
+}
+
+priv fn on_showcase_test(mut s: ShowcaseTestState, move msg: ShowcaseTestMsg, mut cmds: native.Cmds<ShowcaseTestMsg>) {
+    match move msg {
+        .Rubro(ev) => { on_rubro_showcase(mut s.demo, move ev, mut cmds) }
+    }
+}
+
+priv fn open_showcase(env: native.Env) -> native.Test<ShowcaseTestState, ShowcaseTestMsg> {
+    native.Test.open_in<ShowcaseTestState, ShowcaseTestMsg>(ShowcaseTestState {}, env, draw_showcase_test, on_showcase_test)
+}
+
+test "rubro showcase renders theme, avatars, chips, cards, buttons, field, items, progress, and skeletons" {
+    let t = open_showcase(native.Env {})
+    let base = "nav/home/scroll/showcase"
+
+    assert t.text("$base/theme_card/header_wrap/header/title") == "Rubro Palette"
+    assert t.has("$base/theme_card/swatches/accent/dot")
+    assert t.has("$base/theme_card/swatches/danger/dot")
+
+    assert t.text("$base/avatar_card/row/cf/initials") == "CF"
+    assert t.text("$base/avatar_card/row/mg/initials") == "MG"
+    assert t.text("$base/avatar_card/row/ana/initials") == "A"
+
+    assert t.has("$base/genres/g0")
+    assert t.has("$base/genres/g3")
+    assert t.has("$base/action_card")
+    assert t.has("$base/footer_card/footer/toast_btn")
+    assert t.has("$base/footer_card/footer/sheet_btn")
+
+    assert t.has("$base/buttons_card/kinds/primary")
+    assert t.has("$base/buttons_card/kinds/soft")
+    assert t.has("$base/buttons_card/kinds/outline")
+    assert t.has("$base/buttons_card/kinds/plain")
+    assert t.has("$base/buttons_card/kinds/danger")
+    assert t.has("$base/buttons_card/states/busy")
+    assert t.has("$base/buttons_card/states/disabled")
+
+    assert t.has("$base/field_card/form/email/input")
+    assert t.has("$base/items_card/genre_item")
+    assert t.has("$base/items_card/skeleton_switch")
+    assert t.has("$base/items_card/busy_switch")
+    assert t.text("$base/progress_card/wrap/bottom/status") == "2 of 4 steps"
+    assert t.has("$base/skeletons/skeleton_card/row/thumb")
+    assert t.has("$base/skeletons/skeleton_card/row/lines/text/0")
+}
+
+test "rubro showcase chips and card button update state" {
+    let t = open_showcase(native.Env {})
+    let base = "nav/home/scroll/showcase"
+
+    t.tap("$base/genres/g2")
+    assert t.app.state.demo.genre == 2
+    assert t.text("$base/items_card/genre_item/texts/detail") == "Soul"
+
+    t.tap("$base/action_card")
+    t.tap("$base/action_card")
+    assert t.app.state.demo.card_taps == 2
+    assert t.text("$base/action_card/row/words/text") == "Active filter: Soul. Pressed 2 times."
+}
+
+test "rubro showcase field validates email and shows toast when valid" {
+    let t = open_showcase(native.Env {})
+    let base = "nav/home/scroll/showcase"
+
+    t.type_text("$base/field_card/form/email/input", "invalid")
+    t.tap("$base/field_card/form/validate")
+    assert t.has("$base/field_card/form/email/error")
+    assert !t.has("nav/home/toast")
+
+    t.type_text("$base/field_card/form/email/input", "carlos@example.com")
+    t.tap("$base/field_card/form/validate")
+    assert !t.has("$base/field_card/form/email/error")
+    assert t.has("$base/field_card/form/email/hint")
+    assert t.text("nav/home/toast") == "Email verified: carlos@example.com"
+}
+
+test "rubro showcase switches toggle skeletons and busy button state" {
+    let t = open_showcase(native.Env {})
+    let base = "nav/home/scroll/showcase"
+
+    assert t.has("$base/skeletons")
+    t.tap("$base/items_card/skeleton_switch")
+    assert !t.app.state.demo.skeletons_on
+    assert !t.has("$base/skeletons")
+
+    assert !t.has("$base/buttons_card/states/busy/spinner")
+    t.tap("$base/items_card/busy_switch")
+    assert t.app.state.demo.button_busy
+    assert t.has("$base/buttons_card/states/busy/spinner")
+
+    t.tap("$base/buttons_card/states/disabled")
+    assert !t.has("nav/home/toast")
+}
+
+test "rubro showcase progress advances, triggers completion toast, and resets" {
+    let t = open_showcase(native.Env {})
+    let base = "nav/home/scroll/showcase"
+
+    t.tap("$base/progress_card/wrap/bottom/step")
+    assert t.app.state.demo.progress_steps == 3
+    assert t.text("$base/progress_card/wrap/bottom/status") == "3 of 4 steps"
+
+    t.tap("$base/progress_card/wrap/bottom/step")
+    assert t.app.state.demo.progress_steps == 4
+    assert t.text("nav/home/toast") == "Download complete"
+
+    t.tap("$base/progress_card/wrap/bottom/step")
+    assert t.app.state.demo.progress_steps == 0
+}
+
+test "rubro showcase sheet opens, selects genre, and closes" {
+    let t = open_showcase(native.Env {})
+    let base = "nav/home/scroll/showcase"
+
+    assert !t.has("nav/sheet")
+    t.tap("$base/items_card/genre_item")
+    assert t.has("nav/sheet")
+    t.tap("nav/sheet/page/genres/g3")
+    assert t.app.state.demo.genre == 3
+    t.tap("nav/sheet/page/done")
+    assert !t.has("nav/sheet")
+    assert t.text("$base/items_card/genre_item/texts/detail") == "Bossa"
+}
+
+test "rubro showcase toast dismisses on tap and adapts to dark mode" {
+    let t = open_showcase(native.Env {})
+    t.tap("nav/home/scroll/showcase/footer_card/footer/toast_btn")
+    assert t.text("nav/home/toast") == "Saved from Rubro card"
+    t.tap("nav/home/toast")
+    assert !t.has("nav/home/toast")
+
+    let light = open_showcase(native.Env {})
+    let dark = open_showcase(native.Env { dark: true })
+    assert light.prop("nav/home/scroll/showcase/theme_card", "backgroundColor") != dark.prop("nav/home/scroll/showcase/theme_card", "backgroundColor")
+}

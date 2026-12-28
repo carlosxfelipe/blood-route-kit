@@ -1,0 +1,47 @@
+namespace app.rubro
+
+/// A round picture of someone, `size` points wide. The initials are always under
+/// it, so they show while it loads, when it fails and when `picture` is empty.
+pub fn avatar<Msg>(mut v: native.View<Msg>, key: str, name: str, picture: str, size: f32) {
+    let t = theme(v.env.dark)
+    let letters = initials(name)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        width: size
+        height: size
+        shrink: 0.0
+        radius: size / 2.0
+        overflow: .Hidden
+        align: .Center
+        justify: .Center
+        background: t.fill
+    })
+    defer v.close()
+    if !letters.is_empty() {
+        v.role(.Image)
+        v.label(name)
+    }
+    if v.skips() { return }
+    let text = v.begin("initials", native.V_TEXT, native.Style { font_size: size * 0.4, line_height: size * 0.5, weight: .Semibold, color: t.ink })
+    // The circle keeps its size with large system letters, so these do too.
+    v.set_bool(text, native.K_ALLOW_FONT_SCALING, false)
+    v.raw("text", letters)
+    v.close()
+    if !picture.is_empty() {
+        v.image("picture", picture, .Cover, native.Style { position: .Absolute, width: size, height: size, top: 0.0, left: 0.0 })
+    }
+}
+
+// "Maria da Graça Costa" is MC. A letter keeps its accents, however they are written,
+// and the wide space of Japanese and Chinese counts as a space.
+priv fn initials(name: str) -> str {
+    let words = std.text.split_whitespace(name.replace("\u{3000}", " "))
+    if words.is_empty() { return "" }
+    let first = first_letter(words[0])
+    if words.len() == 1 { return first }
+    "$first${first_letter(words[words.len() - 1])}"
+}
+
+priv fn first_letter(word: str) -> str {
+    if word.is_empty() { return "" }
+    std.text.upper(word[0..std.text.next_grapheme(word, 0)])
+}

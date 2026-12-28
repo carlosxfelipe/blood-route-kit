@@ -1,0 +1,314 @@
+namespace app
+
+const RUBRO_GENRES: [str; 4] = ["All", "Samba", "Soul", "Bossa"]
+const RUBRO_SWATCH_SIZE: f32 = 24.0
+const RUBRO_PROGRESS_MAX: u64 = 4
+
+const RUBRO_LABEL: native.Style = native.Style { font_size: 13.0, line_height: 18.0, weight: .Semibold }
+const RUBRO_CAPTION: native.Style = native.Style { font_size: 12.0, line_height: 16.0 }
+const RUBRO_ROW_WRAP: native.Style = native.Style { wrap: true, gap: 10.0, align: .Center }
+
+/// Persistent state for the Rubro component showcase.
+@derive(Eq, std.Json)
+pub struct RubroShowcase {
+    pub genre: u64 = 0
+    pub card_taps: u64 = 0
+    pub email: str = ""
+    pub email_checked: bool = false
+    pub progress_steps: u64 = 2
+    pub button_busy: bool = false
+    pub skeletons_on: bool = true
+    pub sheet_open: bool = false
+    pub toast: str = ""
+}
+
+/// Interactive events produced by the Rubro showcase component and overlays.
+@derive(Eq)
+pub enum RubroEvent {
+    SelectGenre(u64)
+    PressCard
+    EmailChanged(str)
+    CheckEmail
+    AdvanceProgress
+    ToggleBusy(bool)
+    ToggleSkeletons(bool)
+    OpenSheet
+    CloseSheet
+    ShowToast(str)
+    DismissToast
+}
+
+/// Applies a `RubroEvent` to `RubroShowcase` state and triggers matching haptics.
+pub fn on_rubro_showcase<Msg>(mut s: RubroShowcase, move ev: RubroEvent, mut cmds: native.Cmds<Msg>) {
+    match move ev {
+        .SelectGenre(i) => {
+            s.genre = i
+            cmds.haptic(.Select)
+        }
+        .PressCard => {
+            s.card_taps += 1
+            cmds.haptic(.Light)
+        }
+        .EmailChanged(text) => {
+            s.email = move text
+            s.email_checked = false
+        }
+        .CheckEmail => {
+            s.email_checked = true
+            if s.email.contains("@") && s.email.contains(".") {
+                s.toast = "Email verified: ${s.email}"
+                cmds.haptic(.Success)
+            } else {
+                cmds.haptic(.Light)
+            }
+        }
+        .AdvanceProgress => {
+            s.progress_steps = (s.progress_steps + 1) % (RUBRO_PROGRESS_MAX + 1)
+            if s.progress_steps == RUBRO_PROGRESS_MAX {
+                s.toast = "Download complete"
+                cmds.haptic(.Success)
+            } else {
+                cmds.haptic(.Light)
+            }
+        }
+        .ToggleBusy(on) => {
+            s.button_busy = on
+            cmds.haptic(.Light)
+        }
+        .ToggleSkeletons(on) => {
+            s.skeletons_on = on
+            cmds.haptic(.Light)
+        }
+        .OpenSheet => {
+            s.sheet_open = true
+            cmds.haptic(.Select)
+        }
+        .CloseSheet => {
+            s.sheet_open = false
+        }
+        .ShowToast(text) => {
+            s.toast = move text
+            cmds.haptic(.Success)
+        }
+        .DismissToast => {
+            s.toast = ""
+        }
+    }
+}
+
+priv fn showcase_heading<Msg>(mut v: native.View<Msg>, key: str, text: str) {
+    let t = rubro.theme(v.env.dark)
+    v.lines(key, text, 1, native.Style { color: t.soft, ..RUBRO_LABEL })
+}
+
+priv fn swatch_chip<Msg>(mut v: native.View<Msg>, key: str, name: str, color: native.Color) {
+    let t = rubro.theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 6.0, padding_right: 6.0 })
+    defer v.close()
+    v.space("dot", native.Style {
+        width: RUBRO_SWATCH_SIZE
+        height: RUBRO_SWATCH_SIZE
+        radius: 6.0
+        background: color
+        border_width: 1.0
+        border_color: t.line
+    })
+    v.lines("name", name, 1, native.Style { color: t.ink, ..RUBRO_CAPTION })
+}
+
+priv fn draw_theme_card_body<Msg>(mut v: native.View<Msg>) {
+    v.col("header_wrap", native.Style {}) { h =>
+        rubro.card_header(mut h, "header", "Rubro Palette", "Shared light and dark tokens")
+    }
+    v.row("swatches", RUBRO_ROW_WRAP) { r =>
+        let t = rubro.theme(r.env.dark)
+        swatch_chip(mut r, "accent", "accent", t.accent)
+        swatch_chip(mut r, "page", "page", t.page)
+        swatch_chip(mut r, "card", "card", t.card)
+        swatch_chip(mut r, "fill", "fill", t.fill)
+        swatch_chip(mut r, "ink", "ink", t.ink)
+        swatch_chip(mut r, "soft", "soft", t.soft)
+        swatch_chip(mut r, "danger", "danger", t.danger)
+    }
+}
+
+priv fn draw_theme_section<Msg>(mut v: native.View<Msg>) {
+    showcase_heading(mut v, "theme_label", "Theme")
+    rubro.card(mut v, "theme_card") { c => draw_theme_card_body(mut c) }
+}
+
+priv fn draw_avatars_section<Msg>(mut v: native.View<Msg>) {
+    showcase_heading(mut v, "avatar_label", "Avatar")
+    rubro.card(mut v, "avatar_card") { v =>
+        v.row("row", native.Style { align: .Center, gap: 12.0 }) { v =>
+            rubro.avatar(mut v, "cf", "Carlos Felipe", "", 48.0)
+            rubro.avatar(mut v, "mg", "Maria da Graça", "", 40.0)
+            rubro.avatar(mut v, "ana", "Ana", "", 32.0)
+            v.col("meta", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                rubro.card_title(mut v, "title", "Initials Fallback")
+                rubro.card_text(mut v, "text", "Scales cleanly at 48, 40, and 32 pt")
+            }
+        }
+    }
+}
+
+priv fn draw_footer_card_body<Msg>(send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
+    v.col("header_wrap", native.Style {}) { h =>
+        rubro.card_header(mut h, "header", "Card Header & Footer", "Actions wrap automatically inside card_footer")
+    }
+    rubro.card_footer(mut v, "footer") { f =>
+        rubro.button(mut f, "toast_btn", "Show Toast", .Soft, send(.ShowToast("Saved from Rubro card")))
+        rubro.button(mut f, "sheet_btn", "Open Sheet", .Outline, send(.OpenSheet))
+    }
+}
+
+priv fn draw_chips_and_cards<Msg>(demo: RubroShowcase, send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
+    showcase_heading(mut v, "chips_label", "Chips & Cards")
+    rubro.chips(mut v, "genres") { v =>
+        for i in 0..RUBRO_GENRES.len() {
+            rubro.chip(mut v, "g$i", RUBRO_GENRES[i], demo.genre == i, send(.SelectGenre(i)))
+        }
+    }
+    rubro.card_button(mut v, "action_card", "Press interactive card", send(.PressCard)) { v =>
+        v.row("row", native.Style { align: .Center, gap: 12.0 }) { v =>
+            rubro.avatar(mut v, "cover", RUBRO_GENRES[demo.genre], "", 44.0)
+            v.col("words", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                let taps_text = if demo.card_taps == 0 {
+                    "Active filter: ${RUBRO_GENRES[demo.genre]}. Tap card to count."
+                } else if demo.card_taps == 1 {
+                    "Active filter: ${RUBRO_GENRES[demo.genre]}. Pressed once."
+                } else {
+                    "Active filter: ${RUBRO_GENRES[demo.genre]}. Pressed ${demo.card_taps} times."
+                }
+                rubro.card_title(mut v, "title", "Interactive Card Button")
+                rubro.card_text(mut v, "text", taps_text)
+            }
+        }
+    }
+    rubro.card(mut v, "footer_card") { c => draw_footer_card_body(send, mut c) }
+}
+
+priv fn draw_buttons_section<Msg>(demo: RubroShowcase, send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
+    showcase_heading(mut v, "buttons_label", "Buttons")
+    rubro.card(mut v, "buttons_card") { v =>
+        v.row("kinds", RUBRO_ROW_WRAP) { v =>
+            rubro.button(mut v, "primary", "Primary", .Primary, send(.ShowToast("Primary tapped")))
+            rubro.button(mut v, "soft", "Soft", .Soft, send(.ShowToast("Soft tapped")))
+            rubro.button(mut v, "outline", "Outline", .Outline, send(.ShowToast("Outline tapped")))
+            rubro.button(mut v, "plain", "Plain", .Plain, send(.ShowToast("Plain tapped")))
+            rubro.button(mut v, "danger", "Danger", .Danger, send(.ShowToast("Danger tapped")))
+        }
+        v.row("states", RUBRO_ROW_WRAP) { v =>
+            let busy_state: rubro.ButtonState = if demo.button_busy { .Busy } else { .Ready }
+            rubro.button_with(mut v, "busy", if demo.button_busy { "Saving" } else { "Ready / Busy" }, .Primary, busy_state, send(.ToggleBusy(true)))
+            rubro.button_with(mut v, "disabled", "Disabled", .Outline, .Disabled, send(.ShowToast("Never")))
+        }
+    }
+}
+
+priv fn draw_field_section<Msg>(demo: RubroShowcase, send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
+    showcase_heading(mut v, "field_label", "Field")
+    rubro.card(mut v, "field_card") { v =>
+        v.col("form", native.Style { gap: 12.0 }) { v =>
+            let valid = demo.email.contains("@") && demo.email.contains(".")
+            let note: rubro.FieldNote = if demo.email_checked && !valid {
+                .Error("Enter a valid email address.")
+            } else if demo.email_checked {
+                .Hint("Email looks good.")
+            } else {
+                .Hint("Used to preview Rubro FieldNote hints and errors.")
+            }
+            rubro.field(mut v, "email", "Email", demo.email, note, native.Field { placeholder: "you@example.com", keyboard: .Email }) { move text =>
+                send(.EmailChanged(move text))
+            }
+            rubro.button(mut v, "validate", "Validate Email", .Primary, send(.CheckEmail))
+        }
+    }
+}
+
+priv fn draw_items_and_progress<Msg>(demo: RubroShowcase, send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
+    showcase_heading(mut v, "items_label", "Items & Progress")
+    rubro.card(mut v, "items_card") { v =>
+        let t = rubro.theme(v.env.dark)
+        rubro.item(mut v, "genre_item", "Choose genre", RUBRO_GENRES[demo.genre], send(.OpenSheet))
+        v.space("divider_a", native.Style { height: 1.0, background: t.line })
+        rubro.item_switch(mut v, "skeleton_switch", "Show skeletons", "Pulse placeholder preview", demo.skeletons_on, { on => send(.ToggleSkeletons(on)) })
+        v.space("divider_b", native.Style { height: 1.0, background: t.line })
+        rubro.item_switch(mut v, "busy_switch", "Busy button state", "Toggles spinner in Buttons", demo.button_busy, { on => send(.ToggleBusy(on)) })
+    }
+    rubro.card(mut v, "progress_card") { v =>
+        v.col("wrap", native.Style { gap: 10.0 }) { v =>
+            let share = demo.progress_steps.to_f32() / RUBRO_PROGRESS_MAX.to_f32()
+            rubro.progress(mut v, "bar", "Sync progress", share)
+            v.row("bottom", native.Style { justify: .Between, align: .Center }) { v =>
+                rubro.card_text(mut v, "status", "${demo.progress_steps} of $RUBRO_PROGRESS_MAX steps")
+                rubro.button(mut v, "step", if demo.progress_steps == RUBRO_PROGRESS_MAX { "Reset" } else { "Advance" }, .Soft, send(.AdvanceProgress))
+            }
+        }
+    }
+}
+
+priv fn draw_skeleton_section<Msg>(demo: RubroShowcase, mut v: native.View<Msg>) {
+    if !demo.skeletons_on { return }
+    showcase_heading(mut v, "skeleton_label", "Skeleton")
+    rubro.skeletons(mut v, "skeletons", "Loading preview") { v =>
+        rubro.card(mut v, "skeleton_card") { v =>
+            v.row("row", native.Style { gap: 12.0, align: .Center }) { v =>
+                rubro.skeleton(mut v, "thumb", native.Style { width: 48.0, height: 48.0, radius: 10.0 })
+                v.col("lines", native.Style { flex: 1.0 }) { v =>
+                    rubro.skeleton_text(mut v, "text", 2)
+                }
+            }
+        }
+    }
+}
+
+/// Renders an interactive showcase consuming all inline Rubro UI components (`theme`, `avatar`, `chip`, `card`, `button`, `field`, `item`, `progress`, and `skeleton`).
+/// Pair with `rubro_showcase_toast` inside the screen and `rubro_showcase_sheet` inside the parent `v.stack`.
+pub fn rubro_showcase<Msg: std.Clone>(
+    key: str,
+    demo: RubroShowcase,
+    send: |move RubroEvent| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    v.col(key, native.Style { gap: 14.0 }) { v =>
+        draw_theme_section(mut v)
+        draw_avatars_section(mut v)
+        draw_chips_and_cards(demo, send, mut v)
+        draw_buttons_section(demo, send, mut v)
+        draw_field_section(demo, send, mut v)
+        draw_items_and_progress(demo, send, mut v)
+        draw_skeleton_section(demo, mut v)
+    }
+}
+
+/// Renders the Rubro toast overlay for `RubroShowcase`. Draw last inside `v.screen`, outside any scroll view.
+pub fn rubro_showcase_toast<Msg: std.Clone>(
+    key: str,
+    demo: RubroShowcase,
+    move on_gone: Msg,
+    mut v: native.View<Msg>,
+) {
+    rubro.toast(mut v, key, demo.toast, move on_gone)
+}
+
+/// Renders the Rubro bottom sheet overlay for `RubroShowcase`. Draw inside `v.stack` after the screen it covers.
+pub fn rubro_showcase_sheet<Msg: std.Clone + std.Storable>(
+    key: str,
+    demo: RubroShowcase,
+    send: |move RubroEvent| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    if !demo.sheet_open { return }
+    let dark = v.env.dark
+    rubro.sheet(mut v, key, "Choose Genre", send(.CloseSheet)) { v =>
+        v.env.dark = dark
+        rubro.card_text(mut v, "hint", "Pick a genre filter using Rubro chips inside a native sheet.")
+        rubro.chips(mut v, "genres") { v =>
+            for i in 0..RUBRO_GENRES.len() {
+                rubro.chip(mut v, "g$i", RUBRO_GENRES[i], demo.genre == i, send(.SelectGenre(i)))
+            }
+        }
+        rubro.button(mut v, "done", "Done", .Primary, send(.CloseSheet))
+    }
+}

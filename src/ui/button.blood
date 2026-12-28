@@ -1,0 +1,55 @@
+namespace app.rubro
+
+/// `Primary` is the one main action of a screen, `Soft` any other. `Outline` and
+/// `Plain` are quieter. `Danger` is for what cannot be undone, such as deleting.
+@derive(Copy, Eq)
+pub enum ButtonKind { Primary, Soft, Outline, Plain, Danger }
+
+/// Only a `Ready` button can be pressed. `Busy` shows a spinner.
+@derive(Copy, Eq)
+pub enum ButtonState { Ready, Busy, Disabled }
+
+/// A button with a text: `rubro.button(mut v, "save", "Save", .Primary, .Save)`.
+pub fn button<Msg>(mut v: native.View<Msg>, key: str, label: str, kind: ButtonKind, move msg: Msg) {
+    button_with(mut v, key, label, kind, .Ready, move msg)
+}
+
+/// A button that can also be busy or disabled. It sends `msg` in neither.
+pub fn button_with<Msg>(mut v: native.View<Msg>, key: str, label: str, kind: ButtonKind, state: ButtonState, move msg: Msg) {
+    let t = theme(v.env.dark)
+    let off = state is .Disabled
+    let clear = off || kind is .Outline || kind is .Plain
+    let paint = if clear { native.CLEAR } else if kind is .Primary { t.accent } else { t.fill }
+    let edge = if off { t.line } else if kind is .Outline { t.soft } else { paint }
+    let color = if off { t.soft } else {
+        match kind {
+            .Primary => t.on_accent
+            .Soft | .Outline | .Plain => t.ink
+            .Danger => t.danger
+        }
+    }
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        justify: .Center
+        gap: 8.0
+        min_height: 48.0
+        padding_x: 20.0
+        padding_y: 12.0
+        radius: 14.0
+        background: paint
+        // A clear border color counts as no color, and the border would show.
+        border_width: if kind is .Plain { 0.0 } else { 1.0 }
+        border_color: edge
+        press_opacity: 0.8
+        press_scale: 0.98
+    })
+    defer v.close()
+    if state is .Ready { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${!(state is .Ready)},\"busy\":${state is .Busy}}")
+    if v.skips() { return }
+    if state is .Busy { v.spinner("spinner", color) }
+    v.text("label", label, native.Style { font_size: 16.0, line_height: 22.0, weight: .Semibold, text_align: .Center, shrink: 1.0, color })
+}

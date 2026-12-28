@@ -1,0 +1,41 @@
+namespace app.rubro
+
+// A spring that nothing slows down swings on forever, once in 1.6 seconds. With
+// reduced motion a spring stands still where it is going.
+const PULSE: native.Motion = native.Motion { stiffness: 15.0, damping: 0.0 }
+
+/// Goes around skeletons, which a screen reader does not see, and is one thing
+/// for it. The page is drawn again for each frame of the pulse, so show them only
+/// while something loads: `rubro.skeletons(mut v, "wait", "Loading records") { v => .. }`.
+pub fn skeletons<Msg>(mut v: native.View<Msg>, key: str, label: str, body: |mut native.View<Msg>| -> ()) {
+    v.col(key, native.Style { gap: 12.0 }) { v =>
+        v.label(label)
+        body(mut v)
+    }
+}
+
+/// A block that keeps the place of a picture or a button. `shape` is its size,
+/// and its `radius` if 6 is not enough.
+pub fn skeleton<Msg>(mut v: native.View<Msg>, key: str, shape: native.Style) {
+    v.space(key, native.Style {
+        background: theme(v.env.dark).soft
+        opacity: v.spring_from("$key pulse", 0.14, 0.21, PULSE)
+        radius: if shape.radius == native.UNSET { 6.0 } else { shape.radius }
+        ..shape
+    })
+}
+
+/// Keeps the place of `lines` lines of `card_text`, at any size of letters.
+pub fn skeleton_text<Msg>(mut v: native.View<Msg>, key: str, lines: u64) {
+    let size = v.env.font_scale
+    let _ = v.begin(key, native.V_VIEW, native.Style {})
+    defer v.close()
+    if v.skips() { return }
+    for i in 0..lines {
+        skeleton(mut v, "$i", native.Style {
+            height: 12.0 * size
+            margin_y: 4.5 * size
+            width_pct: if i > 0 && i + 1 == lines { 60.0 } else { native.UNSET }
+        })
+    }
+}

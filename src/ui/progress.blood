@@ -1,0 +1,33 @@
+namespace app.rubro
+
+/// A bar for how much is done: `share` goes from 0 to 1. A screen reader says
+/// `label` and the percent.
+pub fn progress<Msg>(mut v: native.View<Msg>, key: str, label: str, share: f32) {
+    let t = theme(v.env.dark)
+    // NaN is not above 0, so it counts as nothing done.
+    let done = if !(share > 0.0) { 0.0 } else if share > 1.0 { 1.0 } else { share }
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        justify: .End
+        align: .Center
+        height: 10.0
+        radius: 5.0
+        overflow: .Hidden
+        background: t.page
+        border_width: 1.0
+        border_color: t.line
+    })
+    defer v.close()
+    // The value is in the name, as Blood Native 0.2.2 has no other place for it.
+    v.label("$label, ${(done * 100.0 + 0.5).to_i64()}%")
+    if v.skips() { return }
+    // A square twice as wide as the bar, so its middle is where the bar starts.
+    // It grows from there by its scale alone, which needs no new layout.
+    v.space("done", native.Style {
+        width_pct: 200.0
+        aspect: 1.0
+        shrink: 0.0
+        background: t.accent
+        scale: v.spring("done", done, native.SMOOTH)
+    })
+}
