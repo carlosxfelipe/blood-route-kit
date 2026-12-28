@@ -272,3 +272,13 @@ test "explore web and android bottom sheets mount above tab bar in root shell" {
     assert !android.app.state.explore_bottom_sheet
     assert !android.has("app/shell/explore_bottom_sheet")
 }
+
+test "android reserves keyboard inset and hides tab bar while keyboard is open" {
+    let closed = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android, keyboard: 0.0 }, draw, on)
+    assert closed.prop("app/shell/tabs_page/content", "paddingBottom") == "0.0"
+    assert closed.has("app/shell/tabs_page/content/tabs")
+
+    let open = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android, keyboard: 300.0 }, draw, on)
+    assert open.prop("app/shell/tabs_page/content", "paddingBottom") == "300.0"
+    assert !open.has("app/shell/tabs_page/content/tabs")
+}
