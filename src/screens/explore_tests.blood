@@ -138,6 +138,13 @@ test "explore screen showcases all app components" {
     let scroll = "app/tabs/explore/explore/main/scroll"
 
     assert t.prop("$scroll/icons_card/grid/heart/svg/p", "d") == IconName.Heart.path_data()
+    assert t.prop("$scroll/icons_card/grid/lock/svg/p", "d") == IconName.Lock.path_data()
+    assert t.prop("$scroll/icons_card/grid/unlock/svg/p", "d") == IconName.Unlock.path_data()
+    assert t.prop("$scroll/icons_card/grid/map_pin/svg/p", "d") == IconName.MapPin.path_data()
+    assert t.prop("$scroll/icons_card/grid/camera/svg/p", "d") == IconName.Camera.path_data()
+    assert t.prop("$scroll/icons_card/grid/eye_off/svg/p", "d") == IconName.EyeOff.path_data()
+    assert t.prop("$scroll/icons_card/grid/mail/svg/p", "d") == IconName.Mail.path_data()
+    assert t.prop("$scroll/icons_card/grid/mail_open/svg/p", "d") == IconName.MailOpen.path_data()
     assert t.text("$scroll/avatars_card/row/cf/initials") == "CF"
     assert t.prop("$scroll/avatars_card/row/icon_profile/icon/p", "d") == IconName.Profile.path_data()
 

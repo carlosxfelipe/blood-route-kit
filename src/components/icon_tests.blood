@@ -33,6 +33,16 @@ test "icon renders vector SVG with size, viewBox, and color" {
 
     let heart = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name: .Heart }, draw_icon_test, on_icon_test)
     assert heart.prop("root/ic/p", "d") == IconName.Heart.path_data()
+
+    for name in [
+        IconName.Bell, IconName.BellOff, IconName.Bookmark, IconName.BookmarkCheck, IconName.MapPin, IconName.Share,
+        IconName.Trash, IconName.Lock, IconName.Unlock, IconName.Minus, IconName.ArrowUp, IconName.ArrowDown,
+        IconName.HeartOff, IconName.StarOff, IconName.Camera, IconName.CameraOff, IconName.Calendar, IconName.Clock,
+        IconName.Download, IconName.Upload, IconName.Eye, IconName.EyeOff, IconName.Mail, IconName.MailOpen
+    ] {
+        let extra = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name }, draw_icon_test, on_icon_test)
+        assert extra.prop("root/ic/p", "d") == name.path_data()
+    }
 }
 
 priv fn draw_default_icon_test(_s: IconTestState, mut v: native.View<IconTestMsg>) {
