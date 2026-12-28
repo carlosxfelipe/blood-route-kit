@@ -87,3 +87,23 @@ Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`
 
 - `node_modules/blood-native/web/runtime.js` currently renders `stackPresentation: "formSheet"` without a dimmed backdrop, border/shadow, grabber indicator, or drag-to-dismiss.
 - Our internal `bottom_sheet` component (`src/components/layout/bottom_sheet.blood`) handles this via a dedicated Web overlay (`scrim` + top/side border + grabber) mounted at root above `tab_bar` in `src/main.blood`, while `src/ui/sheet.blood` (Rubro) still uses the upstream `formSheet` fallback.
+
+---
+
+# TODO: Custom Vector Icons (`IconName` / SVG) on Native iOS Tabs
+
+## Context
+
+In `src/main.blood`, iOS native tabs (`v.tabs` / `native.Tab` in `.blood-native/native/tabs.blood`) currently use Apple SF Symbols (`symbol: "house.fill"`, `"safari"`, `"person.fill"`), while Android and Web use the custom Lucide SVG icons from `src/components/display/icon.blood` via `src/components/layout/tab_bar.blood`.
+
+Using `symbol` ties the iOS tab bar to SF Symbols; `native.Tab.icon` already supports static template image assets (`.png` files via `iconImageSource` + `iconImageRenderingMode: "template"`), whereas passing inline vector SVG paths (`IconName.path_data()`) directly to `native.Tab` requires upstream `blood-native` support (rasterizing/converting SVG paths into template images for `RNSTabsScreenIOS`).
+
+## Checklist
+
+1. **Decide approach:**
+   - Either export monochrome template `.png` assets (e.g. `assets/tabs/{home,explore,profile}.png`) from Lucide SVGs and pass `Tab.icon`, **or** add inline SVG/path icon support to `blood-native` (`native.Tab`).
+2. **Update `src/main.blood` & `src/main_tests.blood`:**
+   - Replace `symbol` on `v.tab` (`Home`, `Explore`, `Profile`) with custom icons matching `src/components/display/icon.blood`.
+   - Update `iconType` / `iconImageSource` assertions in `src/main_tests.blood`.
+3. **Verify:**
+   - Run `./scripts/verify.sh` and check selected/unselected template tinting (`BLOOD`) on a physical iPhone (iOS Liquid Glass).

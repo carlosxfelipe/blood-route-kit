@@ -86,7 +86,7 @@ All app components are organized by category under `src/components/`, styled wit
 
 - **Controls (`controls/`):** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `chip` / `chips`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
 - **Feedback (`feedback/`):** `progress_bar` (borderless capsule bar), `skeleton` (`skeletons`, `skeleton_text`), and `toast` (floating contrast overlay).
-- **Layout (`layout/`):** `card` (`card_button`, `card_header`, `card_footer`), `item` / `item_switch`, `bottom_sheet` (native iOS/Android sheet with grabber and close icon), and `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`).
+- **Layout (`layout/`):** `card` (`card_button`, `card_header`, `card_footer`), `item` / `item_switch`, `bottom_sheet` (native iOS/Android sheet and web overlay with scrim, border, grabber, and close icon), and `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`).
 - **Display (`display/`):** `avatar` (initials, icon, or image) and `icon` (40 typed 24×24 Lucide vector SVG icons with zero extra dependencies).
 - **Features (`features/`):** `blood_animation` (interactive simulation on **Explore**), `counter`, and `rubro_showcase`.
 
