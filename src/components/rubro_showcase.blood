@@ -191,17 +191,37 @@ priv fn draw_chips_and_cards<Msg>(demo: RubroShowcase, send: |move RubroEvent| -
 priv fn draw_buttons_section<Msg>(demo: RubroShowcase, send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
     showcase_heading(mut v, "buttons_label", "Buttons")
     rubro.card(mut v, "buttons_card") { v =>
-        v.row("kinds", RUBRO_ROW_WRAP) { v =>
-            rubro.button(mut v, "primary", "Primary", .Primary, send(.ShowToast("Primary tapped")))
-            rubro.button(mut v, "soft", "Soft", .Soft, send(.ShowToast("Soft tapped")))
-            rubro.button(mut v, "outline", "Outline", .Outline, send(.ShowToast("Outline tapped")))
-            rubro.button(mut v, "plain", "Plain", .Plain, send(.ShowToast("Plain tapped")))
+        let t = rubro.theme(v.env.dark)
+        v.lines("kinds_title", "Kinds", 1, native.Style { color: t.soft, margin_bottom: 4.0, ..RUBRO_CAPTION })
+        v.col("kinds", native.Style { gap: 10.0 }) { v =>
+            v.row("pair_a", native.Style { gap: 10.0 }) { v =>
+                v.col("primary_slot", native.Style { flex: 1.0 }) { v =>
+                    rubro.button(mut v, "primary", "Primary", .Primary, send(.ShowToast("Primary tapped")))
+                }
+                v.col("soft_slot", native.Style { flex: 1.0 }) { v =>
+                    rubro.button(mut v, "soft", "Soft", .Soft, send(.ShowToast("Soft tapped")))
+                }
+            }
+            v.row("pair_b", native.Style { gap: 10.0 }) { v =>
+                v.col("outline_slot", native.Style { flex: 1.0 }) { v =>
+                    rubro.button(mut v, "outline", "Outline", .Outline, send(.ShowToast("Outline tapped")))
+                }
+                v.col("plain_slot", native.Style { flex: 1.0 }) { v =>
+                    rubro.button(mut v, "plain", "Plain", .Plain, send(.ShowToast("Plain tapped")))
+                }
+            }
             rubro.button(mut v, "danger", "Danger", .Danger, send(.ShowToast("Danger tapped")))
         }
-        v.row("states", RUBRO_ROW_WRAP) { v =>
-            let busy_state: rubro.ButtonState = if demo.button_busy { .Busy } else { .Ready }
-            rubro.button_with(mut v, "busy", if demo.button_busy { "Saving" } else { "Ready / Busy" }, .Primary, busy_state, send(.ToggleBusy(true)))
-            rubro.button_with(mut v, "disabled", "Disabled", .Outline, .Disabled, send(.ShowToast("Never")))
+        v.space("divider", native.Style { height: 1.0, background: t.line, margin_y: 10.0 })
+        v.lines("states_title", "States", 1, native.Style { color: t.soft, margin_bottom: 4.0, ..RUBRO_CAPTION })
+        v.row("states", native.Style { gap: 10.0 }) { v =>
+            v.col("busy_slot", native.Style { flex: 1.0 }) { v =>
+                let busy_state: rubro.ButtonState = if demo.button_busy { .Busy } else { .Ready }
+                rubro.button_with(mut v, "busy", if demo.button_busy { "Saving" } else { "Ready / Busy" }, .Primary, busy_state, send(.ToggleBusy(true)))
+            }
+            v.col("disabled_slot", native.Style { flex: 1.0 }) { v =>
+                rubro.button_with(mut v, "disabled", "Disabled", .Outline, .Disabled, send(.ShowToast("Never")))
+            }
         }
     }
 }

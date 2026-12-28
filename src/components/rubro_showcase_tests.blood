@@ -50,13 +50,13 @@ test "rubro showcase renders theme, avatars, chips, cards, buttons, field, items
     assert t.has("$base/footer_card/footer/toast_btn")
     assert t.has("$base/footer_card/footer/sheet_btn")
 
-    assert t.has("$base/buttons_card/kinds/primary")
-    assert t.has("$base/buttons_card/kinds/soft")
-    assert t.has("$base/buttons_card/kinds/outline")
-    assert t.has("$base/buttons_card/kinds/plain")
+    assert t.has("$base/buttons_card/kinds/pair_a/primary_slot/primary")
+    assert t.has("$base/buttons_card/kinds/pair_a/soft_slot/soft")
+    assert t.has("$base/buttons_card/kinds/pair_b/outline_slot/outline")
+    assert t.has("$base/buttons_card/kinds/pair_b/plain_slot/plain")
     assert t.has("$base/buttons_card/kinds/danger")
-    assert t.has("$base/buttons_card/states/busy")
-    assert t.has("$base/buttons_card/states/disabled")
+    assert t.has("$base/buttons_card/states/busy_slot/busy")
+    assert t.has("$base/buttons_card/states/disabled_slot/disabled")
 
     assert t.has("$base/field_card/form/email/input")
     assert t.has("$base/items_card/genre_item")
@@ -106,12 +106,12 @@ test "rubro showcase switches toggle skeletons and busy button state" {
     assert !t.app.state.demo.skeletons_on
     assert !t.has("$base/skeletons")
 
-    assert !t.has("$base/buttons_card/states/busy/spinner")
+    assert !t.has("$base/buttons_card/states/busy_slot/busy/spinner")
     t.tap("$base/items_card/busy_switch")
     assert t.app.state.demo.button_busy
-    assert t.has("$base/buttons_card/states/busy/spinner")
+    assert t.has("$base/buttons_card/states/busy_slot/busy/spinner")
 
-    t.tap("$base/buttons_card/states/disabled")
+    t.tap("$base/buttons_card/states/disabled_slot/disabled")
     assert !t.has("nav/home/toast")
 }
 
