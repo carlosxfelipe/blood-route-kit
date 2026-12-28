@@ -75,6 +75,42 @@ pub fn dark_of(s: State, v: native.View<Msg>) -> bool {
     }
 }
 
+/// Maps app `ThemeMode` to `native.ColorScheme`.
+pub fn color_scheme_of(theme: ThemeMode) -> native.ColorScheme {
+    match theme {
+        .System => .Auto
+        .Light => .Light
+        .Dark => .Dark
+    }
+}
+
+/// Builds a `native.Screen` with a translucent iOS header using soft scroll-edge
+/// on iOS 26+, ultra-thin material blur on older iOS, and in-app theme polarity.
+pub fn themed_screen(title: str, large_title: bool, s: State, v: native.View<Msg>) -> native.Screen {
+    let dark = dark_of(s, v)
+    let ink = ink_for(dark)
+    let paper = paper_for(dark)
+    let ios = v.env.platform is .Ios
+    let glass = ios && v.env.os >= 26
+    let blur: native.BlurEffect = if ios && !glass {
+        if dark { .UltraThinDark } else { .UltraThinLight }
+    } else {
+        .None
+    }
+    let scroll_edge: native.ScrollEdge = if glass { .Soft } else { .Auto }
+    native.Screen {
+        title: title.clone()
+        large_title: ios && large_title
+        title_color: ink
+        tint: ink
+        bar: if ios { native.CLEAR } else { paper }
+        background: paper
+        blur: blur
+        scroll_edge: scroll_edge
+        scheme: color_scheme_of(s.theme)
+    }
+}
+
 pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
     match move msg {
         .Tap => {

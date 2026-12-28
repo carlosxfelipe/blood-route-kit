@@ -3,21 +3,12 @@ namespace app
 /// Dedicated screen displaying all Rubro UI components via `rubro_showcase`,
 /// paired with `rubro_showcase_toast` inside the screen.
 pub fn rubro_screen(s: State, mut v: native.View<Msg>) {
-    let dark = dark_of(s, v)
-    let ink = ink_for(dark)
-    let paper = paper_for(dark)
     let page = native.Style {
         flex: 1.0
         padding_top: 16.0
         padding_x: 16.0
     }
-    v.screen("rubro_screen", native.Screen {
-        title: "Rubro UI"
-        title_color: ink
-        tint: ink
-        bar: if v.env.platform is .Ios { native.CLEAR } else { paper }
-        background: paper
-    }) { v =>
+    v.screen("rubro_screen", themed_screen("Rubro UI", false, s, v)) { v =>
         v.on_back(Msg.CloseRubro)
         v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>
             rubro_showcase("rubro", s.rubro, { move ev => Msg.Rubro(move ev) }, mut v)

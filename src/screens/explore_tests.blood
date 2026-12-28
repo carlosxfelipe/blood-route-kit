@@ -284,3 +284,39 @@ test "android reserves keyboard inset and hides tab bar while keyboard is open" 
     assert open.prop("app/shell/tabs_page/content", "paddingBottom") == "300.0"
     assert !open.has("app/shell/tabs_page/content/tabs")
 }
+
+test "explore and rubro headers configure soft scroll edge on iOS 26+ and material blur on older iOS" {
+    let glass = native.Test.open_in<State, Msg>(State { theme: .Dark, rubro_screen: true }, native.Env { platform: .Ios, os: 26 }, draw, on)
+    glass.open_tab("app/tabs/explore")
+    assert glass.prop("app/tabs/explore/explore/main", "topScrollEdgeEffect") == "soft"
+    assert glass.prop("app/tabs/explore/explore/main/~header", "blurEffect") == "none"
+    assert glass.prop("app/tabs/explore/explore/main/~header", "userInterfaceStyle") == "dark"
+    assert glass.prop("app/tabs/explore/explore/main/~header", "backgroundColor") == "#0"
+    assert glass.prop("app/tabs/explore/explore/rubro_screen", "topScrollEdgeEffect") == "soft"
+    assert glass.prop("app/tabs/explore/explore/rubro_screen/~header", "blurEffect") == "none"
+    assert glass.prop("app/tabs/explore/explore/rubro_screen/~header", "userInterfaceStyle") == "dark"
+
+    let old_light = native.Test.open_in<State, Msg>(State { theme: .Light, rubro_screen: true }, native.Env { platform: .Ios, os: 18 }, draw, on)
+    old_light.open_tab("app/tabs/explore")
+    assert old_light.prop("app/tabs/explore/explore/main", "topScrollEdgeEffect") == "automatic"
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "blurEffect") == "systemUltraThinMaterialLight"
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "userInterfaceStyle") == "light"
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "backgroundColor") == "#0"
+    assert old_light.prop("app/tabs/explore/explore/rubro_screen/~header", "blurEffect") == "systemUltraThinMaterialLight"
+    assert old_light.prop("app/tabs/explore/explore/rubro_screen/~header", "userInterfaceStyle") == "light"
+    assert old_light.prop("app/tabs/explore/explore/rubro_screen/~header", "backgroundColor") == "#0"
+
+    old_light.open_tab("app/tabs/profile")
+    old_light.tap("app/tabs/profile/profile/preferences/appearance/options/dark")
+    old_light.open_tab("app/tabs/explore")
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "blurEffect") == "systemUltraThinMaterialDark"
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "userInterfaceStyle") == "dark"
+    assert old_light.prop("app/tabs/explore/explore/rubro_screen/~header", "blurEffect") == "systemUltraThinMaterialDark"
+    assert old_light.prop("app/tabs/explore/explore/rubro_screen/~header", "userInterfaceStyle") == "dark"
+
+    old_light.open_tab("app/tabs/profile")
+    old_light.tap("app/tabs/profile/profile/preferences/appearance/options/system")
+    old_light.open_tab("app/tabs/explore")
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "blurEffect") == "systemUltraThinMaterialLight"
+    assert old_light.prop("app/tabs/explore/explore/main/~header", "userInterfaceStyle") == "unspecified"
+}
