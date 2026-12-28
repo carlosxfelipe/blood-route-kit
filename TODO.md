@@ -31,4 +31,28 @@ Support for `native.ColorScheme` and `Tabs.scheme` is already merged on `main` i
 5. **Verify and clean up:**
    - Run `npm test` and `npm run build:web`.
    - Verify on a physical iPhone by toggling `Light`, `Dark`, and `System` in Profile.
-   - Delete this `TODO.md` once applied on `main`.
+   - Delete this `TODO.md` once all TODO items are applied on `main`.
+
+---
+
+# TODO: Improve Native iOS Navigation Header Blur / Scroll-Edge Effect
+
+## Context
+
+On iOS, translucent navigation headers with `bar: native.CLEAR` and `large_title: true` (`src/screens/explore.blood` and `src/screens/rubro.blood`) show a harsh rectangular blur edge over scrolled content (such as the crimson `blood_animation` chamber) and follow the OS appearance rather than the app's in-app theme.
+
+In `blood-native` `0.2.2` (`.blood-native/native/nav.blood`), `View.header` sets `K_TRANSLUCENT = true` and `K_BACKGROUND_COLOR = CLEAR`, but `native.Screen` does not yet expose `scrollEdgeEffects` or `blurEffect` (`K_BLUR_EFFECT` exists in `names.blood`, while `scrollEdgeEffects` is not exposed).
+
+Reference behavior from `expo-pulse-kit/src/layouts/native-stack-options.ts`:
+- On iOS 26+ (Liquid Glass): `headerTransparent: true`, `headerBlurEffect: undefined`, `scrollEdgeEffects: { top: "soft" }`.
+- On older iOS: `headerTransparent: true`, `headerBlurEffect: isDark ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight"`.
+
+## Checklist (once `blood-native` exposes `scrollEdgeEffects` / `blurEffect`)
+
+1. **Check upstream `blood-native` support:**
+   - Verify whether `native.Screen` (or `View.header` in `blood/native/nav.blood`) supports `scrollEdgeEffects` (`soft`) and `blurEffect` (`systemUltraThinMaterialLight` / `systemUltraThinMaterialDark`).
+2. **Update `src/screens/explore.blood` and `src/screens/rubro.blood`:**
+   - Configure the soft scroll-edge effect on iOS 26+ (`v.env.os >= 26`) and matching light/dark material blur on older iOS versions (synced with `dark_of(s, v)`).
+3. **Verify:**
+   - Run `./scripts/verify.sh`.
+   - Confirm smooth top blur transition on a physical iPhone in both Light and Dark mode while scrolling `Explore` and `Rubro UI`.
