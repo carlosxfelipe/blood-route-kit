@@ -191,6 +191,27 @@ test "explore screen showcases all app components" {
     t.tap("$scroll/chips_card/row/locked")
     assert t.app.state.explore_chip == 1
 
+    assert t.text("$scroll/progress_title") == "Progress Bar"
+    assert t.text("$scroll/progress_card/row/status") == "1 of 3 steps"
+    t.tap("$scroll/progress_card/row/step")
+    t.tap("$scroll/progress_card/row/step")
+    assert t.app.state.explore_progress == 3
+    assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Progress complete"
+    t.tap("app/tabs/explore/explore/main/explore_toast")
+    assert !t.has("app/tabs/explore/explore/main/explore_toast")
+
+    assert t.text("$scroll/toast_title") == "Toast"
+    t.tap("$scroll/toast_card/footer/show")
+    assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Action saved"
+    t.tap("app/tabs/explore/explore/main/explore_toast")
+    assert !t.has("app/tabs/explore/explore/main/explore_toast")
+
+    assert t.text("$scroll/skeleton_title") == "Skeleton"
+    assert t.has("$scroll/skeleton_card/preview/row/thumb")
+    t.flip("$scroll/skeleton_card/toggle_row/toggle", false)
+    assert !t.app.state.explore_skeletons
+    assert !t.has("$scroll/skeleton_card/preview")
+
     t.tap("$scroll/items_card/link")
     assert t.app.state.rubro_screen
 }

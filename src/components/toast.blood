@@ -1,0 +1,55 @@
+namespace app
+
+const TOAST_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 21.0, weight: .Medium }
+
+@derive(Copy, Eq)
+pub struct ToastOptions {
+    pub duration_ms: f32 = native.UNSET
+    pub dark: Option<bool> = .None
+}
+
+priv fn toast_dark<Msg>(opts: ToastOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Floating bottom toast overlay rendered outside scroll views; empty `text` renders nothing.
+pub fn toast<Msg: std.Clone>(
+    key: str,
+    text: str,
+    move gone: Msg,
+    opts: ToastOptions,
+    mut v: native.View<Msg>,
+) {
+    if text == "" { return }
+    let dark = toast_dark(opts, v)
+    let shown = v.spring_from("$key in", 0.0, 1.0, native.SNAPPY)
+    let wait_ms = if opts.duration_ms == native.UNSET {
+        4000.0 + 50.0 * text.len().to_f32()
+    } else {
+        opts.duration_ms
+    }
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        position: .Absolute
+        align_self: .Center
+        bottom: std.num.max(v.env.bottom, v.env.keyboard) + 16.0
+        max_width: std.num.min(v.env.width - v.env.left - v.env.right - 32.0, 480.0)
+        min_height: 48.0
+        justify: .Center
+        padding_x: 18.0
+        padding_y: 12.0
+        radius: 14.0
+        background: ink_for(dark)
+        opacity: shown
+        move_y: 16.0 * (1.0 - shown)
+        press_opacity: 0.8
+    })
+    defer v.close()
+    v.after(text, wait_ms, gone.clone())
+    v.on_press(move gone)
+    v.label(text)
+    if v.skips() { return }
+    v.text("text", text, native.Style { color: paper_for(dark), ..TOAST_LABEL })
+}

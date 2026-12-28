@@ -1,0 +1,49 @@
+namespace app
+
+const SKELETON_PULSE: native.Motion = native.Motion { stiffness: 15.0, damping: 0.0 }
+
+@derive(Copy, Eq)
+pub struct SkeletonOptions {
+    pub dark: Option<bool> = .None
+}
+
+priv fn skeleton_dark<Msg>(opts: SkeletonOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Groups loading skeleton elements under a single accessibility label.
+pub fn skeletons<Msg>(key: str, label: str, mut v: native.View<Msg>, body: |mut native.View<Msg>| -> ()) {
+    v.col(key, native.Style { gap: 12.0 }) { v =>
+        v.label(label)
+        body(mut v)
+    }
+}
+
+/// Pulsing placeholder block styled with the app theme palette.
+pub fn skeleton<Msg>(key: str, shape: native.Style, opts: SkeletonOptions, mut v: native.View<Msg>) {
+    let dark = skeleton_dark(opts, v)
+    v.space(key, native.Style {
+        background: ink_for(dark)
+        opacity: v.spring_from("$key pulse", 0.10, 0.18, SKELETON_PULSE)
+        radius: if shape.radius == native.UNSET { 6.0 } else { shape.radius }
+        ..shape
+    })
+}
+
+/// Renders `lines` pulsing text placeholder bars scaled by `v.env.font_scale`.
+pub fn skeleton_text<Msg>(key: str, lines: u64, opts: SkeletonOptions, mut v: native.View<Msg>) {
+    let size = v.env.font_scale
+    let _ = v.begin(key, native.V_VIEW, native.Style {})
+    defer v.close()
+    if v.skips() { return }
+    for i in 0..lines {
+        skeleton("$i", native.Style {
+            height: 12.0 * size
+            margin_y: 4.5 * size
+            width_pct: if i > 0 && i + 1 == lines { 60.0 } else { native.UNSET }
+        }, opts, mut v)
+    }
+}

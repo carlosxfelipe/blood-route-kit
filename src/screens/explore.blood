@@ -87,6 +87,61 @@ priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v:
     )
 }
 
+priv fn draw_explore_progress_bar(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("progress_title", "Progress Bar", ink, mut v)
+    card("progress_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        let steps = s.explore_progress
+        let theme_dark: Option<bool> = .Some(dark)
+        let share = steps.to_f32() / 3.0
+        progress_bar("bar", "Sync progress", share, ProgressBarOptions { dark: theme_dark }, mut v)
+        v.space("progress_gap", native.Style { height: 8.0 })
+        v.row("row", native.Style { justify: .Between, align: .Center }) { v =>
+            let label = "$steps of 3 steps"
+            card_text("status", label, CardOptions { dark: theme_dark }, mut v)
+            let btn_label = if steps >= 3 { "Reset" } else { "Advance" }
+            button("step", btn_label, Msg.AdvanceExploreProgress, ButtonOptions { variant: .Tonal, height: 40.0, dark: theme_dark }, mut v)
+        }
+    }
+}
+
+priv fn draw_explore_toast(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("toast_title", "Toast", ink, mut v)
+    card("toast_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        card_header(
+            "header",
+            "Floating Toast",
+            "Temporary status banner anchored above bottom navigation.",
+            CardOptions { dark: .Some(dark) },
+            mut v,
+        )
+        card_footer("footer", mut v) { v =>
+            button("show", "Show Toast", Msg.ShowExploreToast, ButtonOptions { left_icon: .Some(.Bell), height: 40.0, dark: .Some(dark) }, mut v)
+        }
+    }
+}
+
+priv fn draw_explore_skeleton(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("skeleton_title", "Skeleton", ink, mut v)
+    card("skeleton_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        v.row("toggle_row", native.Style { justify: .Between, align: .Center }) { v =>
+            card_text("label", "Loading placeholder", CardOptions { dark: .Some(dark) }, mut v)
+            switch("toggle", s.explore_skeletons, SwitchOptions { tint: BLOOD, dark: .Some(dark), label: "Show skeleton" }, { on => Msg.ToggleExploreSkeletons(on) }, mut v)
+        }
+        if s.explore_skeletons {
+            v.space("gap", native.Style { height: 12.0 })
+            skeletons("preview", "Loading preview", mut v) { v =>
+                let theme_dark: Option<bool> = .Some(dark)
+                v.row("row", native.Style { gap: 12.0, align: .Center }) { v =>
+                    skeleton("thumb", native.Style { width: 48.0, height: 48.0, radius: 10.0 }, SkeletonOptions { dark: theme_dark }, mut v)
+                    v.col("lines", native.Style { flex: 1.0 }) { v =>
+                        skeleton_text("text", 2, SkeletonOptions { dark: theme_dark }, mut v)
+                    }
+                }
+            }
+        }
+    }
+}
+
 priv fn draw_explore_cards(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("cards_title", "Cards", ink, mut v)
     card("info_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
@@ -243,6 +298,15 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
                 v.space("gap_text_field", native.Style { height: 24.0 })
                 draw_explore_text_fields(s, ink, dark, mut v)
 
+                v.space("gap_progress", native.Style { height: 24.0 })
+                draw_explore_progress_bar(s, ink, dark, mut v)
+
+                v.space("gap_toast", native.Style { height: 24.0 })
+                draw_explore_toast(ink, dark, mut v)
+
+                v.space("gap_skeleton", native.Style { height: 24.0 })
+                draw_explore_skeleton(s, ink, dark, mut v)
+
                 v.space("gap_cards", native.Style { height: 24.0 })
                 draw_explore_cards(s, ink, dark, mut v)
 
@@ -260,6 +324,7 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
 
                 v.space("bottom_pad", native.Style { height: 28.0 + (if v.env.platform is .Ios { v.env.bottom } else { 0.0 }) })
             }
+            toast("explore_toast", s.explore_toast, Msg.DismissExploreToast, ToastOptions { dark: .Some(dark) }, mut v)
         }
         if s.explore_bottom_sheet {
             bottom_sheet("explore_bottom_sheet", "Bottom Sheet", Msg.CloseExploreBottomSheet, BottomSheetOptions { dark: .Some(dark) }, mut v) { v =>

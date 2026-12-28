@@ -1,0 +1,61 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct SkeletonTestState {
+    opts: SkeletonOptions = SkeletonOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum SkeletonTestMsg { Noop }
+
+priv fn draw_skeleton_test(s: SkeletonTestState, mut v: native.View<SkeletonTestMsg>) {
+    skeletons("loading", "Loading records", mut v) { v =>
+        skeleton("thumb", native.Style { width: 48.0, height: 48.0 }, s.opts, mut v)
+        skeleton_text("copy", 2, s.opts, mut v)
+    }
+}
+
+priv fn on_skeleton_test(mut s: SkeletonTestState, move msg: SkeletonTestMsg, mut cmds: native.Cmds<SkeletonTestMsg>) {
+    let _ = s
+    let _ = msg
+    let _ = cmds
+}
+
+test "skeletons sets accessibility label and renders placeholder shapes and lines" {
+    let t = native.Test.open<SkeletonTestState, SkeletonTestMsg>(
+        SkeletonTestState {},
+        draw_skeleton_test,
+        on_skeleton_test,
+    )
+    assert t.prop("loading", "accessibilityLabel") == "Loading records"
+    assert t.prop("loading/thumb", "width") == "48.0"
+    assert t.prop("loading/thumb", "borderRadius") == "6.0"
+    assert t.has("loading/copy/0")
+    assert t.has("loading/copy/1")
+    assert t.prop("loading/copy/1", "width") == "60.0%"
+}
+
+test "skeleton adapts placeholder color to light, dark, and forced dark mode" {
+    let light = native.Test.open_in<SkeletonTestState, SkeletonTestMsg>(
+        SkeletonTestState {},
+        native.Env { dark: false },
+        draw_skeleton_test,
+        on_skeleton_test,
+    )
+    let dark = native.Test.open_in<SkeletonTestState, SkeletonTestMsg>(
+        SkeletonTestState {},
+        native.Env { dark: true },
+        draw_skeleton_test,
+        on_skeleton_test,
+    )
+    assert light.prop("loading/thumb", "backgroundColor") == "#${INK_LIGHT.argb}"
+    assert dark.prop("loading/thumb", "backgroundColor") == "#${INK_DARK.argb}"
+
+    let forced_dark = native.Test.open_in<SkeletonTestState, SkeletonTestMsg>(
+        SkeletonTestState { opts: SkeletonOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_skeleton_test,
+        on_skeleton_test,
+    )
+    assert forced_dark.prop("loading/thumb", "backgroundColor") == "#${INK_DARK.argb}"
+}

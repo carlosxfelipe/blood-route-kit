@@ -1,0 +1,77 @@
+namespace app
+
+@derive(Eq)
+priv struct ToastTestState {
+    message: str = ""
+    opts: ToastOptions = ToastOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum ToastTestMsg {
+    Show
+    Dismiss
+}
+
+priv fn draw_toast_test(s: ToastTestState, mut v: native.View<ToastTestMsg>) {
+    v.screen("page", native.Screen { header: false }) { v =>
+        v.button("show", "Show", ToastTestMsg.Show, native.Style {})
+        toast("notice", s.message, ToastTestMsg.Dismiss, s.opts, mut v)
+    }
+}
+
+priv fn on_toast_test(mut s: ToastTestState, move msg: ToastTestMsg, mut cmds: native.Cmds<ToastTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Show => { s.message = "Route saved" }
+        .Dismiss => { s.message = "" }
+    }
+}
+
+test "toast appears when non-empty and dismisses on tap or timeout" {
+    let t = native.Test.open<ToastTestState, ToastTestMsg>(
+        ToastTestState {},
+        draw_toast_test,
+        on_toast_test,
+    )
+    assert !t.has("page/notice")
+    t.tap("page/show")
+    assert t.has("page/notice")
+    assert t.text("page/notice/text") == "Route saved"
+    t.tap("page/notice")
+    assert t.app.state.message == ""
+    assert !t.has("page/notice")
+
+    t.tap("page/show")
+    assert t.has("page/notice")
+    t.wait(4550.0)
+    assert !t.has("page/notice")
+}
+
+test "toast uses app theme contrast colors and supports custom duration" {
+    let light = native.Test.open_in<ToastTestState, ToastTestMsg>(
+        ToastTestState { message: "Saved" },
+        native.Env { dark: false },
+        draw_toast_test,
+        on_toast_test,
+    )
+    let dark = native.Test.open_in<ToastTestState, ToastTestMsg>(
+        ToastTestState { message: "Saved" },
+        native.Env { dark: true },
+        draw_toast_test,
+        on_toast_test,
+    )
+    assert light.prop("page/notice", "backgroundColor") == "#${INK_LIGHT.argb}"
+    assert light.prop("page/notice/text", "color") == "#${PAPER_LIGHT.argb}"
+    assert dark.prop("page/notice", "backgroundColor") == "#${INK_DARK.argb}"
+    assert dark.prop("page/notice/text", "color") == "#${PAPER_DARK.argb}"
+
+    let fast = native.Test.open_in<ToastTestState, ToastTestMsg>(
+        ToastTestState { message: "Quick", opts: ToastOptions { duration_ms: 500.0, dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_toast_test,
+        on_toast_test,
+    )
+    assert fast.prop("page/notice", "backgroundColor") == "#${INK_DARK.argb}"
+    fast.wait(500.0)
+    assert !fast.has("page/notice")
+}

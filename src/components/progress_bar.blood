@@ -1,0 +1,49 @@
+namespace app
+
+@derive(Copy, Eq)
+pub struct ProgressBarOptions {
+    pub height: f32 = 8.0
+    pub tint: native.Color = BLOOD
+    pub track_color: native.Color = native.CLEAR
+    pub dark: Option<bool> = .None
+}
+
+priv fn progress_bar_dark<Msg>(opts: ProgressBarOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Borderless capsule progress bar displaying completion ratio `share` in `[0.0, 1.0]` using the app theme palette.
+pub fn progress_bar<Msg>(
+    key: str,
+    label: str,
+    share: f32,
+    opts: ProgressBarOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = progress_bar_dark(opts, v)
+    let done = if !(share > 0.0) { 0.0 } else if share > 1.0 { 1.0 } else { share }
+    let track = if opts.track_color.argb != 0 { opts.track_color } else { surface_high_for(dark) }
+    let r = opts.height / 2.0
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        height: opts.height
+        radius: r
+        overflow: .Hidden
+        background: track
+    })
+    defer v.close()
+    v.label("$label, ${(done * 100.0 + 0.5).to_i64()}%")
+    if v.skips() { return }
+    let animated = v.spring("done", done, native.SMOOTH)
+    let fill = if !(animated > 0.0) { 0.0 } else if animated > 1.0 { 1.0 } else { animated }
+    v.space("done", native.Style {
+        width_pct: fill * 100.0
+        height: opts.height
+        radius: r
+        background: opts.tint
+    })
+}

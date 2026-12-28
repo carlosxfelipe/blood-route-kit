@@ -22,6 +22,9 @@ pub struct State {
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
     explore_chip: u64 = 0
+    explore_progress: u64 = 1
+    explore_skeletons: bool = true
+    explore_toast: str = ""
     explore_bottom_sheet: bool = false
     explore_username: str = ""
     explore_password: str = ""
@@ -44,6 +47,10 @@ pub enum Msg {
     SetExploreAlerts(bool)
     ExploreCardTap
     SelectExploreChip(u64)
+    AdvanceExploreProgress
+    ToggleExploreSkeletons(bool)
+    ShowExploreToast
+    DismissExploreToast
     SetExploreUsername(str)
     SetExplorePassword(str)
     ToggleExplorePassword
@@ -109,6 +116,32 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             if s.explore_chip == index { return }
             s.explore_chip = index
             cmds.haptic(.Select)
+        }
+        .AdvanceExploreProgress => {
+            if s.explore_progress >= 3 {
+                s.explore_progress = 0
+                cmds.haptic(.Light)
+                return
+            }
+            s.explore_progress += 1
+            if s.explore_progress == 3 {
+                s.explore_toast = "Progress complete"
+                cmds.haptic(.Success)
+            } else {
+                cmds.haptic(.Light)
+            }
+        }
+        .ToggleExploreSkeletons(on) => {
+            if s.explore_skeletons == on { return }
+            s.explore_skeletons = on
+            cmds.haptic(.Light)
+        }
+        .ShowExploreToast => {
+            s.explore_toast = "Action saved"
+            cmds.haptic(.Success)
+        }
+        .DismissExploreToast => {
+            s.explore_toast = ""
         }
         .SetExploreUsername(text) => {
             s.explore_username = move text

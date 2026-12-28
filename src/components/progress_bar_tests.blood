@@ -1,0 +1,79 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct ProgressBarTestState {
+    share: f32 = 0.0
+    opts: ProgressBarOptions = ProgressBarOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum ProgressBarTestMsg { Noop }
+
+priv fn draw_progress_bar_test(s: ProgressBarTestState, mut v: native.View<ProgressBarTestMsg>) {
+    progress_bar("sync", "Sync progress", s.share, s.opts, mut v)
+}
+
+priv fn on_progress_bar_test(mut s: ProgressBarTestState, move msg: ProgressBarTestMsg, mut cmds: native.Cmds<ProgressBarTestMsg>) {
+    let _ = s
+    let _ = msg
+    let _ = cmds
+}
+
+test "progress_bar clamps bounds, builds accessibility label, and animates rounded fill" {
+    let half = native.Test.open<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share: 0.5 },
+        draw_progress_bar_test,
+        on_progress_bar_test,
+    )
+    assert half.prop("sync", "accessibilityLabel") == "Sync progress, 50%"
+    assert half.prop("sync", "height") == "8.0"
+    assert half.prop("sync", "borderRadius") == "4.0"
+    assert half.prop("sync/done", "width") == "50.0%"
+    assert half.prop("sync/done", "borderRadius") == "4.0"
+
+    let under = native.Test.open<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share: -0.4 },
+        draw_progress_bar_test,
+        on_progress_bar_test,
+    )
+    assert under.prop("sync", "accessibilityLabel") == "Sync progress, 0%"
+    assert under.prop("sync/done", "width") == "0.0%"
+
+    let over = native.Test.open<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share: 1.7 },
+        draw_progress_bar_test,
+        on_progress_bar_test,
+    )
+    assert over.prop("sync", "accessibilityLabel") == "Sync progress, 100%"
+    assert over.prop("sync/done", "width") == "100.0%"
+}
+
+test "progress_bar uses app theme surface_high track and capsule fill colors" {
+    let light = native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share: 0.4 },
+        native.Env { dark: false },
+        draw_progress_bar_test,
+        on_progress_bar_test,
+    )
+    let dark = native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share: 0.4 },
+        native.Env { dark: true },
+        draw_progress_bar_test,
+        on_progress_bar_test,
+    )
+
+    assert light.prop("sync", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert dark.prop("sync", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert light.prop("sync/done", "backgroundColor") == "#${BLOOD.argb}"
+
+    let custom = native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share: 0.6, opts: ProgressBarOptions { height: 12.0, tint: BLOOD_BRIGHT, track_color: BUTTON_TONAL_BG_DARK, dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_progress_bar_test,
+        on_progress_bar_test,
+    )
+    assert custom.prop("sync", "height") == "12.0"
+    assert custom.prop("sync", "borderRadius") == "6.0"
+    assert custom.prop("sync", "backgroundColor") == "#${BUTTON_TONAL_BG_DARK.argb}"
+    assert custom.prop("sync/done", "backgroundColor") == "#${BLOOD_BRIGHT.argb}"
+}
