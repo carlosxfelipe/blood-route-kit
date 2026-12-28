@@ -141,6 +141,37 @@ priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: nativ
     }
 }
 
+priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("text_field_title", "TextField", ink, mut v)
+    text_field(
+        "username",
+        s.explore_username,
+        TextFieldOptions {
+            label: "Username"
+            hint: "Enter your handle"
+            prefix_icon: .Some(.Profile)
+            capitalize: .None
+            dark: .Some(dark)
+        },
+        { move text => Msg.SetExploreUsername(move text) },
+        mut v,
+    )
+    v.space("text_field_gap", native.Style { height: 14.0 })
+    text_field_password(
+        "password",
+        s.explore_password,
+        s.explore_password_visible,
+        TextFieldOptions {
+            label: "Password"
+            prefix_icon: .Some(.Lock)
+            dark: .Some(dark)
+        },
+        Msg.ToggleExplorePassword,
+        { move text => Msg.SetExplorePassword(move text) },
+        mut v,
+    )
+}
+
 /// Explore screen in a native navigation stack with an "Explore" header, demonstrating all app components and navigation to the Rubro UI screen.
 pub fn explore(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
@@ -181,6 +212,9 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
 
                 v.space("gap_items", native.Style { height: 24.0 })
                 draw_explore_items(s, ink, dark, mut v)
+
+                v.space("gap_text_field", native.Style { height: 24.0 })
+                draw_explore_text_fields(s, ink, dark, mut v)
 
                 v.space("bottom_pad", native.Style { height: 28.0 + (if v.env.platform is .Ios { v.env.bottom } else { 0.0 }) })
             }

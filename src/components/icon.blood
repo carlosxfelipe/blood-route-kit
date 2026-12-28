@@ -1,5 +1,6 @@
 namespace app
 
+/// Typed icon identifiers using Lucide Icons (https://lucide.dev) 24x24 SVG paths (`stroke_width: 2.0`, round caps/joins).
 @derive(Copy, Eq)
 pub enum IconName {
     Home

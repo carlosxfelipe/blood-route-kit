@@ -13,6 +13,8 @@ pub const PAPER_DARK: native.Color = native.rgb(0x100B0C)
 pub const SURFACE_LOW_DARK: native.Color = native.rgb(0x1C1416)
 pub const SURFACE_HIGH_LIGHT: native.Color = native.rgb(0xE8E3E5)
 pub const SURFACE_HIGH_DARK: native.Color = native.rgb(0x2B2022)
+pub const ERROR_LIGHT: native.Color = native.rgb(0xBA1A1A)
+pub const ERROR_DARK: native.Color = native.rgb(0xFFB4AB)
 
 // Button variant and state colors
 pub const BUTTON_DISABLED_BG_LIGHT: native.Color = native.rgb(0xDDD6D8)
@@ -67,6 +69,11 @@ pub fn surface_low_for(dark: bool) -> native.Color {
 /// The secondary surface color for avatars and unselected chips.
 pub fn surface_high_for(dark: bool) -> native.Color {
     if dark { SURFACE_HIGH_DARK } else { SURFACE_HIGH_LIGHT }
+}
+
+/// The error color for the given dark mode flag.
+pub fn error_for(dark: bool) -> native.Color {
+    if dark { ERROR_DARK } else { ERROR_LIGHT }
 }
 
 /// The text color for light and dark mode.

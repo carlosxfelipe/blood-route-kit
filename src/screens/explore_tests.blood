@@ -162,6 +162,16 @@ test "explore screen showcases all app components" {
     t.tap("$scroll/items_card/alerts/label_wrap")
     assert t.app.state.explore_alerts
 
+    assert t.text("$scroll/text_field_title") == "TextField"
+    t.type_text("$scroll/username/container/input", "carlos")
+    assert t.app.state.explore_username == "carlos"
+    assert t.prop("$scroll/password/container/input", "secureTextEntry") == "true"
+    t.type_text("$scroll/password/container/input", "secret")
+    t.tap("$scroll/password/container/suffix/toggle")
+    assert t.app.state.explore_password == "secret"
+    assert t.app.state.explore_password_visible
+    assert t.prop("$scroll/password/container/input", "secureTextEntry") == "false"
+
     t.tap("$scroll/items_card/link")
     assert t.app.state.rubro_screen
 }

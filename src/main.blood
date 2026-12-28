@@ -21,6 +21,9 @@ pub struct State {
     explore_switch: bool = true
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
+    explore_username: str = ""
+    explore_password: str = ""
+    explore_password_visible: bool = false
     rubro_screen: bool = false
     blood: BloodSim = BloodSim {}
     rubro: RubroShowcase = RubroShowcase {}
@@ -38,6 +41,9 @@ pub enum Msg {
     SetExploreSwitch(bool)
     SetExploreAlerts(bool)
     ExploreCardTap
+    SetExploreUsername(str)
+    SetExplorePassword(str)
+    ToggleExplorePassword
     OpenRubro
     CloseRubro
     BloodTick
@@ -92,6 +98,16 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         }
         .ExploreCardTap => {
             s.explore_card_taps += 1
+            cmds.haptic(.Light)
+        }
+        .SetExploreUsername(text) => {
+            s.explore_username = move text
+        }
+        .SetExplorePassword(text) => {
+            s.explore_password = move text
+        }
+        .ToggleExplorePassword => {
+            s.explore_password_visible = !s.explore_password_visible
             cmds.haptic(.Light)
         }
         .OpenRubro => {

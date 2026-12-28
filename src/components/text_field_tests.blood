@@ -1,0 +1,114 @@
+namespace app
+
+@derive(Eq)
+priv struct TextFieldTestState {
+    text: str = ""
+    revealed: bool = false
+    opts: TextFieldOptions = TextFieldOptions { label: "Username", hint: "Enter your handle" }
+}
+
+@derive(Eq)
+priv enum TextFieldTestMsg {
+    Changed(str)
+    ToggleVisibility
+}
+
+priv fn draw_tf_test(s: TextFieldTestState, mut v: native.View<TextFieldTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        text_field("field", s.text, s.opts, { move text => TextFieldTestMsg.Changed(move text) }, mut v)
+    }
+}
+
+priv fn draw_pw_test(s: TextFieldTestState, mut v: native.View<TextFieldTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        text_field_password(
+            "pw",
+            s.text,
+            s.revealed,
+            s.opts,
+            TextFieldTestMsg.ToggleVisibility,
+            { move text => TextFieldTestMsg.Changed(move text) },
+            mut v,
+        )
+    }
+}
+
+priv fn on_tf_test(mut s: TextFieldTestState, move msg: TextFieldTestMsg, mut cmds: native.Cmds<TextFieldTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Changed(text) => { s.text = move text }
+        .ToggleVisibility => { s.revealed = !s.revealed }
+    }
+}
+
+priv fn open_tf_case(text: str, move opts: TextFieldOptions, env: native.Env) -> native.Test<TextFieldTestState, TextFieldTestMsg> {
+    native.Test.open_in<TextFieldTestState, TextFieldTestMsg>(
+        TextFieldTestState { text: text.clone(), opts: move opts },
+        env,
+        draw_tf_test,
+        on_tf_test,
+    )
+}
+
+test "text_field floats label on focus and value, and shows hint only when focused" {
+    let t = open_tf_case("", TextFieldOptions { label: "Username", hint: "Enter your handle", prefix_icon: .Some(.Profile) }, native.Env {})
+    let base = "root/field/container"
+    assert t.text("$base/label_wrap/label") == "Username"
+    assert t.prop("$base/label_wrap", "top") == "16.0"
+    assert t.prop("$base/label_wrap", "left") == "40.0"
+    assert t.prop("$base/label_wrap/cutout", "opacity") == "0.0"
+    assert t.prop("$base/input", "placeholder") == ""
+    assert t.prop("$base/prefix/icon/p", "d") == IconName.Profile.path_data()
+
+    t.focus("$base/input")
+    t.settle()
+    assert t.prop("$base/label_wrap", "top") == "-9.0"
+    assert t.prop("$base/label_wrap", "left") == "10.0"
+    assert t.prop("$base/label_wrap/cutout", "opacity") == "1.0"
+    assert t.prop("$base/input", "placeholder") == "Enter your handle"
+    assert t.prop(base, "borderWidth") == "1.5"
+
+    t.type_text("$base/input", "carlos")
+    t.blur("$base/input")
+    t.settle()
+    assert t.app.state.text == "carlos"
+    assert t.prop("$base/label_wrap", "top") == "-9.0"
+    assert t.prop("$base/input", "placeholder") == ""
+}
+
+test "text_field shows error state, disabled state, and app theme colors" {
+    let err = open_tf_case("", TextFieldOptions { label: "Email", error: "Invalid email" }, native.Env { dark: false })
+    assert err.text("root/field/error") == "Invalid email"
+    assert err.prop("root/field/container", "borderWidth") == "1.5"
+    assert err.prop("root/field/container", "borderColor") == "#${ERROR_LIGHT.argb}"
+    assert err.prop("root/field/error", "color") == "#${ERROR_LIGHT.argb}"
+
+    let dark = open_tf_case("", TextFieldOptions { label: "Email", error: "Invalid email" }, native.Env { dark: true })
+    assert dark.prop("root/field/container", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("root/field/container", "borderColor") == "#${ERROR_DARK.argb}"
+    assert dark.prop("root/field/container/label_wrap/cutout", "backgroundColor") == "#${PAPER_DARK.argb}"
+
+    let disabled = open_tf_case("", TextFieldOptions { label: "Handle", disabled: true }, native.Env {})
+    assert disabled.prop("root/field/container", "opacity") == "0.6"
+    assert disabled.prop("root/field/container/input", "editable") == "false"
+}
+
+test "text_field_password toggles secure entry and Eye / EyeOff icon" {
+    let t = native.Test.open_in<TextFieldTestState, TextFieldTestMsg>(
+        TextFieldTestState { opts: TextFieldOptions { label: "Password", prefix_icon: .Some(.Lock) } },
+        native.Env {},
+        draw_pw_test,
+        on_tf_test,
+    )
+    let base = "root/pw/container"
+    assert t.prop("$base/input", "secureTextEntry") == "true"
+    assert t.prop("$base/prefix/icon/p", "d") == IconName.Lock.path_data()
+    assert t.prop("$base/suffix/toggle/icon/p", "d") == IconName.Eye.path_data()
+    assert t.prop("$base/suffix/toggle", "accessibilityLabel") == "Show password"
+
+    t.tap("$base/suffix/toggle")
+    assert t.app.state.revealed
+    assert t.prop("$base/input", "secureTextEntry") == "false"
+    assert t.prop("$base/suffix/toggle/icon/p", "d") == IconName.EyeOff.path_data()
+    assert t.prop("$base/suffix/toggle", "accessibilityLabel") == "Hide password"
+}

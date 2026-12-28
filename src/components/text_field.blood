@@ -1,0 +1,205 @@
+namespace app
+
+@derive(Eq)
+pub struct TextFieldOptions {
+    pub label: str = ""
+    pub hint: str = ""
+    pub error: str = ""
+    pub prefix_icon: Option<IconName> = .None
+    pub suffix_icon: Option<IconName> = .None
+    pub keyboard: native.Keyboard = .Default
+    pub return_key: native.ReturnKey = .Default
+    pub capitalize: native.Capitalize = .Sentences
+    pub autocorrect: bool = true
+    pub multiline: bool = false
+    pub max_length: u32 = 0
+    pub disabled: bool = false
+    pub radius: f32 = 14.0
+    pub label_background: native.Color = native.CLEAR
+    pub dark: Option<bool> = .None
+}
+
+priv fn text_field_dark<Msg>(opts: TextFieldOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn draw_text_field<Msg>(
+    key: str,
+    value: str,
+    opts: TextFieldOptions,
+    secure: bool,
+    revealed: bool,
+    has_toggle: bool,
+    move toggle_msg: Option<Msg>,
+    send: |move str| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = text_field_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let err_color = error_for(dark)
+    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+    let bg = surface_low_for(dark)
+    let cutout_bg = if opts.label_background.argb != 0 { opts.label_background } else { paper_for(dark) }
+    let has_error = !opts.error.is_empty()
+    let is_multiline = opts.multiline && !secure
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { width_pct: 100.0 })
+    defer v.close()
+    if v.skips() { return }
+
+    let container = v.begin("container", native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        min_height: 52.0
+        padding_x: 14.0
+        overflow: .Visible
+        radius: opts.radius
+        background: bg
+        opacity: if opts.disabled { 0.6 } else { native.UNSET }
+    })
+    let focused = v.focused("input")
+    let floated = focused || !value.is_empty()
+    let float_t = v.spring("float", if floated { 1.0 } else { 0.0 }, native.SNAPPY)
+
+    let border_color = if has_error {
+        err_color
+    } else if focused {
+        accent
+    } else {
+        ink.fade(0.18)
+    }
+    let border_width: f32 = if focused || has_error { 1.5 } else { 1.0 }
+    v.set_num(container, native.K_BORDER_WIDTH, border_width)
+    v.set_color(container, native.K_BORDER_COLOR, border_color)
+
+    let label_color = if has_error {
+        err_color
+    } else if focused {
+        accent
+    } else {
+        muted
+    }
+    let resting_left: f32 = if opts.prefix_icon is .Some(_) { 40.0 } else { 10.0 }
+    let label_top = 16.0 + (-9.0 - 16.0) * float_t
+    let label_left = resting_left + (10.0 - resting_left) * float_t
+    let label_font = 16.0 + (12.0 - 16.0) * float_t
+
+    let label_wrap = v.begin("label_wrap", native.V_VIEW, native.Style {
+        position: .Absolute
+        top: label_top
+        left: label_left
+        padding_x: 4.0
+        z: 2.0
+    })
+    v.set_name(label_wrap, native.K_POINTER_EVENTS, native.S_NONE)
+    v.space("cutout", native.Style {
+        position: .Absolute
+        top: 7.0
+        left: 0.0
+        right: 0.0
+        height: 5.0
+        opacity: float_t
+        background: cutout_bg
+    })
+    v.lines("label", opts.label, 1, native.Style {
+        font_size: label_font
+        line_height: 18.0
+        weight: if floated { .Medium } else { .Regular }
+        color: label_color
+    })
+    v.close()
+
+    if opts.prefix_icon is .Some(ic) {
+        let _ = v.begin("prefix", native.V_VIEW, native.Style { margin_right: 10.0 })
+        icon("icon", ic, IconOptions { size: 20.0, color: label_color }, mut v)
+        v.close()
+    }
+
+    let cap: native.Capitalize = if secure && opts.capitalize is .Sentences { .None } else { opts.capitalize }
+    v.field("input", value, native.Field {
+        placeholder: if focused && !opts.hint.is_empty() { opts.hint.clone() } else { "" }
+        placeholder_color: muted
+        keyboard: opts.keyboard
+        return_key: opts.return_key
+        capitalize: cap
+        autocorrect: if secure { false } else { opts.autocorrect }
+        secure: secure
+        multiline: is_multiline
+        editable: !opts.disabled
+        max_length: opts.max_length
+        tint: accent
+    }, native.Style {
+        flex: 1.0
+        min_width: 0.0
+        min_height: if is_multiline { 96.0 } else { 50.0 }
+        padding_y: if is_multiline { 12.0 } else { 0.0 }
+        font_size: 16.0
+        color: ink
+    }, send)
+    let input_node = (v.tree.nodes.len() - 1).to_u32()
+    if !opts.label.is_empty() {
+        v.set_str(input_node, native.K_ACCESSIBILITY_LABEL, opts.label)
+    }
+    if has_error {
+        v.set_str(input_node, native.K_ACCESSIBILITY_HINT, opts.error)
+    } else if !opts.hint.is_empty() {
+        v.set_str(input_node, native.K_ACCESSIBILITY_HINT, opts.hint)
+    }
+
+    if has_toggle {
+        if move toggle_msg is .Some(msg) {
+            let _ = v.begin("suffix", native.V_VIEW, native.Style { margin_left: 8.0 })
+            let _ = v.begin("toggle", native.V_VIEW, native.Style { padding: 4.0, press_opacity: 0.6 })
+            v.role(.Button)
+            v.label(if revealed { "Hide password" } else { "Show password" })
+            v.on_press(move msg)
+            icon("icon", if revealed { .EyeOff } else { .Eye }, IconOptions { size: 20.0, color: muted }, mut v)
+            v.close()
+            v.close()
+        }
+    } else if opts.suffix_icon is .Some(ic) {
+        let _ = v.begin("suffix", native.V_VIEW, native.Style { margin_left: 8.0 })
+        icon("icon", ic, IconOptions { size: 20.0, color: muted }, mut v)
+        v.close()
+    }
+
+    v.close()
+
+    if has_error {
+        v.text("error", opts.error, native.Style {
+            font_size: 12.0
+            line_height: 16.0
+            color: err_color
+            margin_top: 4.0
+            margin_left: 4.0
+        })
+    }
+}
+
+/// Outlined floating-label text input styled with the app theme palette.
+pub fn text_field<Msg>(
+    key: str,
+    value: str,
+    opts: TextFieldOptions,
+    send: |move str| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    draw_text_field(key, value, opts, false, false, false, .None, send, mut v)
+}
+
+/// Outlined floating-label password input with a built-in visibility toggle (`Eye` / `EyeOff`).
+pub fn text_field_password<Msg>(
+    key: str,
+    value: str,
+    revealed: bool,
+    opts: TextFieldOptions,
+    move on_toggle: Msg,
+    send: |move str| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    draw_text_field(key, value, opts, !revealed, revealed, true, .Some(move on_toggle), send, mut v)
+}

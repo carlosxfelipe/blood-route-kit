@@ -16,4 +16,8 @@ test "theme color helpers return distinct light and dark colors" {
     assert surface_high_for(false) == SURFACE_HIGH_LIGHT
     assert surface_high_for(true) == SURFACE_HIGH_DARK
     assert surface_high_for(false) != surface_high_for(true)
+
+    assert error_for(false) == ERROR_LIGHT
+    assert error_for(true) == ERROR_DARK
+    assert error_for(false) != error_for(true)
 }
