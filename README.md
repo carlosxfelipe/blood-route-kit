@@ -82,11 +82,13 @@ Run the full verification script (checks, lint, tests, and web export):
 
 ## Components
 
-All app components live in `src/components/`, styled with `src/theme.blood` (`Light`, `Dark`, `System`) and tested in co-located `*_tests.blood` suites. You can try them interactively on the **Explore** tab (`src/screens/explore.blood`):
+All app components are organized by category under `src/components/`, styled with `src/theme.blood` (`Light`, `Dark`, `System`) and tested in co-located `*_tests.blood` suites. You can try them interactively on the **Explore** tab (`src/screens/explore.blood`):
 
-- **Controls & Inputs:** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `chip` / `chips`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
-- **Layout & Navigation:** `card` (`card_button`, `card_header`, `card_footer`), `item` / `item_switch`, `bottom_sheet` (native iOS/Android sheet with grabber and close icon), and `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`).
-- **Media & Display:** `avatar` (initials, icon, or image), `icon` (36 typed 24×24 Lucide vector SVG icons with zero extra dependencies), `counter`, and `blood_animation` (interactive simulation on **Explore**).
+- **Controls (`controls/`):** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `chip` / `chips`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
+- **Feedback (`feedback/`):** `progress_bar` (borderless capsule bar), `skeleton` (`skeletons`, `skeleton_text`), and `toast` (floating contrast overlay).
+- **Layout (`layout/`):** `card` (`card_button`, `card_header`, `card_footer`), `item` / `item_switch`, `bottom_sheet` (native iOS/Android sheet with grabber and close icon), and `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`).
+- **Display (`display/`):** `avatar` (initials, icon, or image) and `icon` (36 typed 24×24 Lucide vector SVG icons with zero extra dependencies).
+- **Features (`features/`):** `blood_animation` (interactive simulation on **Explore**), `counter`, and `rubro_showcase`.
 
 ## Rubro UI
 
@@ -148,7 +150,7 @@ For `.blood` syntax highlighting, language server support, and file icons, insta
 - **Architecture (`src/`):** App state/loop in `src/main.blood`, theme tokens in `src/theme.blood`, screens in `src/screens/`, app-themed and custom components in `src/components/`, untouched [Rubro](https://github.com/caionunespn/rubro) components in `src/ui/`, and co-located tests in `*_tests.blood`.
 - **Navigation:** Native `v.tabs` (`UITabBarController` + SF Symbols) on iOS and custom `tab_bar` fallback on Android/Web; **Explore** pushes the dedicated **Rubro UI** screen (`src/screens/rubro.blood`) inside `v.stack`.
 - **Theme & Controls:** `ThemeMode` (`Light`, `Dark`, `System`) drives app colors, `v.status_bar`, and `v.env.dark` for Rubro; `switch` uses native `v.switch` on iOS/Web and an animated fallback on Android.
-- **Icons & Feedback:** Vector 24×24 SVG icons via `src/components/icon.blood` (`react-native-svg` / `<svg>`); tactile feedback via `cmds.haptic(...)` (`expo-haptics`).
+- **Icons & Feedback:** Vector 24×24 SVG icons via `src/components/display/icon.blood` (`react-native-svg` / `<svg>`); tactile feedback via `cmds.haptic(...)` (`expo-haptics`).
 - **Web hover:** `blood-native` Web only exposes press states (`press_opacity`, `press_scale`, `press_background`), without `:hover` hooks.
 - **Conventions:** See `AGENTS.md` for Blood, Blood Native, and Rubro UI guidelines.
 

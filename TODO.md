@@ -63,7 +63,7 @@ Reference behavior from `expo-pulse-kit/src/layouts/native-stack-options.ts`:
 
 ## Context
 
-On Web, browsers (Chrome/Safari) force an opaque yellow/blue `:-webkit-autofill` background and dark text color on saved login/password `<input>` elements, and may populate values without firing an immediate input event — causing `text_field` (`src/components/text_field.blood`) floating labels to sit over autofilled text.
+On Web, browsers (Chrome/Safari) force an opaque yellow/blue `:-webkit-autofill` background and dark text color on saved login/password `<input>` elements, and may populate values without firing an immediate input event — causing `text_field` (`src/components/controls/text_field.blood`) floating labels to sit over autofilled text.
 
 In `blood-native` `0.2.2`, the Web shell (`node_modules/blood-native/web/page.html` and `runtime.js`) already resets `.bn-input` (`outline: 0; background: none`), but does not handle `:-webkit-autofill` styling or expose DOM `<style>` / `data-*` hooks from `.blood` code.
 
@@ -75,7 +75,7 @@ Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`
 
 1. **Check upstream `blood-native` Web support:**
    - Verify whether `web/page.html` / `web/runtime.js` handles `.bn-input:-webkit-autofill` colors and notifies `TextInput` (or exposes autofill state/events to Blood).
-2. **Integrate with `src/components/text_field.blood`:**
+2. **Integrate with `src/components/controls/text_field.blood`:**
    - Ensure `text_field` and `text_field_password` pass surface/ink colors and float their labels automatically when browser autofill populates a field.
 3. **Verify:**
    - Run `./scripts/verify.sh`.
