@@ -1,0 +1,95 @@
+namespace app
+
+const ITEM_ROW: native.Style = native.Style { dir: .Row, align: .Center, justify: .Between, gap: 12.0, min_height: 48.0 }
+const ITEM_TEXTS: native.Style = native.Style { flex: 1.0, gap: 2.0 }
+const ITEM_LABEL_WRAP: native.Style = native.Style { flex: 1.0, padding_y: 4.0, gap: 2.0 }
+const ITEM_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
+const ITEM_DETAIL: native.Style = native.Style { font_size: 14.0, line_height: 20.0 }
+
+@derive(Copy, Eq)
+pub struct ItemOptions {
+    pub padding_x: f32 = 16.0
+    pub padding_y: f32 = 12.0
+    pub tint: native.Color = BLOOD
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn item_dark<Msg>(opts: ItemOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn item_texts<Msg>(title: str, detail: str, ink: native.Color, mut v: native.View<Msg>) {
+    v.lines("label", title, 1, native.Style { color: ink, ..ITEM_TITLE })
+    if !detail.is_empty() {
+        v.lines("detail", detail, 1, native.Style { color: ink.fade(0.60), ..ITEM_DETAIL })
+    }
+}
+
+/// Interactive list row with title, optional detail text, and right chevron icon.
+pub fn item<Msg>(
+    key: str,
+    title: str,
+    detail: str,
+    move msg: Msg,
+    opts: ItemOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = item_dark(opts, v)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        padding_x: opts.padding_x
+        padding_y: opts.padding_y
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+        ..ITEM_ROW
+    })
+    defer v.close()
+    if !opts.disabled { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(if detail.is_empty() { title.clone() } else { "$title, $detail" })
+    if v.skips() { return }
+    let _ = v.begin("texts", native.V_VIEW, ITEM_TEXTS)
+    item_texts(title, detail, ink, mut v)
+    v.close()
+    icon("chevron", .ArrowRight, IconOptions { size: 16.0, color: ink.fade(0.45) }, mut v)
+}
+
+/// Settings list row pairing a tappable text block (`key/label_wrap`) with the app `switch` (`key/switch`).
+pub fn item_switch<Msg>(
+    key: str,
+    title: str,
+    detail: str,
+    on: bool,
+    send: |bool| -> Msg,
+    opts: ItemOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = item_dark(opts, v)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        padding_x: opts.padding_x
+        padding_y: opts.padding_y
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        ..ITEM_ROW
+    })
+    defer v.close()
+    if v.skips() { return }
+    let _ = v.begin("label_wrap", native.V_VIEW, native.Style {
+        press_opacity: if opts.disabled { native.UNSET } else { 0.7 }
+        ..ITEM_LABEL_WRAP
+    })
+    if !opts.disabled { v.on_press(send(!on)) }
+    item_texts(title, detail, ink, mut v)
+    v.close()
+    switch(
+        "switch",
+        on,
+        SwitchOptions { tint: opts.tint, disabled: opts.disabled, dark: opts.dark, label: title.clone() },
+        send,
+        mut v,
+    )
+}

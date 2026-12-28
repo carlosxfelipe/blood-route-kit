@@ -4,6 +4,8 @@ namespace app
 pub struct AvatarOptions {
     pub size: f32 = 44.0
     pub picture: str = ""
+    pub icon: Option<IconName> = .None
+    pub icon_size: f32 = native.UNSET
     pub background: native.Color = native.CLEAR
     pub text_color: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
@@ -22,7 +24,7 @@ priv fn avatar_initials(name: str) -> str {
     "$first${avatar_first_letter(words[words.len() - 1])}"
 }
 
-/// Round avatar rendering an optional picture over initials using the app theme palette.
+/// Round avatar rendering an optional picture, icon, or initials fallback using the app theme palette.
 pub fn avatar<Msg>(key: str, name: str, opts: AvatarOptions, mut v: native.View<Msg>) {
     let dark = match opts.dark {
         .Some(d) => d
@@ -31,6 +33,7 @@ pub fn avatar<Msg>(key: str, name: str, opts: AvatarOptions, mut v: native.View<
     let bg = if opts.background.argb != 0 { opts.background } else { surface_high_for(dark) }
     let fg = if opts.text_color.argb != 0 { opts.text_color } else { ink_for(dark) }
     let letters = avatar_initials(name)
+    let has_label = (opts.icon is .Some(_) && !name.is_empty()) || !letters.is_empty()
     let _ = v.begin(key, native.V_VIEW, native.Style {
         width: opts.size
         height: opts.size
@@ -42,11 +45,16 @@ pub fn avatar<Msg>(key: str, name: str, opts: AvatarOptions, mut v: native.View<
         background: bg
     })
     defer v.close()
-    if !letters.is_empty() {
+    if has_label {
         v.role(.Image)
         v.label(name)
     }
     if v.skips() { return }
+    if opts.icon is .Some(ic) {
+        let icon_sz = if opts.icon_size == native.UNSET { opts.size * 0.42 } else { opts.icon_size }
+        icon("icon", ic, IconOptions { size: icon_sz, color: fg, weight: .Auto }, mut v)
+        return
+    }
     let text = v.begin("initials", native.V_TEXT, native.Style {
         font_size: opts.size * 0.4
         line_height: opts.size * 0.5

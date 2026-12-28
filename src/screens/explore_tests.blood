@@ -79,17 +79,17 @@ test "explore blood simulation animates, pulses, pauses, and stops off-tab" {
     assert t.app.state.blood.tick == off_tab_tick
 }
 
-test "explore screen card navigates to dedicated rubro screen with all components" {
+test "explore screen item navigates to dedicated rubro screen with all components" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/explore")
     let scroll = "app/tabs/explore/explore/main/scroll"
-    assert t.text("$scroll/rubro_title") == "UI Library"
-    assert t.text("$scroll/rubro_card/row/words/title") == "Rubro Components"
-    assert t.prop("$scroll/rubro_card", "backgroundColor") == "#${native.WHITE.argb}"
-    assert t.prop("$scroll/rubro_card/row/badge", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert t.text("$scroll/items_card/link/texts/label") == "Rubro UI"
+    assert t.text("$scroll/items_card/link/texts/detail") == "Browse all 11 components"
+    assert t.prop("$scroll/items_card", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("$scroll/avatars_card/row/cf", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
     assert !t.has("app/tabs/explore/explore/rubro_screen")
 
-    t.tap("$scroll/rubro_card")
+    t.tap("$scroll/items_card/link")
     assert t.app.state.rubro_screen
     assert t.has("app/tabs/explore/explore/rubro_screen")
     assert t.prop("app/tabs/explore/explore/rubro_screen/~header", "title") == "Rubro UI"
@@ -125,17 +125,44 @@ test "explore screen card navigates to dedicated rubro screen with all component
 test "android back closes the dedicated rubro screen" {
     let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
     t.tap("app/tabs/explore")
-    t.tap("app/explore/main/scroll/rubro_card")
+    t.tap("app/explore/main/scroll/items_card/link")
     assert t.has("app/explore/rubro_screen")
     t.back()
     assert !t.app.state.rubro_screen
     assert !t.has("app/explore/rubro_screen")
 }
 
+test "explore screen showcases all app components" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.open_tab("app/tabs/explore")
+    let scroll = "app/tabs/explore/explore/main/scroll"
+
+    assert t.prop("$scroll/icons_card/grid/heart/svg/p", "d") == IconName.Heart.path_data()
+    assert t.text("$scroll/avatars_card/row/cf/initials") == "CF"
+    assert t.prop("$scroll/avatars_card/row/icon_profile/icon/p", "d") == IconName.Profile.path_data()
+
+    assert t.text("$scroll/info_card/header/title") == "Card Component"
+    assert t.has("$scroll/info_card/footer/confirm")
+    t.tap("$scroll/press_card")
+    assert t.text("$scroll/press_card/text") == "Pressed once."
+
+    assert t.text("$scroll/switch_title") == "Switch"
+    assert t.text("$scroll/switch_card/row/label") == "State: On"
+    t.flip("$scroll/switch_card/row/toggle", false)
+    assert !t.app.state.explore_switch
+    assert t.text("$scroll/switch_card/row/label") == "State: Off"
+
+    t.tap("$scroll/items_card/alerts/label_wrap")
+    assert t.app.state.explore_alerts
+
+    t.tap("$scroll/items_card/link")
+    assert t.app.state.rubro_screen
+}
+
 test "profile appearance setting overrides light and dark mode on rubro components" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/explore")
-    t.tap("app/tabs/explore/explore/main/scroll/rubro_card")
+    t.tap("app/tabs/explore/explore/main/scroll/items_card/link")
     let light_card = t.prop("app/tabs/explore/explore/rubro_screen/scroll/rubro/theme_card", "backgroundColor")
     t.tap("app/tabs/explore/explore/rubro_screen/scroll/rubro/items_card/genre_item")
     let light_sheet = t.prop("app/tabs/explore/explore/rubro_sheet", "backgroundColor")
@@ -145,8 +172,8 @@ test "profile appearance setting overrides light and dark mode on rubro componen
     t.open_tab("app/tabs/profile")
     t.tap("app/tabs/profile/profile/preferences/appearance/options/dark")
     t.open_tab("app/tabs/explore")
-    assert t.prop("app/tabs/explore/explore/main/scroll/rubro_card", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
-    assert t.prop("app/tabs/explore/explore/main/scroll/rubro_card/row/badge", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert t.prop("app/tabs/explore/explore/main/scroll/items_card", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert t.prop("app/tabs/explore/explore/main/scroll/avatars_card/row/cf", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
     let dark_card = t.prop("app/tabs/explore/explore/rubro_screen/scroll/rubro/theme_card", "backgroundColor")
     t.tap("app/tabs/explore/explore/rubro_screen/scroll/rubro/items_card/genre_item")
     let dark_sheet = t.prop("app/tabs/explore/explore/rubro_sheet", "backgroundColor")

@@ -82,3 +82,12 @@ test "avatar uses app theme surface_high and ink colors in light and dark mode" 
     let override_dark = open_avatar_case("Carlos Felipe", AvatarOptions { dark: .Some(true) }, native.Env { dark: false })
     assert override_dark.prop("root/av", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
 }
+
+test "avatar renders centered vector icon when icon option is provided" {
+    let t = open_avatar_case("Carlos Felipe", AvatarOptions { size: 88.0, icon: .Some(.Profile), icon_size: 36.0 }, native.Env {})
+    assert t.prop("root/av/icon/p", "d") == IconName.Profile.path_data()
+    assert t.prop("root/av/icon", "bbWidth") == "36.0"
+    assert !t.has("root/av/initials")
+    assert t.prop("root/av", "accessibilityRole") == "image"
+    assert t.prop("root/av", "accessibilityLabel") == "Carlos Felipe"
+}

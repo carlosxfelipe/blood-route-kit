@@ -90,4 +90,10 @@ test "card respects CardOptions sizing, bordered mode, and theme colors" {
 
     let forced_dark = open_card_case(CardOptions { dark: .Some(true) }, false)
     assert forced_dark.prop("root/plain", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+
+    let row_pad = open_card_case(CardOptions { dir: .Row, justify: .Around, padding_x: 12.0, padding_y: 16.0 }, false)
+    assert row_pad.prop("root/plain", "flexDirection") == "row"
+    assert row_pad.prop("root/plain", "justifyContent") == "space-around"
+    assert row_pad.prop("root/plain", "paddingHorizontal") == "12.0"
+    assert row_pad.prop("root/plain", "paddingVertical") == "16.0"
 }

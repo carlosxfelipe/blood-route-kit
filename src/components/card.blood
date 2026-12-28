@@ -5,8 +5,12 @@ const CARD_TEXT_STYLE: native.Style = native.Style { font_size: 15.0, line_heigh
 
 @derive(Copy, Eq)
 pub struct CardOptions {
+    pub dir: native.Dir = .Column
+    pub justify: native.Justify = .Auto
     pub radius: f32 = 16.0
     pub padding: f32 = 16.0
+    pub padding_x: f32 = native.UNSET
+    pub padding_y: f32 = native.UNSET
     pub gap: f32 = 4.0
     pub bordered: bool = false
     pub dark: Option<bool> = .None
@@ -22,12 +26,19 @@ priv fn card_dark<Msg>(opts: CardOptions, v: native.View<Msg>) -> bool {
 priv fn card_surface<Msg>(opts: CardOptions, v: native.View<Msg>) -> native.Style {
     let dark = card_dark(opts, v)
     let ink = ink_for(dark)
+    let split_pad = opts.padding_x != native.UNSET || opts.padding_y != native.UNSET
+    let px = if opts.padding_x == native.UNSET { opts.padding } else { opts.padding_x }
+    let py = if opts.padding_y == native.UNSET { opts.padding } else { opts.padding_y }
     native.Style {
+        dir: opts.dir
+        justify: opts.justify
         background: surface_low_for(dark)
         border_width: if opts.bordered { 1.0 } else { native.UNSET }
         border_color: if opts.bordered { ink.fade(0.10) } else { native.CLEAR }
         radius: opts.radius
-        padding: opts.padding
+        padding: if split_pad { native.UNSET } else { opts.padding }
+        padding_x: if split_pad { px } else { native.UNSET }
+        padding_y: if split_pad { py } else { native.UNSET }
         gap: opts.gap
     }
 }
@@ -61,14 +72,16 @@ pub fn card_button<Msg>(
 
 /// Header block for a card with an accessible heading title and optional subtitle text.
 pub fn card_header<Msg>(key: str, title: str, text: str, opts: CardOptions, mut v: native.View<Msg>) {
-    v.col(key, native.Style { gap: 4.0, padding_bottom: 8.0 }) { v =>
-        let ink = ink_for(card_dark(opts, v))
-        v.rich("title", native.Style { color: ink, ..CARD_TITLE_STYLE }) { v =>
-            v.role(.Header)
-            v.raw("text", title)
-        }
-        if !text.is_empty() { card_text("text", text, opts, mut v) }
-    }
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 4.0, padding_bottom: 8.0 })
+    defer v.close()
+    if v.skips() { return }
+    let ink = ink_for(card_dark(opts, v))
+    let title_node = v.begin("title", native.V_TEXT, native.Style { color: ink, ..CARD_TITLE_STYLE })
+    if v.env.platform is .Ios { v.set_bool(title_node, native.K_ACCESSIBLE, true) }
+    v.role(.Header)
+    v.raw("text", title)
+    v.close()
+    if !text.is_empty() { card_text("text", text, opts, mut v) }
 }
 
 /// Wrapping action row at the bottom of a card.

@@ -78,7 +78,7 @@ blood check
 
 This starter includes all 11 UI components from **[Rubro](https://github.com/caionunespn/rubro)** (`avatar`, `button`, `card`, `chip`, `field`, `item`, `progress`, `sheet`, `skeleton`, `theme`, and `toast`), copied directly into `src/ui/` as source code you own (namespace `app.rubro`).
 
-In the app, the **Explore** tab renders a **Rubro Components** card (`src/screens/explore.blood`) that navigates to a dedicated **Rubro UI** screen (`src/screens/rubro.blood`) showcasing every Rubro component via `src/components/rubro_showcase.blood` — including light and dark mode synced with the **Profile** Appearance selector (`Light`, `Dark`, `System`).
+In the app, the **Explore** tab showcases all app components and provides a **Rubro UI** row under **Items** (`src/screens/explore.blood`) that navigates to a dedicated **Rubro UI** screen (`src/screens/rubro.blood`) displaying every Rubro component via `src/components/rubro_showcase.blood` — including light and dark mode synced with the **Profile** Appearance selector (`Light`, `Dark`, `System`).
 
 ### Rubro CLI commands
 
