@@ -47,6 +47,8 @@ pub struct RubroShowcase {
     pub active_tab: u64 = 0
     pub empty_error: bool = true
     pub dialog_open: bool = false
+    pub terms_accepted: bool = false
+    pub updates_opted_in: bool = true
 }
 
 /// Interactive events produced by the Rubro showcase component and overlays.
@@ -78,6 +80,8 @@ pub enum RubroEvent {
     OpenDialog
     CloseDialog
     ConfirmDialog
+    ToggleTerms(bool)
+    ToggleUpdates(bool)
 }
 
 /// Applies a `RubroEvent` to `RubroShowcase` state and triggers matching haptics.
@@ -195,6 +199,14 @@ pub fn on_rubro_showcase<Msg>(mut s: RubroShowcase, move ev: RubroEvent, mut cmd
             s.dialog_open = false
             s.toast = "Confirmed from Rubro dialog"
             cmds.haptic(.Success)
+        }
+        .ToggleTerms(on) => {
+            s.terms_accepted = on
+            cmds.haptic(.Select)
+        }
+        .ToggleUpdates(on) => {
+            s.updates_opted_in = on
+            cmds.haptic(.Select)
         }
     }
 }
@@ -461,7 +473,12 @@ priv fn draw_faq_item<Msg>(mut v: native.View<Msg>, key: str, title: str, answer
 }
 
 priv fn draw_selection_and_disclosure_section<Msg>(demo: RubroShowcase, send: |move RubroEvent| -> Msg, mut v: native.View<Msg>) {
-    showcase_heading(mut v, "selection_label", "Radio, Tabs & Accordion")
+    showcase_heading(mut v, "selection_label", "Checkbox, Radio, Tabs & Accordion")
+    rubro.card(mut v, "checkbox_card") { v =>
+        rubro.checkbox(mut v, "terms", "Accept release terms", demo.terms_accepted, { on => send(.ToggleTerms(on)) })
+        rubro.divider(mut v, "div")
+        rubro.checkbox(mut v, "updates", "Receive release updates", demo.updates_opted_in, { on => send(.ToggleUpdates(on)) })
+    }
     rubro.card(mut v, "radio_card") { v =>
         rubro.radio(mut v, "delivery", "Delivery Method", [
             rubro.RadioOption { title: "Standard", detail: "3 to 5 business days" }

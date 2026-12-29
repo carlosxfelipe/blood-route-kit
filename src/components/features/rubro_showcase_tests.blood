@@ -79,6 +79,9 @@ test "rubro showcase renders all components across theme, tone, badges, banners,
     assert t.text("$base/select_card/quality/box/value") == "Lossless"
     assert t.text("$base/stepper_group/box/tickets/control/value") == "2"
 
+    assert t.has("$base/checkbox_card/terms")
+    assert !t.has("$base/checkbox_card/terms/box/mark")
+    assert t.has("$base/checkbox_card/updates/box/mark")
     assert t.has("$base/radio_card/delivery/0")
     assert t.has("$base/tabs_card/tabs/0")
     assert t.has("$base/accordion_group/box/q0_wrap/q0/body/answer")
@@ -225,6 +228,15 @@ test "rubro showcase stepper, radio, tabs, accordion, select, and dialog work en
     assert t.text("$base/stepper_group/box/tickets/control/value") == "3"
     t.tap("$base/stepper_group/box/tickets/control/less")
     assert t.app.state.demo.tickets == 2
+
+    assert !t.app.state.demo.terms_accepted
+    t.tap("$base/checkbox_card/terms")
+    assert t.app.state.demo.terms_accepted
+    assert t.has("$base/checkbox_card/terms/box/mark")
+    assert t.app.state.demo.updates_opted_in
+    t.tap("$base/checkbox_card/updates")
+    assert !t.app.state.demo.updates_opted_in
+    assert !t.has("$base/checkbox_card/updates/box/mark")
 
     t.tap("$base/radio_card/delivery/1")
     assert t.app.state.demo.delivery == .Some(1)

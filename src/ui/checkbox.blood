@@ -1,0 +1,39 @@
+namespace app.rubro
+
+/// A box to check with a text next to it. The whole line turns it, and a screen
+/// reader meets it as one checkbox: `rubro.checkbox(mut v, "terms", "I accept the terms", s.terms, { on => .Terms(on) })`.
+pub fn checkbox<Msg>(mut v: native.View<Msg>, key: str, label: str, on: bool, send: |bool| -> Msg) {
+    let t = theme(v.env.dark)
+    // The box stays in the middle of the first line, at any size of letters.
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Start, gap: 12.0, min_height: 48.0, padding_y: 12.0, press_opacity: 0.6 })
+    defer v.close()
+    v.on_press(send(!on))
+    v.role(.Checkbox)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+    if v.skips() { return }
+    let _ = v.begin("box", native.V_VIEW, native.Style {
+        margin_top: 12.0 * (v.env.font_scale - 1.0)
+        width: 24.0
+        height: 24.0
+        shrink: 0.0
+        align: .Center
+        justify: .Center
+        radius: 7.0
+        border_width: 2.0
+        border_color: if on { t.accent } else { t.soft }
+        background: if on { t.accent } else { native.CLEAR }
+    })
+    if on {
+        v.svg("mark", native.Svg { width: 14.0, height: 14.0 }, native.Style {}) { v =>
+            v.path("line", "M2 7.5L5.5 11L12 3.5", native.Shape {
+                stroke: .Solid(theme(v.env.dark).on_accent)
+                stroke_width: 2.5
+                stroke_cap: .Round
+                stroke_join: .Round
+            })
+        }
+    }
+    v.close()
+    v.text("label", label, native.Style { flex: 1.0, font_size: 17.0, line_height: 24.0, color: t.ink })
+}

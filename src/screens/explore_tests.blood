@@ -110,6 +110,7 @@ test "explore screen item navigates to dedicated rubro screen with all component
     assert t.has("$base/rubro/search_card")
     assert t.has("$base/rubro/select_card")
     assert t.has("$base/rubro/stepper_group")
+    assert t.has("$base/rubro/checkbox_card")
     assert t.has("$base/rubro/radio_card")
     assert t.has("$base/rubro/tabs_card")
     assert t.has("$base/rubro/accordion_group")
