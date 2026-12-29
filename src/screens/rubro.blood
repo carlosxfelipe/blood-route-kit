@@ -62,7 +62,7 @@ priv fn draw_rubro_screen<Msg: std.Clone>(
     }
 }
 
-/// Renders the Rubro screen and its active overlays inside the parent `v.stack` when open.
+/// Renders the Rubro screen in the current stack (and its overlays on iOS, where `.Sheet` covers the tab bar natively).
 pub fn rubro_screen_layers<Msg: std.Clone + std.Storable>(
     state: RubroScreenState,
     dark: bool,
@@ -71,5 +71,18 @@ pub fn rubro_screen_layers<Msg: std.Clone + std.Storable>(
 ) {
     if !state.open { return }
     draw_rubro_screen(state, dark, send, mut v)
+    if v.env.platform is .Ios {
+        rubro_showcase_sheet("rubro_sheet", state.showcase, { move ev => send(.Showcase(move ev)) }, mut v)
+    }
+}
+
+/// Renders active Rubro overlays inside the root `shell` stack on Android/Web so `.Sheet` covers `tab_bar`.
+pub fn rubro_screen_overlays<Msg: std.Clone + std.Storable>(
+    state: RubroScreenState,
+    active: bool,
+    send: |move RubroScreenMsg| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    if !active || !state.open { return }
     rubro_showcase_sheet("rubro_sheet", state.showcase, { move ev => send(.Showcase(move ev)) }, mut v)
 }

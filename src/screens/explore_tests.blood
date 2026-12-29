@@ -314,6 +314,22 @@ test "explore web and android bottom sheets mount above tab bar in root shell" {
     assert !android.has("app/shell/explore_bottom_sheet")
 }
 
+test "rubro overlays mount in root shell over tab bar on Android and Web" {
+    for platform in [native.Platform.Android, native.Platform.Web] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
+        let root = "app/shell/tabs_page/content"
+        t.tap("$root/tabs/explore")
+        t.tap("$root/explore/main/scroll/items_card/link")
+        assert t.has("$root/explore/rubro_screen")
+
+        t.tap("$root/explore/rubro_screen/scroll/rubro/items_card/genre_item")
+        assert t.has("app/shell/rubro_sheet")
+        assert !t.has("$root/explore/rubro_sheet")
+        t.tap("app/shell/rubro_sheet/page/done")
+        assert !t.has("app/shell/rubro_sheet")
+    }
+}
+
 test "android reserves keyboard inset and hides tab bar while keyboard is open" {
     let closed = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android, keyboard: 0.0 }, draw, on)
     assert closed.prop("app/shell/tabs_page/content", "paddingBottom") == "0.0"

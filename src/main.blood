@@ -229,6 +229,8 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_bottom_sheet {
                     explore_bottom_sheet_overlay(dark, mut v)
                 }
+                // Optional Rubro showcase overlays: mounted in `shell` on Android/Web so `.Sheet` covers `tab_bar`.
+                rubro_screen_overlays(s.rubro, s.tab is .Explore, { move ev => Msg.Rubro(move ev) }, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
                 explore_bottom_sheet_overlay(dark, mut v)
