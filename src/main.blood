@@ -29,9 +29,8 @@ pub struct State {
     explore_username: str = ""
     explore_password: str = ""
     explore_password_visible: bool = false
-    rubro_screen: bool = false
     blood: BloodSim = BloodSim {}
-    rubro: RubroShowcase = RubroShowcase {}
+    rubro: RubroScreenState = RubroScreenState {}
     notifications: bool = true
     theme: ThemeMode = .System
 }
@@ -56,12 +55,10 @@ pub enum Msg {
     ToggleExplorePassword
     OpenExploreBottomSheet
     CloseExploreBottomSheet
-    OpenRubro
-    CloseRubro
     BloodTick
     BloodPulse
     BloodToggle
-    Rubro(RubroEvent)
+    Rubro(RubroScreenMsg)
     ToggleNotifications
     SetNotifications(bool)
     SetTheme(ThemeMode)
@@ -160,15 +157,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .CloseExploreBottomSheet => {
             s.explore_bottom_sheet = false
         }
-        .OpenRubro => {
-            s.rubro_screen = true
-            cmds.haptic(.Select)
-        }
-        .CloseRubro => {
-            s.rubro_screen = false
-            s.rubro.sheet_open = false
-            s.rubro.toast = ""
-        }
         .BloodTick => {
             if s.blood.playing && s.tab is .Explore { s.blood.tick += 1 }
         }
@@ -182,7 +170,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             cmds.haptic(.Light)
         }
         .Rubro(ev) => {
-            on_rubro_showcase(mut s.rubro, move ev, mut cmds)
+            on_rubro_screen(mut s.rubro, move ev, mut cmds)
         }
         .ToggleNotifications => {
             s.notifications = !s.notifications

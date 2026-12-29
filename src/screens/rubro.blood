@@ -1,16 +1,51 @@
 namespace app
 
-/// Dedicated screen displaying all Rubro UI components via `rubro_showcase`,
-/// paired with `rubro_showcase_toast` inside the screen.
-pub fn rubro_screen(s: State, mut v: native.View<Msg>) {
-    let dark = dark_of(s, v)
+/// Self-contained state for the dedicated Rubro showcase screen.
+@derive(Eq, std.Json)
+pub struct RubroScreenState {
+    pub open: bool = false
+    pub showcase: RubroShowcase = RubroShowcase {}
+}
+
+/// Messages handled by the dedicated Rubro showcase screen.
+@derive(Eq)
+pub enum RubroScreenMsg {
+    Open
+    Close
+    Showcase(RubroEvent)
+}
+
+/// Applies a `RubroScreenMsg` to `RubroScreenState` and resets overlays on close.
+pub fn on_rubro_screen<Msg>(mut s: RubroScreenState, move msg: RubroScreenMsg, mut cmds: native.Cmds<Msg>) {
+    match move msg {
+        .Open => {
+            s.open = true
+            cmds.haptic(.Select)
+        }
+        .Close => {
+            s.open = false
+            reset_rubro_overlays(mut s.showcase)
+        }
+        .Showcase(ev) => {
+            on_rubro_showcase(mut s.showcase, move ev, mut cmds)
+        }
+    }
+}
+
+const RUBRO_PAGE_STYLE: native.Style = native.Style {
+    flex: 1.0
+    padding_top: 16.0
+    padding_x: 16.0
+}
+
+priv fn draw_rubro_screen<Msg: std.Clone>(
+    state: RubroScreenState,
+    dark: bool,
+    send: |move RubroScreenMsg| -> Msg,
+    mut v: native.View<Msg>,
+) {
     let ink = ink_for(dark)
     let paper = paper_for(dark)
-    let page = native.Style {
-        flex: 1.0
-        padding_top: 16.0
-        padding_x: 16.0
-    }
     v.screen("rubro_screen", native.Screen {
         title: "Rubro UI"
         title_color: ink
@@ -18,17 +53,23 @@ pub fn rubro_screen(s: State, mut v: native.View<Msg>) {
         bar: if v.env.platform is .Ios { native.CLEAR } else { paper }
         background: paper
     }) { v =>
-        v.on_back(Msg.CloseRubro)
-        v.scroll_with("scroll", page, native.ScrollOptions { bars: false }) { v =>
-            rubro_showcase("rubro", s.rubro, { move ev => Msg.Rubro(move ev) }, mut v)
+        v.on_back(send(.Close))
+        v.scroll_with("scroll", RUBRO_PAGE_STYLE, native.ScrollOptions { bars: false }) { v =>
+            rubro_showcase("rubro", state.showcase, { move ev => send(.Showcase(move ev)) }, mut v)
             v.space("bottom_pad", native.Style { height: 28.0 + (if v.env.platform is .Ios { v.env.bottom } else { 0.0 }) })
         }
-        rubro_showcase_toast("rubro_toast", s.rubro, Msg.Rubro(.DismissToast), mut v)
+        rubro_showcase_toast("rubro_toast", state.showcase, send(.Showcase(.DismissToast)), mut v)
     }
 }
 
-/// Renders active Rubro overlays (`sheet`, `select_sheet`, and `dialog`) when `rubro_screen` is open.
-pub fn rubro_screen_sheet(s: State, mut v: native.View<Msg>) {
-    if !s.rubro_screen { return }
-    rubro_showcase_sheet("rubro_sheet", s.rubro, { move ev => Msg.Rubro(move ev) }, mut v)
+/// Renders the Rubro screen and its active overlays inside the parent `v.stack` when open.
+pub fn rubro_screen_layers<Msg: std.Clone + std.Storable>(
+    state: RubroScreenState,
+    dark: bool,
+    send: |move RubroScreenMsg| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    if !state.open { return }
+    draw_rubro_screen(state, dark, send, mut v)
+    rubro_showcase_sheet("rubro_sheet", state.showcase, { move ev => send(.Showcase(move ev)) }, mut v)
 }

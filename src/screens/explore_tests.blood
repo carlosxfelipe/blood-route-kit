@@ -90,7 +90,7 @@ test "explore screen item navigates to dedicated rubro screen with all component
     assert !t.has("app/tabs/explore/explore/rubro_screen")
 
     t.tap("$scroll/items_card/link")
-    assert t.app.state.rubro_screen
+    assert t.app.state.rubro.open
     assert t.has("app/tabs/explore/explore/rubro_screen")
     assert t.prop("app/tabs/explore/explore/rubro_screen/~header", "title") == "Rubro UI"
 
@@ -139,12 +139,17 @@ test "explore screen item navigates to dedicated rubro screen with all component
     t.tap("app/tabs/explore/explore/rubro_sheet/page/genres/g1")
     t.tap("app/tabs/explore/explore/rubro_sheet/page/done")
     assert !t.has("app/tabs/explore/explore/rubro_sheet")
-    assert t.app.state.rubro.genre == 1
+    assert t.app.state.rubro.showcase.genre == 1
     assert t.text("$base/rubro/items_card/genre_item/texts/detail") == "Samba"
 
+    assert t.has("app/tabs/explore/explore/rubro_screen/rubro_toast")
     t.swipe_back("app/tabs/explore/explore/rubro_screen")
-    assert !t.app.state.rubro_screen
+    assert !t.app.state.rubro.open
     assert !t.has("app/tabs/explore/explore/rubro_screen")
+    assert !t.app.state.rubro.showcase.sheet_open
+    assert !t.app.state.rubro.showcase.select_open
+    assert !t.app.state.rubro.showcase.dialog_open
+    assert t.app.state.rubro.showcase.toast == ""
 }
 
 test "android back closes the dedicated rubro screen" {
@@ -154,7 +159,7 @@ test "android back closes the dedicated rubro screen" {
     t.tap("$root/explore/main/scroll/items_card/link")
     assert t.has("$root/explore/rubro_screen")
     t.back()
-    assert !t.app.state.rubro_screen
+    assert !t.app.state.rubro.open
     assert !t.has("$root/explore/rubro_screen")
 }
 
@@ -242,7 +247,7 @@ test "explore screen showcases all app components" {
     assert !t.has("$scroll/skeleton_card/preview")
 
     t.tap("$scroll/items_card/link")
-    assert t.app.state.rubro_screen
+    assert t.app.state.rubro.open
 }
 
 test "profile appearance setting overrides light and dark mode on rubro components" {

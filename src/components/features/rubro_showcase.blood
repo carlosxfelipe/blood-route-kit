@@ -211,6 +211,14 @@ pub fn on_rubro_showcase<Msg>(mut s: RubroShowcase, move ev: RubroEvent, mut cmd
     }
 }
 
+/// Resets transient overlays and toast state when leaving the Rubro showcase screen.
+pub fn reset_rubro_overlays(mut s: RubroShowcase) {
+    s.sheet_open = false
+    s.select_open = false
+    s.dialog_open = false
+    s.toast = ""
+}
+
 priv fn showcase_heading<Msg>(mut v: native.View<Msg>, key: str, text: str) {
     let t = rubro.theme(v.env.dark)
     v.lines(key, text, 1, native.Style { color: t.soft, ..RUBRO_LABEL })
