@@ -27,7 +27,7 @@ pub fn rubro_screen(s: State, mut v: native.View<Msg>) {
     }
 }
 
-/// Renders the Rubro bottom sheet overlay when `rubro_screen` is active.
+/// Renders active Rubro overlays (`sheet`, `select_sheet`, and `dialog`) when `rubro_screen` is open.
 pub fn rubro_screen_sheet(s: State, mut v: native.View<Msg>) {
     if !s.rubro_screen { return }
     rubro_showcase_sheet("rubro_sheet", s.rubro, { move ev => Msg.Rubro(move ev) }, mut v)

@@ -8,10 +8,11 @@ const PULSE: native.Motion = native.Motion { stiffness: 15.0, damping: 0.0 }
 /// for it. The page is drawn again for each frame of the pulse, so show them only
 /// while something loads: `rubro.skeletons(mut v, "wait", "Loading records") { v => .. }`.
 pub fn skeletons<Msg>(mut v: native.View<Msg>, key: str, label: str, body: |mut native.View<Msg>| -> ()) {
-    v.col(key, native.Style { gap: 12.0 }) { v =>
-        v.label(label)
-        body(mut v)
-    }
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 12.0 })
+    defer v.close()
+    v.label(label)
+    if v.skips() { return }
+    body(mut v)
 }
 
 /// A block that keeps the place of a picture or a button. `shape` is its size,

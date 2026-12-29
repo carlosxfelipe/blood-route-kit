@@ -1,0 +1,22 @@
+namespace app.rubro
+
+/// What a page shows when it has nothing: an empty list, a search without a
+/// result, or something that failed to load. `body` draws what to do about it,
+/// such as a "Try again" button, and can be empty: `{ _ => }`.
+pub fn empty<Msg>(mut v: native.View<Msg>, key: str, what: Icon, title: str, text: str, body: |mut native.View<Msg>| -> ()) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { align: .Center, gap: 16.0, padding_x: 24.0, padding_y: 40.0 })
+    let _ = v.begin("circle", native.V_VIEW, native.Style { width: 72.0, height: 72.0, radius: 36.0, align: .Center, justify: .Center, background: t.fill })
+    icon(mut v, "icon", what, 32.0, t.soft)
+    v.close()
+    let _ = v.begin("words", native.V_VIEW, native.Style { align: .Center, gap: 4.0 })
+    let heading = v.begin("title", native.V_TEXT, native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold, text_align: .Center, color: t.ink })
+    if v.env.platform is .Ios { v.set_bool(heading, native.K_ACCESSIBLE, true) }
+    v.role(.Header)
+    v.raw("text", title)
+    v.close()
+    if !text.is_empty() { v.text("text", text, native.Style { font_size: 16.0, line_height: 23.0, text_align: .Center, color: t.soft }) }
+    v.close()
+    body(mut v)
+    v.close()
+}

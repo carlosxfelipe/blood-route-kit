@@ -1,0 +1,29 @@
+namespace app.rubro
+
+const BADGE_TEXT: native.Style = native.Style { font_size: 13.0, line_height: 18.0, weight: .Semibold }
+
+/// A small label for a status, such as "Paid" on an order. It cannot be pressed:
+/// that is `chip`.
+pub fn badge<Msg>(mut v: native.View<Msg>, key: str, text: str, kind: Tone) {
+    let c = tone(kind, v.env.dark)
+    // The row can be as wide or tall as its parent wants: only the pill inside has a color.
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Start })
+    let _ = v.begin("pill", native.V_VIEW, native.Style { padding_x: 10.0, padding_y: 4.0, radius: 13.0, background: c.back })
+    v.text("text", text, native.Style { color: c.ink, ..BADGE_TEXT })
+    v.close()
+    v.close()
+}
+
+/// How many things are new. Above 99 it shows "99+", and at 0 nothing. A screen
+/// reader says `label` instead, such as "3 new messages".
+pub fn badge_count<Msg>(mut v: native.View<Msg>, key: str, count: u64, label: str) {
+    if count == 0 { return }
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Start })
+    defer v.close()
+    let _ = v.begin("pill", native.V_VIEW, native.Style { align: .Center, min_width: 24.0, padding_x: 7.0, padding_y: 3.0, radius: 12.0, background: t.accent })
+    defer v.close()
+    v.label(label)
+    if v.skips() { return }
+    v.text("text", if count > 99 { "99+" } else { "$count" }, native.Style { color: t.on_accent, tabular: true, ..BADGE_TEXT })
+}

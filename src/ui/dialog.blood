@@ -1,0 +1,44 @@
+namespace app.rubro
+
+const DIALOG_TITLE: native.Style = native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold }
+
+/// A question in the middle of the screen that has to be answered, such as before
+/// deleting. Draw it in a `v.stack`, after the screen it covers, for as long as it
+/// is open. In an app with a tab bar, use the stack around the bar.
+///
+/// `buttons` draws the answers, one below the other: the action first, `.Danger`
+/// if it cannot be undone, and then the way out. `close` is sent by Android's
+/// back. A tap on the dimmed page does nothing, so nobody answers by accident.
+pub fn dialog<Msg: std.Clone + std.Storable>(mut v: native.View<Msg>, key: str, title: str, text: str, move close: Msg, buttons: |mut native.View<Msg>| -> ()) {
+    let dark = v.env.dark
+    let web = v.env.platform is .Web
+    let dim = native.BLACK.fade(if dark { 0.6 } else { 0.4 })
+    let screen = v.tree.nodes.len().to_u32()
+    v.screen(key, native.Screen { presentation: if web { .Sheet } else { .Modal }, header: false, background: dim }) { v =>
+        // Off Android a modal starts from the phone's mode, not from one the app chose.
+        v.env.dark = dark
+        v.on_back(close.clone())
+        if web {
+            // A sheet leaves a gap at the top of a browser. Its shadow dims that too.
+            v.set_json(screen, native.K_BOX_SHADOW, "[{\"offsetX\":0,\"offsetY\":0,\"blurRadius\":0,\"spreadDistance\":9999,\"color\":${dim.argb}}]")
+        } else {
+            // `native.Screen` cannot ask for a modal that shows the page behind it.
+            v.set_name(screen, native.K_STACK_PRESENTATION, native.S_TRANSPARENT_MODAL)
+            v.set_name(screen, native.K_STACK_ANIMATION, native.S_FADE)
+        }
+        v.col("middle", native.Style { flex: 1.0, align: .Center, justify: .Center, padding_x: 24.0, padding_top: v.env.top + 24.0, padding_bottom: v.env.bottom + 24.0 }) { v =>
+            let t = theme(v.env.dark)
+            v.col("box", native.Style { width_pct: 100.0, max_width: 400.0, shrink: 1.0, padding: 24.0, gap: 20.0, radius: 24.0, background: t.card }) { v =>
+                // Large letters scroll, and the buttons stay in sight.
+                v.scroll_with("words", native.Style { grow: 0.0, shrink: 1.0, gap: 8.0 }, native.ScrollOptions { bounce: false }) { v =>
+                    v.rich("title", native.Style { color: t.ink, ..DIALOG_TITLE }) { v =>
+                        v.role(.Header)
+                        v.raw("text", title)
+                    }
+                    if !text.is_empty() { v.text("text", text, native.Style { font_size: 16.0, line_height: 23.0, color: t.soft }) }
+                }
+                v.col("buttons", native.Style { gap: 8.0 }, buttons)
+            }
+        }
+    }
+}

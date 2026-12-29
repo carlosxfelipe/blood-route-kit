@@ -174,7 +174,7 @@ priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: nativ
     section_title("items_title", "Items", ink, mut v)
     card("items_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
         let opts = ItemOptions { tint: BLOOD, dark: .Some(dark) }
-        item("link", "Rubro UI", "Browse all 10 components", Msg.OpenRubro, opts, mut v)
+        item("link", "Rubro UI", "Browse all components", Msg.OpenRubro, opts, mut v)
         v.space("divider", native.Style { height: 1.0, margin_x: 16.0, background: ink_for(dark).fade(0.10) })
         item_switch("alerts", "Item switch", "Toggles alert state", s.explore_alerts, { on => Msg.SetExploreAlerts(on) }, opts, mut v)
     }

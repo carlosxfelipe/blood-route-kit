@@ -1,0 +1,33 @@
+namespace app.rubro
+
+// What a screen reader says for the two buttons. Change them for an app in another language.
+const STEP_LESS: str = "Decrease"
+const STEP_MORE: str = "Increase"
+
+/// A small number to change one by one, from `low` to `high`:
+/// `rubro.stepper(mut v, "tickets", "Tickets", s.tickets, 1, 6, { n => .Tickets(n) })`.
+pub fn stepper<Msg>(mut v: native.View<Msg>, key: str, label: str, value: i64, low: i64, high: i64, send: |i64| -> Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_y: 8.0 })
+    defer v.close()
+    if v.skips() { return }
+    v.text("label", label, native.Style { flex: 1.0, font_size: 17.0, line_height: 23.0, color: t.ink })
+    let _ = v.begin("control", native.V_VIEW, native.Style { dir: .Row, shrink: 0.0, align: .Center, radius: 24.0, background: t.fill })
+    // The number is in the name of both buttons, so it is heard after a press.
+    step(mut v, "less", .Minus, "$STEP_LESS, $label, $value", value > low, send(if value > low { value - 1 } else { value }))
+    v.text("value", "$value", native.Style { min_width: 32.0, font_size: 17.0, line_height: 23.0, weight: .Semibold, tabular: true, text_align: .Center, color: t.ink })
+    step(mut v, "more", .Plus, "$STEP_MORE, $label, $value", value < high, send(if value < high { value + 1 } else { value }))
+    v.close()
+}
+
+priv fn step<Msg>(mut v: native.View<Msg>, key: str, what: Icon, label: str, works: bool, move msg: Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { width: 48.0, height: 48.0, align: .Center, justify: .Center, press_opacity: 0.6 })
+    defer v.close()
+    if works { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${!works}}")
+    if v.skips() { return }
+    icon(mut v, "icon", what, 20.0, if works { t.ink } else { t.soft.fade(0.5) })
+}

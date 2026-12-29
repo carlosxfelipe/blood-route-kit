@@ -1,0 +1,24 @@
+namespace app.rubro
+
+/// What a status is about. `Success` went well, `Warning` needs attention soon
+/// and `Danger` is an error. `Neutral` says none of these.
+@derive(Copy, Eq)
+pub enum Tone { Neutral, Success, Warning, Danger }
+
+/// `ink` is for text and icons on `back`, and needs a contrast of 4.5 with it.
+@derive(Copy)
+pub struct ToneColors {
+    pub ink: native.Color
+    pub back: native.Color
+}
+
+/// The colors of a status for this mode: `rubro.tone(.Success, v.env.dark)`.
+pub fn tone(kind: Tone, dark: bool) -> ToneColors {
+    let t = theme(dark)
+    match kind {
+        .Neutral => ToneColors { ink: t.ink, back: t.fill }
+        .Success => if dark { ToneColors { ink: native.rgb(0x7BD99A), back: native.rgb(0x17301F) } } else { ToneColors { ink: native.rgb(0x1B6B3A), back: native.rgb(0xE0F2E6) } }
+        .Warning => if dark { ToneColors { ink: native.rgb(0xF2C063), back: native.rgb(0x352808) } } else { ToneColors { ink: native.rgb(0x774900), back: native.rgb(0xFBEED0) } }
+        .Danger => ToneColors { ink: t.danger, back: t.card.mix(t.danger, 0.1) }
+    }
+}

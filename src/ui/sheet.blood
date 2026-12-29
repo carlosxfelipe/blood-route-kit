@@ -8,12 +8,23 @@ const CLOSE_LABEL: str = "Close"
 const CLOSE: native.Style = native.Style { font_size: 15.0, line_height: 20.0, weight: .Medium }
 
 /// The phone's own sheet, from the bottom over the dimmed page. Draw it in a
-/// `v.stack`, after the screen it covers, for as long as it is open. `close` is
-/// sent by its button, a tap on the dimmed page, a pull down and Android's back.
+/// `v.stack`, after the screen it covers, for as long as it is open. In an app
+/// with a tab bar, use the stack around the bar, so that the sheet covers it too.
+/// `close` is sent by its button, a tap on the dimmed page, a pull down and
+/// Android's back.
 pub fn sheet<Msg: std.Clone + std.Storable>(mut v: native.View<Msg>, key: str, title: str, move close: Msg, body: |mut native.View<Msg>| -> ()) {
-    let t = theme(v.env.dark)
+    let dark = v.env.dark
+    let t = theme(dark)
+    let screen = v.tree.nodes.len().to_u32()
     v.screen(key, native.Screen { presentation: .Sheet, half: true, background: t.card }) { v =>
+        // Off Android a sheet starts from the phone's mode, not from one the app chose.
+        v.env.dark = dark
         v.on_back(close.clone())
+        // A browser does not dim the page. The shadow of the sheet does.
+        if v.env.platform is .Web {
+            let dim = native.BLACK.fade(if dark { 0.6 } else { 0.4 })
+            v.set_json(screen, native.K_BOX_SHADOW, "[{\"offsetX\":0,\"offsetY\":0,\"blurRadius\":0,\"spreadDistance\":9999,\"color\":${dim.argb}}]")
+        }
         // iOS moves the content above the keyboard by itself.
         let covered = if v.env.platform is .Android && v.env.keyboard > v.env.bottom { v.env.keyboard } else { v.env.bottom }
         // The header does not scroll: on Android the sheet is pulled down by it.

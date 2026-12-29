@@ -1,0 +1,28 @@
+namespace app.rubro
+
+/// A message that stays on the page, such as "You are offline". Its icon says the
+/// status too, not the color alone. An empty `text` leaves only the title.
+/// `body` draws what comes below, such as a button, and can be empty: `{ _ => }`.
+/// For a message that goes away by itself, use `toast`.
+pub fn banner<Msg>(mut v: native.View<Msg>, key: str, kind: Tone, title: str, text: str, body: |mut native.View<Msg>| -> ()) {
+    let c = tone(kind, v.env.dark)
+    let ink = theme(v.env.dark).ink
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, gap: 12.0, padding: 16.0, radius: 16.0, background: c.back })
+    // Large system letters make the first line taller, and the icon stays in its middle.
+    let _ = v.begin("sign", native.V_VIEW, native.Style { margin_top: 12.0 * (v.env.font_scale - 1.0) })
+    icon(mut v, "icon", match kind {
+        .Neutral => .Info
+        .Success => .Success
+        .Warning => .Warning
+        .Danger => .Error
+    }, 24.0, c.ink)
+    v.close()
+    let _ = v.begin("words", native.V_VIEW, native.Style { flex: 1.0, gap: 12.0, align: .Start })
+    let _ = v.begin("texts", native.V_VIEW, native.Style { gap: 4.0 })
+    v.text("title", title, native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold, color: c.ink })
+    if !text.is_empty() { v.text("text", text, native.Style { font_size: 15.0, line_height: 21.0, color: ink }) }
+    v.close()
+    body(mut v)
+    v.close()
+    v.close()
+}

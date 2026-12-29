@@ -15,6 +15,30 @@ pub fn item<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, mov
     chevron(mut v)
 }
 
+/// One line of a list with a value at its end, which it opens to change:
+/// `rubro.item_value(mut v, "language", "Language", "English", .Languages)`.
+pub fn item_value<Msg>(mut v: native.View<Msg>, key: str, title: str, value: str, move msg: Msg) {
+    let _ = v.begin(key, native.V_VIEW, native.Style { press_opacity: 0.6, ..LINE })
+    defer v.close()
+    v.on_press(move msg)
+    v.role(.Button)
+    v.label("$title, $value")
+    if v.skips() { return }
+    item_texts(mut v, title, "")
+    item_end(mut v, value)
+    chevron(mut v)
+}
+
+/// One line of a list that only says something, such as the version of the app.
+pub fn item_text<Msg>(mut v: native.View<Msg>, key: str, title: str, value: str) {
+    let _ = v.begin(key, native.V_VIEW, LINE)
+    defer v.close()
+    v.label("$title, $value")
+    if v.skips() { return }
+    item_texts(mut v, title, "")
+    item_end(mut v, value)
+}
+
 /// One line of a list with a switch. The whole line turns it, and a screen
 /// reader meets it as one switch: `rubro.item_switch(mut v, "wifi", "Wi-Fi", "", s.wifi, { on => .Wifi(on) })`.
 pub fn item_switch<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, on: bool, send: |bool| -> Msg) {
@@ -40,11 +64,18 @@ pub fn item_switch<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: s
 
 priv fn item_texts<Msg>(mut v: native.View<Msg>, title: str, detail: str) {
     let t = theme(v.env.dark)
-    let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
+    let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 3.0, gap: 2.0 })
     defer v.close()
     v.text("title", title, native.Style { font_size: 17.0, line_height: 23.0, color: t.ink })
     if !detail.is_empty() {
         v.text("detail", detail, native.Style { font_size: 15.0, line_height: 21.0, color: t.soft })
+    }
+}
+
+priv fn item_end<Msg>(mut v: native.View<Msg>, value: str) {
+    // Three parts for the title and two for the value, so neither can push the other out.
+    v.col("end", native.Style { flex: 2.0, align: .End }) { v =>
+        v.text("value", value, native.Style { font_size: 17.0, line_height: 23.0, color: theme(v.env.dark).soft })
     }
 }
 

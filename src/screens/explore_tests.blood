@@ -84,7 +84,7 @@ test "explore screen item navigates to dedicated rubro screen with all component
     t.open_tab("app/tabs/explore")
     let scroll = "app/tabs/explore/explore/main/scroll"
     assert t.text("$scroll/items_card/link/texts/label") == "Rubro UI"
-    assert t.text("$scroll/items_card/link/texts/detail") == "Browse all 10 components"
+    assert t.text("$scroll/items_card/link/texts/detail") == "Browse all components"
     assert t.prop("$scroll/items_card", "backgroundColor") == "#${native.WHITE.argb}"
     assert t.prop("$scroll/avatars_card/row/cf", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
     assert !t.has("app/tabs/explore/explore/rubro_screen")
@@ -96,15 +96,39 @@ test "explore screen item navigates to dedicated rubro screen with all component
 
     let base = "app/tabs/explore/explore/rubro_screen/scroll"
     assert t.has("$base/rubro/theme_card")
+    assert t.has("$base/rubro/tone_card")
     assert t.has("$base/rubro/avatar_card")
+    assert t.has("$base/rubro/badges_card")
+    assert t.has("$base/rubro/warning_banner")
+    assert t.has("$base/rubro/icons_card")
     assert t.has("$base/rubro/genres/g0")
     assert t.has("$base/rubro/action_card")
     assert t.has("$base/rubro/footer_card")
     assert t.has("$base/rubro/buttons_card")
+    assert t.has("$base/rubro/dialog_card")
     assert t.has("$base/rubro/field_card")
+    assert t.has("$base/rubro/search_card")
+    assert t.has("$base/rubro/select_card")
+    assert t.has("$base/rubro/stepper_group")
+    assert t.has("$base/rubro/radio_card")
+    assert t.has("$base/rubro/tabs_card")
+    assert t.has("$base/rubro/accordion_group")
     assert t.has("$base/rubro/items_card")
+    assert t.has("$base/rubro/group_box")
     assert t.has("$base/rubro/progress_card")
+    assert t.has("$base/rubro/empty_card")
     assert t.has("$base/rubro/skeletons")
+
+    t.tap("$base/rubro/select_card/quality")
+    assert t.has("app/tabs/explore/explore/rubro_sheet_select")
+    t.tap("app/tabs/explore/explore/rubro_sheet_select/page/options/1")
+    assert !t.has("app/tabs/explore/explore/rubro_sheet_select")
+    assert t.text("$base/rubro/group_box/box/quality_wrap/quality_item/end/value") == "High"
+
+    t.tap("$base/rubro/dialog_card/footer/open")
+    assert t.has("app/tabs/explore/explore/rubro_sheet_dialog")
+    t.tap("app/tabs/explore/explore/rubro_sheet_dialog/middle/box/buttons/cancel")
+    assert !t.has("app/tabs/explore/explore/rubro_sheet_dialog")
 
     t.tap("$base/rubro/footer_card/footer/toast_btn")
     assert t.text("app/tabs/explore/explore/rubro_screen/rubro_toast") == "Saved from Rubro card"
