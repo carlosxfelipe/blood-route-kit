@@ -1,0 +1,40 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct IconButtonTestState {
+    taps: u64 = 0
+}
+
+@derive(Copy, Eq)
+priv enum IconButtonTestMsg {
+    Remove
+}
+
+priv fn draw_icon_button_test(_s: IconButtonTestState, mut v: native.View<IconButtonTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        icon_button("btn", .Trash, "Remove item", IconButtonTestMsg.Remove, IconOptions { size: 24.0, color: BLOOD }, mut v)
+    }
+}
+
+priv fn on_icon_button_test(mut s: IconButtonTestState, move msg: IconButtonTestMsg, mut cmds: native.Cmds<IconButtonTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Remove => { s.taps += 1 }
+    }
+}
+
+test "icon_button exposes 48pt accessible button target and sends message on tap" {
+    let t = native.Test.open<IconButtonTestState, IconButtonTestMsg>(IconButtonTestState {}, draw_icon_button_test, on_icon_button_test)
+    assert t.prop("root/btn", "accessibilityRole") == "button"
+    assert t.prop("root/btn", "accessibilityLabel") == "Remove item"
+    assert t.prop("root/btn", "width") == "48.0"
+    assert t.prop("root/btn", "height") == "48.0"
+    assert t.prop("root/btn", "flexShrink") == "0.0"
+    assert t.prop("root/btn", "borderRadius") == "24.0"
+    assert t.prop("root/btn/icon", "bbWidth") == "24.0"
+    assert t.prop("root/btn/icon", "color") == "#${BLOOD.argb}"
+    assert t.prop("root/btn/icon/p", "d") == IconName.Trash.path_data()
+
+    t.tap("root/btn")
+    assert t.app.state.taps == 1
+}

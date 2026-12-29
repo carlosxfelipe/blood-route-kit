@@ -21,6 +21,13 @@ priv fn on_skeleton_test(mut s: SkeletonTestState, move msg: SkeletonTestMsg, mu
     let _ = cmds
 }
 
+priv fn draw_generic_skeleton_sequence<Msg>(mut v: native.View<Msg>) {
+    skeletons("loading", "Loading records", mut v) { v =>
+        skeleton("thumb", native.Style { width: 48.0, height: 48.0 }, SkeletonOptions {}, mut v)
+    }
+    v.text("after", "Done", native.Style {})
+}
+
 test "skeletons sets accessibility label and renders placeholder shapes and lines" {
     let t = native.Test.open<SkeletonTestState, SkeletonTestMsg>(
         SkeletonTestState {},
@@ -33,6 +40,14 @@ test "skeletons sets accessibility label and renders placeholder shapes and line
     assert t.has("loading/copy/0")
     assert t.has("loading/copy/1")
     assert t.prop("loading/copy/1", "width") == "60.0%"
+
+    let generic = native.Test.open<SkeletonTestState, SkeletonTestMsg>(
+        SkeletonTestState {},
+        { _s, mut v => draw_generic_skeleton_sequence(mut v) },
+        on_skeleton_test,
+    )
+    assert generic.has("loading/thumb")
+    assert generic.text("after") == "Done"
 }
 
 test "skeleton adapts placeholder color to light, dark, and forced dark mode" {

@@ -16,10 +16,11 @@ priv fn skeleton_dark<Msg>(opts: SkeletonOptions, v: native.View<Msg>) -> bool {
 
 /// Groups loading skeleton elements under a single accessibility label.
 pub fn skeletons<Msg>(key: str, label: str, mut v: native.View<Msg>, body: |mut native.View<Msg>| -> ()) {
-    v.col(key, native.Style { gap: 12.0 }) { v =>
-        v.label(label)
-        body(mut v)
-    }
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 12.0 })
+    defer v.close()
+    v.label(label)
+    if v.skips() { return }
+    body(mut v)
 }
 
 /// Pulsing placeholder block styled with the app theme palette.

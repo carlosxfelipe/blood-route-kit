@@ -69,6 +69,8 @@ test "button renders icons, sizing, and full width" {
     assert t.prop("root/btn", "alignSelf") == "stretch"
     assert t.prop("root/btn", "minHeight") == "40.0"
     assert t.prop("root/btn", "borderRadius") == "20.0"
+    assert t.prop("root/btn", "accessibilityState").contains("\"disabled\":false")
+    assert t.prop("root/btn", "accessibilityState").contains("\"busy\":false")
     t.tap("root/btn")
     assert t.app.state.count == 1
 }
@@ -76,6 +78,8 @@ test "button renders icons, sizing, and full width" {
 test "disabled button blocks taps and lowers opacity" {
     let t = open_button_case(ButtonOptions { disabled: true }, false)
     assert t.prop("root/btn", "opacity") == "0.5"
+    assert t.prop("root/btn", "accessibilityState").contains("\"disabled\":true")
+    assert t.prop("root/btn", "accessibilityState").contains("\"busy\":false")
     t.tap("root/btn")
     assert t.app.state.count == 0
 }
@@ -84,6 +88,8 @@ test "loading button shows spinner, hides content, and blocks taps" {
     let t = open_button_case(ButtonOptions { loading: true }, false)
     assert t.has("root/btn/inner/spinner_wrap/spinner")
     assert t.prop("root/btn/inner/content", "opacity") == "0.0"
+    assert t.prop("root/btn", "accessibilityState").contains("\"disabled\":true")
+    assert t.prop("root/btn", "accessibilityState").contains("\"busy\":true")
     t.tap("root/btn")
     assert t.app.state.count == 0
 }

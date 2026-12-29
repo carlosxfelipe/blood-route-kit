@@ -90,6 +90,7 @@ pub fn button<Msg>(key: str, label: str, move msg: Msg, opts: ButtonOptions, mut
     defer v.close()
     v.role(.Button)
     v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":$blocked,\"busy\":${opts.loading}}")
     if !blocked { v.on_press(move msg) }
     if v.skips() { return }
     let _ = v.begin("inner", native.V_VIEW, BUTTON_INNER)

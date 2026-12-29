@@ -1,0 +1,27 @@
+namespace app
+
+/// Accessible 48x48 circular button displaying only an icon; `label` is read by screen readers.
+pub fn icon_button<Msg>(
+    key: str,
+    name: IconName,
+    label: str,
+    move msg: Msg,
+    opts: IconOptions,
+    mut v: native.View<Msg>,
+) {
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        width: 48.0
+        height: 48.0
+        shrink: 0.0
+        align: .Center
+        justify: .Center
+        radius: 24.0
+        press_opacity: 0.6
+    })
+    defer v.close()
+    v.on_press(move msg)
+    v.role(.Button)
+    v.label(label)
+    if v.skips() { return }
+    icon("icon", name, opts, mut v)
+}

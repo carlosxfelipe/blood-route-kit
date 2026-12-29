@@ -111,7 +111,7 @@ pub fn icon<Msg>(key: str, name: IconName, opts: IconOptions, mut v: native.View
         vb_width: 24.0
         vb_height: 24.0
         color: ink
-    }, native.Style {})
+    }, native.Style { shrink: 0.0 })
     defer v.close()
     if v.skips() { return }
     v.path("p", name.path_data(), native.Shape {

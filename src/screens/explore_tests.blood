@@ -193,8 +193,17 @@ test "explore screen showcases all app components" {
     assert !t.app.state.explore_switch
     assert t.text("$scroll/switch_card/row/label") == "State: Off"
 
-    t.tap("$scroll/items_card/alerts/label_wrap")
+    t.tap("$scroll/items_card/alerts")
     assert t.app.state.explore_alerts
+    assert t.text("$scroll/items_card/appearance/end/value") == "System"
+    assert t.text("$scroll/items_card/version/end/value") == "1.0.0"
+
+    assert t.prop("$scroll/icons_card/actions/favorite", "accessibilityLabel") == "Toggle alerts"
+    t.tap("$scroll/icons_card/actions/favorite")
+    assert !t.app.state.explore_alerts
+    t.tap("$scroll/icons_card/actions/notify")
+    assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Action saved"
+    t.tap("app/tabs/explore/explore/main/explore_toast")
 
     assert t.text("$scroll/text_field_title") == "TextField"
     t.type_text("$scroll/username/container/input", "carlos")

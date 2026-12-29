@@ -1,8 +1,9 @@
 namespace app
 
 const ITEM_ROW: native.Style = native.Style { dir: .Row, align: .Center, justify: .Between, gap: 12.0, min_height: 48.0 }
-const ITEM_TEXTS: native.Style = native.Style { flex: 1.0, gap: 2.0 }
-const ITEM_LABEL_WRAP: native.Style = native.Style { flex: 1.0, padding_y: 4.0, gap: 2.0 }
+const ITEM_TEXTS: native.Style = native.Style { flex: 3.0, gap: 2.0 }
+const ITEM_END: native.Style = native.Style { flex: 2.0, align: .End }
+const ITEM_LABEL_WRAP: native.Style = native.Style { flex: 3.0, padding_y: 4.0, gap: 2.0 }
 const ITEM_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
 const ITEM_DETAIL: native.Style = native.Style { font_size: 14.0, line_height: 20.0 }
 
@@ -23,10 +24,16 @@ priv fn item_dark<Msg>(opts: ItemOptions, v: native.View<Msg>) -> bool {
 }
 
 priv fn item_texts<Msg>(title: str, detail: str, ink: native.Color, mut v: native.View<Msg>) {
-    v.lines("label", title, 1, native.Style { color: ink, ..ITEM_TITLE })
+    v.text("label", title, native.Style { color: ink, ..ITEM_TITLE })
     if !detail.is_empty() {
-        v.lines("detail", detail, 1, native.Style { color: ink.fade(0.60), ..ITEM_DETAIL })
+        v.text("detail", detail, native.Style { color: ink.fade(0.60), ..ITEM_DETAIL })
     }
+}
+
+priv fn item_end<Msg>(value: str, ink: native.Color, mut v: native.View<Msg>) {
+    let _ = v.begin("end", native.V_VIEW, ITEM_END)
+    defer v.close()
+    v.text("value", value, native.Style { color: ink.fade(0.60), ..ITEM_TITLE })
 }
 
 /// Interactive list row with title, optional detail text, and right chevron icon.
@@ -58,7 +65,62 @@ pub fn item<Msg>(
     icon("chevron", .ChevronRight, IconOptions { size: 16.0, color: ink.fade(0.45) }, mut v)
 }
 
-/// Settings list row pairing a tappable text block (`key/label_wrap`) with the app `switch` (`key/switch`).
+/// Interactive list row displaying a trailing `value` and right chevron icon.
+pub fn item_value<Msg>(
+    key: str,
+    title: str,
+    value: str,
+    move msg: Msg,
+    opts: ItemOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = item_dark(opts, v)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        padding_x: opts.padding_x
+        padding_y: opts.padding_y
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+        ..ITEM_ROW
+    })
+    defer v.close()
+    if !opts.disabled { v.on_press(move msg) }
+    v.role(.Button)
+    v.label("$title, $value")
+    if v.skips() { return }
+    let _ = v.begin("texts", native.V_VIEW, ITEM_TEXTS)
+    item_texts(title, "", ink, mut v)
+    v.close()
+    item_end(value, ink, mut v)
+    icon("chevron", .ChevronRight, IconOptions { size: 16.0, color: ink.fade(0.45) }, mut v)
+}
+
+/// Read-only list row displaying a title and trailing `value` without chevron or press action.
+pub fn item_text<Msg>(
+    key: str,
+    title: str,
+    value: str,
+    opts: ItemOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = item_dark(opts, v)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        padding_x: opts.padding_x
+        padding_y: opts.padding_y
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        ..ITEM_ROW
+    })
+    defer v.close()
+    v.label("$title, $value")
+    if v.skips() { return }
+    let _ = v.begin("texts", native.V_VIEW, ITEM_TEXTS)
+    item_texts(title, "", ink, mut v)
+    v.close()
+    item_end(value, ink, mut v)
+}
+
+/// Settings list row exposed as a single accessible switch control (`key/label_wrap` + `key/control/switch`).
 pub fn item_switch<Msg>(
     key: str,
     title: str,
@@ -74,17 +136,24 @@ pub fn item_switch<Msg>(
         padding_x: opts.padding_x
         padding_y: opts.padding_y
         opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.7 }
         ..ITEM_ROW
     })
     defer v.close()
-    if v.skips() { return }
-    let _ = v.begin("label_wrap", native.V_VIEW, native.Style {
-        press_opacity: if opts.disabled { native.UNSET } else { 0.7 }
-        ..ITEM_LABEL_WRAP
-    })
     if !opts.disabled { v.on_press(send(!on)) }
+    v.role(.Switch)
+    v.label(title)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+    if !detail.is_empty() { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, detail) }
+    if v.skips() { return }
+    let _ = v.begin("label_wrap", native.V_VIEW, ITEM_LABEL_WRAP)
     item_texts(title, detail, ink, mut v)
     v.close()
+    // The row itself is the accessible switch control; hide the inner switch from TalkBack
+    // and cover it so a direct tap triggers the row once rather than toggling twice.
+    let control = v.begin("control", native.V_VIEW, native.Style { shrink: 0.0 })
+    defer v.close()
+    v.set_str(control, v.name("importantForAccessibility"), "no-hide-descendants")
     switch(
         "switch",
         on,
@@ -92,4 +161,7 @@ pub fn item_switch<Msg>(
         send,
         mut v,
     )
+    let cover = v.begin("cover", native.V_VIEW, native.Style { position: .Absolute, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0 })
+    v.set_bool(cover, native.K_COLLAPSABLE, false)
+    v.close()
 }

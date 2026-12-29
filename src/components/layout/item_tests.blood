@@ -1,5 +1,7 @@
 namespace app
 
+const LONG_ITEM_TITLE: str = "A title so long that it needs a second line on every phone there is"
+
 @derive(Copy, Eq)
 priv struct ItemTestState {
     opens: u64 = 0
@@ -17,7 +19,10 @@ priv fn draw_item_test(s: ItemTestState, mut v: native.View<ItemTestMsg>) {
     v.col("root", native.Style {}) { v =>
         item("row", "Theme", "Dark", ItemTestMsg.Open, s.opts, mut v)
         item("plain", "About", "", ItemTestMsg.Open, s.opts, mut v)
+        item_value("val", "Language", "English", ItemTestMsg.Open, s.opts, mut v)
+        item_text("ver", "Version", "1.4", s.opts, mut v)
         item_switch("toggle", "Notifications", "Monthly summary", s.enabled, { on => ItemTestMsg.SetEnabled(on) }, s.opts, mut v)
+        item_switch("long", LONG_ITEM_TITLE, "", s.enabled, { on => ItemTestMsg.SetEnabled(on) }, s.opts, mut v)
     }
 }
 
@@ -47,27 +52,59 @@ test "item renders title, optional detail, chevron, and responds to tap" {
     assert t.app.state.opens == 1
 }
 
-test "item_switch toggles via label_wrap and platform switch" {
+test "item_value and item_text render trailing value with proper semantics" {
+    let t = open_item_case(ItemOptions {}, native.Env {})
+    assert t.text("root/val/texts/label") == "Language"
+    assert t.text("root/val/end/value") == "English"
+    assert t.has("root/val/chevron")
+    assert t.prop("root/val", "accessibilityRole") == "button"
+    assert t.prop("root/val", "accessibilityLabel") == "Language, English"
+    t.tap("root/val")
+    assert t.app.state.opens == 1
+
+    assert t.text("root/ver/texts/label") == "Version"
+    assert t.text("root/ver/end/value") == "1.4"
+    assert !t.has("root/ver/chevron")
+    assert t.prop("root/ver", "accessibilityRole") == ""
+    assert t.prop("root/ver", "accessibilityLabel") == "Version, 1.4"
+}
+
+test "item_switch toggles as a single accessible switch row and hides inner control from TalkBack" {
     let ios = open_item_case(ItemOptions {}, native.Env { platform: .Ios })
     assert ios.text("root/toggle/label_wrap/label") == "Notifications"
     assert ios.text("root/toggle/label_wrap/detail") == "Monthly summary"
-    ios.tap("root/toggle/label_wrap")
+    assert ios.prop("root/toggle", "accessibilityRole") == "switch"
+    assert ios.prop("root/toggle", "accessibilityLabel") == "Notifications"
+    assert ios.prop("root/toggle", "accessibilityHint") == "Monthly summary"
+    assert ios.prop("root/toggle", "accessibilityState").contains("\"checked\":true")
+    ios.tap("root/toggle")
     assert !ios.app.state.enabled
-    ios.flip("root/toggle/switch", true)
+    assert ios.prop("root/toggle", "accessibilityState").contains("\"checked\":false")
+    ios.flip("root/toggle/control/switch", true)
     assert ios.app.state.enabled
 
     let android = open_item_case(ItemOptions {}, native.Env { platform: .Android })
-    assert android.has("root/toggle/switch/thumb")
-    android.tap("root/toggle/switch")
+    assert android.has("root/toggle/control/switch/thumb")
+    assert android.prop("root/toggle/control", "importantForAccessibility") == "no-hide-descendants"
+    assert android.has("root/toggle/control/cover")
+    android.tap("root/toggle")
     assert !android.app.state.enabled
 }
 
-test "item and item_switch respect disabled and theme colors" {
+test "item allows long titles to wrap and respects disabled and theme colors" {
+    let scaled = open_item_case(ItemOptions {}, native.Env { font_scale: 2.0 })
+    assert scaled.prop("root/plain/texts", "flex") == "3.0"
+    assert scaled.prop("root/val/end", "flex") == "2.0"
+    assert scaled.text("root/long/label_wrap/label") == LONG_ITEM_TITLE
+    assert scaled.prop("root/long/label_wrap/label", "numberOfLines") == ""
+    assert scaled.prop("root/long/control", "flexShrink") == "0.0"
+
     let disabled = open_item_case(ItemOptions { disabled: true }, native.Env {})
     assert disabled.prop("root/row", "opacity") == "0.5"
     disabled.tap("root/row")
+    disabled.tap("root/val")
     assert disabled.app.state.opens == 0
-    disabled.tap("root/toggle/label_wrap")
+    disabled.tap("root/toggle")
     assert disabled.app.state.enabled
 
     let light = open_item_case(ItemOptions {}, native.Env { dark: false })

@@ -29,6 +29,7 @@ pub fn progress_bar<Msg>(
     let r = opts.height / 2.0
     let _ = v.begin(key, native.V_VIEW, native.Style {
         dir: .Row
+        justify: .End
         align: .Center
         height: opts.height
         radius: r
@@ -38,12 +39,12 @@ pub fn progress_bar<Msg>(
     defer v.close()
     v.label("$label, ${(done * 100.0 + 0.5).to_i64()}%")
     if v.skips() { return }
-    let animated = v.spring("done", done, native.SMOOTH)
-    let fill = if !(animated > 0.0) { 0.0 } else if animated > 1.0 { 1.0 } else { animated }
+    // A 200%-wide square aligned to the end sits with its center at x = 0 so `scale` animates fill without relayout.
     v.space("done", native.Style {
-        width_pct: fill * 100.0
-        height: opts.height
-        radius: r
+        width_pct: 200.0
+        aspect: 1.0
+        shrink: 0.0
         background: opts.tint
+        scale: v.spring("done", done, native.SMOOTH)
     })
 }

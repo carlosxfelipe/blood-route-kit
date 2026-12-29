@@ -27,6 +27,7 @@ test "icon renders vector SVG with size, viewBox, and color" {
     assert t.has("root/ic/p")
     assert t.prop("root/ic", "bbWidth") == "22.0"
     assert t.prop("root/ic", "vbWidth") == "24.0"
+    assert t.prop("root/ic", "flexShrink") == "0.0"
     assert t.prop("root/ic", "color") == "#${BLOOD.argb}"
     assert t.prop("root/ic/p", "d") == IconName.Home.path_data()
     assert t.prop("root/ic/p", "stroke") == "currentColor"

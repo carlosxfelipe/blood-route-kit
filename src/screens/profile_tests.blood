@@ -15,9 +15,9 @@ test "profile notifications toggle via label and switch" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/profile")
     assert t.app.state.notifications
-    t.tap("app/tabs/profile/profile/preferences/notifications/label_wrap")
+    t.tap("app/tabs/profile/profile/preferences/notifications")
     assert !t.app.state.notifications
-    t.flip("app/tabs/profile/profile/preferences/notifications/switch", true)
+    t.flip("app/tabs/profile/profile/preferences/notifications/control/switch", true)
     assert t.app.state.notifications
 }
 
@@ -26,10 +26,10 @@ test "profile notifications switch uses Nitro-style fallback on Android" {
     let root = "app/shell/tabs_page/content"
     t.tap("$root/tabs/profile")
     assert t.app.state.notifications
-    assert t.has("$root/profile/preferences/notifications/switch/thumb")
-    t.tap("$root/profile/preferences/notifications/switch")
+    assert t.has("$root/profile/preferences/notifications/control/switch/thumb")
+    t.tap("$root/profile/preferences/notifications")
     assert !t.app.state.notifications
-    t.tap("$root/profile/preferences/notifications/switch")
+    t.tap("$root/profile/preferences/notifications/control/cover")
     assert t.app.state.notifications
 }
 

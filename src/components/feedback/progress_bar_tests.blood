@@ -7,64 +7,78 @@ priv struct ProgressBarTestState {
 }
 
 @derive(Copy, Eq)
-priv enum ProgressBarTestMsg { Noop }
+priv enum ProgressBarTestMsg { Set(f32) }
 
 priv fn draw_progress_bar_test(s: ProgressBarTestState, mut v: native.View<ProgressBarTestMsg>) {
-    progress_bar("sync", "Sync progress", s.share, s.opts, mut v)
+    v.col("page", native.Style {}) { v =>
+        progress_bar("sync", "Sync progress", s.share, s.opts, mut v)
+        v.button("half", "Half", .Set(0.5), native.Style {})
+    }
 }
 
 priv fn on_progress_bar_test(mut s: ProgressBarTestState, move msg: ProgressBarTestMsg, mut cmds: native.Cmds<ProgressBarTestMsg>) {
-    let _ = s
-    let _ = msg
     let _ = cmds
+    match move msg { .Set(share) => { s.share = share } }
 }
 
-test "progress_bar clamps bounds, builds accessibility label, and animates rounded fill" {
-    let half = native.Test.open<ProgressBarTestState, ProgressBarTestMsg>(
-        ProgressBarTestState { share: 0.5 },
+priv fn progress_at(share: f32, env: native.Env) -> native.Test<ProgressBarTestState, ProgressBarTestMsg> {
+    native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
+        ProgressBarTestState { share },
+        env,
         draw_progress_bar_test,
         on_progress_bar_test,
     )
-    assert half.prop("sync", "accessibilityLabel") == "Sync progress, 50%"
-    assert half.prop("sync", "height") == "8.0"
-    assert half.prop("sync", "borderRadius") == "4.0"
-    assert half.prop("sync/done", "width") == "50.0%"
-    assert half.prop("sync/done", "borderRadius") == "4.0"
+}
 
-    let under = native.Test.open<ProgressBarTestState, ProgressBarTestMsg>(
-        ProgressBarTestState { share: -0.4 },
-        draw_progress_bar_test,
-        on_progress_bar_test,
-    )
-    assert under.prop("sync", "accessibilityLabel") == "Sync progress, 0%"
-    assert under.prop("sync/done", "width") == "0.0%"
+test "progress_bar clamps bounds, builds accessibility label, and scales without relayout" {
+    let zero: f32 = 0.0
+    let empty = progress_at(0.0, native.Env {})
+    let half = progress_at(0.5, native.Env {})
+    let full = progress_at(1.0, native.Env {})
 
-    let over = native.Test.open<ProgressBarTestState, ProgressBarTestMsg>(
-        ProgressBarTestState { share: 1.7 },
-        draw_progress_bar_test,
-        on_progress_bar_test,
-    )
-    assert over.prop("sync", "accessibilityLabel") == "Sync progress, 100%"
-    assert over.prop("sync/done", "width") == "100.0%"
+    assert half.prop("page/sync", "accessibilityLabel") == "Sync progress, 50%"
+    assert half.prop("page/sync", "height") == "8.0"
+    assert half.prop("page/sync", "borderRadius") == "4.0"
+    assert half.prop("page/sync/done", "width") == "200.0%"
+    assert half.prop("page/sync/done", "transform") != empty.prop("page/sync/done", "transform")
+    assert half.prop("page/sync/done", "transform") != full.prop("page/sync/done", "transform")
+
+    for share in [-0.4f32, zero / zero, -1.0 / zero] {
+        let clamped = progress_at(share, native.Env {})
+        assert clamped.prop("page/sync", "accessibilityLabel") == "Sync progress, 0%"
+        assert clamped.prop("page/sync/done", "transform") == empty.prop("page/sync/done", "transform")
+    }
+    for share in [1.7f32, 1.0 / zero] {
+        let clamped = progress_at(share, native.Env {})
+        assert clamped.prop("page/sync", "accessibilityLabel") == "Sync progress, 100%"
+        assert clamped.prop("page/sync/done", "transform") == full.prop("page/sync/done", "transform")
+    }
+
+    let animated = progress_at(0.1, native.Env {})
+    let before = animated.prop("page/sync/done", "transform")
+    let width = animated.prop("page/sync/done", "width")
+    animated.tap("page/half")
+    animated.frame()
+    animated.frame()
+    let between = animated.prop("page/sync/done", "transform")
+    animated.settle()
+    assert between != before
+    assert between != half.prop("page/sync/done", "transform")
+    assert animated.prop("page/sync/done", "transform") == half.prop("page/sync/done", "transform")
+    assert animated.prop("page/sync/done", "width") == width
+
+    let reduced = progress_at(0.1, native.Env { reduce_motion: true })
+    reduced.tap("page/half")
+    assert reduced.prop("page/sync/done", "transform") == half.prop("page/sync/done", "transform")
 }
 
 test "progress_bar uses app theme surface_high track and capsule fill colors" {
-    let light = native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
-        ProgressBarTestState { share: 0.4 },
-        native.Env { dark: false },
-        draw_progress_bar_test,
-        on_progress_bar_test,
-    )
-    let dark = native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
-        ProgressBarTestState { share: 0.4 },
-        native.Env { dark: true },
-        draw_progress_bar_test,
-        on_progress_bar_test,
-    )
+    let light = progress_at(0.4, native.Env { dark: false })
+    let dark = progress_at(0.4, native.Env { dark: true })
 
-    assert light.prop("sync", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
-    assert dark.prop("sync", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
-    assert light.prop("sync/done", "backgroundColor") == "#${BLOOD.argb}"
+    assert light.prop("page/sync", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert dark.prop("page/sync", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert light.prop("page/sync/done", "backgroundColor") == "#${BLOOD.argb}"
 
     let custom = native.Test.open_in<ProgressBarTestState, ProgressBarTestMsg>(
         ProgressBarTestState { share: 0.6, opts: ProgressBarOptions { height: 12.0, tint: BLOOD_BRIGHT, track_color: BUTTON_TONAL_BG_DARK, dark: .Some(true) } },
@@ -72,8 +86,8 @@ test "progress_bar uses app theme surface_high track and capsule fill colors" {
         draw_progress_bar_test,
         on_progress_bar_test,
     )
-    assert custom.prop("sync", "height") == "12.0"
-    assert custom.prop("sync", "borderRadius") == "6.0"
-    assert custom.prop("sync", "backgroundColor") == "#${BUTTON_TONAL_BG_DARK.argb}"
-    assert custom.prop("sync/done", "backgroundColor") == "#${BLOOD_BRIGHT.argb}"
+    assert custom.prop("page/sync", "height") == "12.0"
+    assert custom.prop("page/sync", "borderRadius") == "6.0"
+    assert custom.prop("page/sync", "backgroundColor") == "#${BUTTON_TONAL_BG_DARK.argb}"
+    assert custom.prop("page/sync/done", "backgroundColor") == "#${BLOOD_BRIGHT.argb}"
 }
