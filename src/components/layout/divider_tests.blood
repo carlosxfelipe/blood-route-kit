@@ -1,0 +1,45 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct DividerTestState {
+    opts: DividerOptions = DividerOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum DividerTestMsg {
+    Noop
+}
+
+priv fn draw_divider_test(s: DividerTestState, mut v: native.View<DividerTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        divider("plain", s.opts, mut v)
+        divider("inset", DividerOptions { inset: 16.0, dark: s.opts.dark }, mut v)
+    }
+}
+
+priv fn on_divider_test(mut s: DividerTestState, move msg: DividerTestMsg, mut cmds: native.Cmds<DividerTestMsg>) {
+    let _ = s
+    let _ = msg
+    let _ = cmds
+}
+
+test "divider renders 1pt line with optional horizontal inset and theme color" {
+    let light = native.Test.open_in<DividerTestState, DividerTestMsg>(
+        DividerTestState {},
+        native.Env { dark: false },
+        draw_divider_test,
+        on_divider_test,
+    )
+    assert light.prop("root/plain", "height") == "1.0"
+    assert light.prop("root/plain", "backgroundColor") == "#${INK_LIGHT.fade(0.10).argb}"
+    assert light.prop("root/inset", "marginHorizontal") == "16.0"
+
+    let dark = native.Test.open_in<DividerTestState, DividerTestMsg>(
+        DividerTestState { opts: DividerOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_divider_test,
+        on_divider_test,
+    )
+    assert dark.prop("root/plain", "backgroundColor") == "#${INK_DARK.fade(0.10).argb}"
+    assert dark.prop("root/inset", "backgroundColor") == "#${INK_DARK.fade(0.10).argb}"
+}

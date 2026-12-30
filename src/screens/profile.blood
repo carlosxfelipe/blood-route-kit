@@ -10,7 +10,6 @@ const STAT_LABEL: native.Style = native.Style { font_size: 12.0, line_height: 16
 
 const PREFS_HEADER: native.Style = native.Style { font_size: 13.0, line_height: 18.0, weight: .Medium, margin_bottom: 8.0, margin_left: 4.0 }
 const PREF_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
-const PREFS_DIVIDER: native.Style = native.Style { height: 1.0, margin_x: 16.0 }
 
 const APPEARANCE_BLOCK: native.Style = native.Style { padding_y: 14.0, padding_x: 16.0, gap: 12.0 }
 const APPEARANCE_TOP: native.Style = native.Style { justify: .Between, align: .Center }
@@ -83,7 +82,7 @@ pub fn profile(s: State, mut v: native.View<Msg>) {
         card("preferences", CardOptions { padding: 0.0, gap: 0.0, dark: theme_dark }, mut v) { v =>
             item_switch("notifications", "Notifications", "", s.notifications, { on => Msg.SetNotifications(on) }, ItemOptions { tint: BLOOD, dark: theme_dark }, mut v)
 
-            v.space("divider", native.Style { background: ink.fade(0.10), ..PREFS_DIVIDER })
+            divider("divider", DividerOptions { inset: 16.0, dark: theme_dark }, mut v)
 
             v.col("appearance", APPEARANCE_BLOCK) { v =>
                 v.row("top", APPEARANCE_TOP) { v =>

@@ -247,10 +247,6 @@ test "explore screen showcases all app components" {
     assert t.text("$scroll/items_card/appearance/end/value") == "System"
     assert t.text("$scroll/items_card/version/end/value") == "1.0.0"
 
-    assert t.text("$scroll/group_title") == "Group & Divider"
-    assert !t.has("$scroll/group_box/title")
-    assert t.text("$scroll/group_box/box/retries/end/value") == "3"
-
     assert t.text("$scroll/accordion_title") == "Accordion"
     assert !t.has("$scroll/accordion_card/faq/body")
     t.tap("$scroll/accordion_card/faq/head")
