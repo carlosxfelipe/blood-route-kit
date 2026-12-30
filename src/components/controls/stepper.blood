@@ -84,6 +84,8 @@ pub fn stepper<Msg>(
     })
     defer v.close()
     draw_step_button("less", .Minus, "${opts.decrease_label}, $label, $value", can_less, ink, send(next_less), mut v)
+    let number = v.tree.nodes.len().to_u32()
     v.text("value", "$value", native.Style { color: ink, ..STEPPER_VALUE })
+    if v.env.platform is .Android { v.set_str(number, v.name("accessibilityLiveRegion"), "polite") }
     draw_step_button("more", .Plus, "${opts.increase_label}, $label, $value", can_more, ink, send(next_more), mut v)
 }

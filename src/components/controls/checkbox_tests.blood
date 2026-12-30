@@ -1,19 +1,22 @@
 namespace app
 
-@derive(Copy, Eq)
+@derive(Eq)
 priv struct CheckboxTestState {
     checked: bool = false
+    check: Check = .Part
     opts: CheckboxOptions = CheckboxOptions {}
 }
 
 @derive(Copy, Eq)
 priv enum CheckboxTestMsg {
     Set(bool)
+    SetPart(bool)
 }
 
 priv fn draw_checkbox_test(s: CheckboxTestState, mut v: native.View<CheckboxTestMsg>) {
     v.col("root", native.Style { flex: 1.0 }) { v =>
         checkbox("terms", "Accept terms", s.checked, s.opts, { on => CheckboxTestMsg.Set(on) }, mut v)
+        checkbox_with("all", "Select all", s.check, CheckboxOptions { error: s.opts.error.clone(), dark: s.opts.dark }, { on => CheckboxTestMsg.SetPart(on) }, mut v)
         checkbox("locked", "Locked option", true, CheckboxOptions { disabled: true, dark: s.opts.dark }, { on => CheckboxTestMsg.Set(on) }, mut v)
     }
 }
@@ -22,6 +25,7 @@ priv fn on_checkbox_test(mut s: CheckboxTestState, move msg: CheckboxTestMsg, mu
     let _ = cmds
     match move msg {
         .Set(on) => { s.checked = on }
+        .SetPart(on) => { s.check = if on { .On } else { .Off } }
     }
 }
 
@@ -65,4 +69,21 @@ test "checkbox toggles on tap, respects disabled state, and adapts to light and 
         on_checkbox_test,
     )
     assert forced_dark.prop("root/terms/label", "color") == "#${INK_DARK.argb}"
+
+    assert t.prop("root/all", "accessibilityState") == "{\"checked\":\"mixed\",\"disabled\":false}"
+    assert t.prop("root/all/box/mark/p", "d") == IconName.Minus.path_data()
+    t.tap("root/all")
+    assert t.app.state.check == .On
+    assert t.prop("root/all", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+
+    let err = native.Test.open_in<CheckboxTestState, CheckboxTestMsg>(
+        CheckboxTestState { opts: CheckboxOptions { error: "Accept to continue" } },
+        native.Env { dark: false },
+        draw_checkbox_test,
+        on_checkbox_test,
+    )
+    assert err.prop("root/terms", "accessibilityHint") == "Accept to continue"
+    assert err.prop("root/terms/box", "borderColor") == "#${ERROR_LIGHT.argb}"
+    assert err.text("root/terms/texts/error/mark") == "!"
+    assert err.text("root/terms/texts/error/text") == "Accept to continue"
 }

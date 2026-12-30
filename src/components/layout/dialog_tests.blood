@@ -83,10 +83,11 @@ test "dialog opens over page, confirms or cancels, and adapts to light, dark, an
 
     let android = native.Test.open_in<DialogTestState, DialogTestMsg>(
         DialogTestState { open: true },
-        native.Env { platform: .Android },
+        native.Env { platform: .Android, keyboard: 280.0 },
         draw_dialog_test,
         on_dialog_test,
     )
+    assert android.prop("stack/confirm/middle", "paddingBottom") == "304.0"
     android.back()
     assert !android.app.state.open
 

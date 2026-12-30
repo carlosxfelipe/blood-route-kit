@@ -13,6 +13,7 @@ priv enum IconButtonTestMsg {
 priv fn draw_icon_button_test(_s: IconButtonTestState, mut v: native.View<IconButtonTestMsg>) {
     v.col("root", native.Style { flex: 1.0 }) { v =>
         icon_button("btn", .Trash, "Remove item", IconButtonTestMsg.Remove, IconOptions { size: 24.0, color: BLOOD }, mut v)
+        icon_button_with("locked", .Trash, "Locked remove", true, IconButtonTestMsg.Remove, IconOptions { size: 24.0, color: BLOOD }, mut v)
     }
 }
 
@@ -27,6 +28,7 @@ test "icon_button exposes 48pt accessible button target and sends message on tap
     let t = native.Test.open<IconButtonTestState, IconButtonTestMsg>(IconButtonTestState {}, draw_icon_button_test, on_icon_button_test)
     assert t.prop("root/btn", "accessibilityRole") == "button"
     assert t.prop("root/btn", "accessibilityLabel") == "Remove item"
+    assert t.prop("root/btn", "accessibilityState") == "{\"disabled\":false}"
     assert t.prop("root/btn", "width") == "48.0"
     assert t.prop("root/btn", "height") == "48.0"
     assert t.prop("root/btn", "flexShrink") == "0.0"
@@ -36,5 +38,10 @@ test "icon_button exposes 48pt accessible button target and sends message on tap
     assert t.prop("root/btn/icon/p", "d") == IconName.Trash.path_data()
 
     t.tap("root/btn")
+    assert t.app.state.taps == 1
+
+    assert t.prop("root/locked", "opacity") == "0.5"
+    assert t.prop("root/locked", "accessibilityState") == "{\"disabled\":true}"
+    t.tap("root/locked")
     assert t.app.state.taps == 1
 }

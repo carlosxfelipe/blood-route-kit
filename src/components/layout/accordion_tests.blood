@@ -56,4 +56,12 @@ test "accordion expands and collapses on tap, updates chevron, and respects disa
         on_accordion_test,
     )
     assert dark.prop("root/faq/head/title", "color") == "#${INK_DARK.argb}"
+
+    let android = native.Test.open_in<AccordionTestState, AccordionTestMsg>(
+        AccordionTestState {},
+        native.Env { platform: .Android },
+        draw_accordion_test,
+        on_accordion_test,
+    )
+    assert android.prop("root/faq/head", "accessibilityLiveRegion") == "polite"
 }

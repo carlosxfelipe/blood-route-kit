@@ -85,6 +85,7 @@ test "item_switch toggles as a single accessible switch row and hides inner cont
 
     let android = open_item_case(ItemOptions {}, native.Env { platform: .Android })
     assert android.has("root/toggle/control/switch/thumb")
+    assert android.prop("root/toggle", "accessibilityLiveRegion") == "polite"
     assert android.prop("root/toggle/control", "importantForAccessibility") == "no-hide-descendants"
     assert android.has("root/toggle/control/cover")
     android.tap("root/toggle")
@@ -101,6 +102,9 @@ test "item allows long titles to wrap and respects disabled and theme colors" {
 
     let disabled = open_item_case(ItemOptions { disabled: true }, native.Env {})
     assert disabled.prop("root/row", "opacity") == "0.5"
+    assert disabled.prop("root/row", "accessibilityState") == "{\"disabled\":true}"
+    assert disabled.prop("root/val", "accessibilityState") == "{\"disabled\":true}"
+    assert disabled.prop("root/toggle", "accessibilityState") == "{\"checked\":true,\"disabled\":true}"
     disabled.tap("root/row")
     disabled.tap("root/val")
     assert disabled.app.state.opens == 0

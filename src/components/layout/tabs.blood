@@ -2,9 +2,10 @@ namespace app
 
 const TABS_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 20.0, weight: .Semibold, text_align: .Center }
 
-@derive(Copy, Eq)
+@derive(Eq)
 pub struct TabsOptions {
     pub tint: native.Color = BLOOD
+    pub disabled: Vec<u64> = []
     pub dark: Option<bool> = .None
 }
 
@@ -42,6 +43,7 @@ pub fn tabs<Msg>(
     if v.skips() { return }
     for i in 0..titles.len() {
         let on = i == open
+        let off = opts.disabled.contains(i)
         // Compensate bottom padding for the thicker active indicator so labels stay vertically aligned.
         let line: f32 = if on { 3.0 } else { 1.0 }
         let tab = v.begin("$i", native.V_VIEW, native.Style {
@@ -54,13 +56,17 @@ pub fn tabs<Msg>(
             padding_bottom: 13.0 - line
             border_bottom: line
             border_color: if on { accent } else { line_idle }
-            press_opacity: 0.6
+            press_opacity: if off { native.UNSET } else { 0.6 }
         })
-        v.on_press(send(i))
+        if !off { v.on_press(send(i)) }
         v.set_str(tab, native.K_ACCESSIBILITY_ROLE, "tab")
         v.label(titles[i])
-        v.set_json(tab, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on}")
-        v.text("title", titles[i], native.Style { color: if on { ink } else { muted }, ..TABS_LABEL })
+        v.set_json(tab, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on,\"disabled\":$off}")
+        v.text("title", titles[i], native.Style {
+            color: if on { ink } else { muted }
+            opacity: if off { 0.5 } else { native.UNSET }
+            ..TABS_LABEL
+        })
         v.close()
     }
 }

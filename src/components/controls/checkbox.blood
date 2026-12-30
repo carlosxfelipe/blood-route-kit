@@ -2,9 +2,14 @@ namespace app
 
 const CHECKBOX_LABEL: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0 }
 
-@derive(Copy, Eq)
+/// Tri-state checkbox value; `Part` represents an indeterminate selection.
+@derive(Copy, Eq, std.Json)
+pub enum Check { Off, On, Part }
+
+@derive(Eq)
 pub struct CheckboxOptions {
     pub tint: native.Color = BLOOD
+    pub error: str = ""
     pub disabled: bool = false
     pub dark: Option<bool> = .None
 }
@@ -25,23 +30,45 @@ pub fn checkbox<Msg>(
     send: |bool| -> Msg,
     mut v: native.View<Msg>,
 ) {
+    checkbox_with(key, label, if on { .On } else { .Off }, opts, send, mut v)
+}
+
+/// Tri-state checkbox row supporting indeterminate (`Check.Part`) and error states.
+pub fn checkbox_with<Msg>(
+    key: str,
+    label: str,
+    check: Check,
+    opts: CheckboxOptions,
+    send: |bool| -> Msg,
+    mut v: native.View<Msg>,
+) {
     let dark = checkbox_dark(opts, v)
     let ink = ink_for(dark)
     let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let off = opts.disabled
+    let has_error = !opts.error.is_empty()
+    let full = !(check is .Off)
     let _ = v.begin(key, native.V_VIEW, native.Style {
         dir: .Row
         align: .Start
         gap: 12.0
         min_height: 48.0
         padding_y: 12.0
-        opacity: if opts.disabled { 0.5 } else { native.UNSET }
-        press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+        opacity: if off { 0.5 } else { native.UNSET }
+        press_opacity: if off { native.UNSET } else { 0.6 }
     })
     defer v.close()
-    if !opts.disabled { v.on_press(send(!on)) }
+    if !off { v.on_press(send(!(check is .On))) }
     v.role(.Checkbox)
     v.label(label)
-    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":${opts.disabled}}")
+    let says = match check {
+        .Off => "false"
+        .On => "true"
+        .Part => "\"mixed\""
+    }
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$says,\"disabled\":$off}")
+    if v.env.platform is .Android { v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite") }
+    if has_error { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, opts.error) }
     if v.skips() { return }
     // Keep the box centered against the first line when font scaling increases line height.
     let _ = v.begin("box", native.V_VIEW, native.Style {
@@ -53,12 +80,20 @@ pub fn checkbox<Msg>(
         justify: .Center
         radius: 7.0
         border_width: 2.0
-        border_color: if on { accent } else { ink.fade(0.50) }
-        background: if on { accent } else { native.CLEAR }
+        border_color: if has_error && !off { error_for(dark) } else if full { accent } else { ink.fade(0.50) }
+        background: if full { accent } else { native.CLEAR }
     })
-    if on {
-        icon("mark", .Check, IconOptions { size: 14.0, color: native.WHITE, stroke_width: 2.5 }, mut v)
+    if full {
+        let mark_icon: IconName = if check is .Part { .Minus } else { .Check }
+        icon("mark", mark_icon, IconOptions { size: 14.0, color: native.WHITE, stroke_width: 2.5 }, mut v)
     }
     v.close()
-    v.text("label", label, native.Style { color: ink, ..CHECKBOX_LABEL })
+    if has_error {
+        let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
+        v.text("label", label, native.Style { color: ink, ..CHECKBOX_LABEL })
+        input_error("error", opts.error, dark, mut v)
+        v.close()
+    } else {
+        v.text("label", label, native.Style { color: ink, ..CHECKBOX_LABEL })
+    }
 }

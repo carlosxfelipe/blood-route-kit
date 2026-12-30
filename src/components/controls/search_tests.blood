@@ -54,4 +54,13 @@ test "search updates query, shows clear button only when non-empty, and adapts t
     )
     assert dark.prop("root/filter", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
     assert dark.prop("root/filter/input", "color") == "#${INK_DARK.argb}"
+    assert t.prop("root/filter/input", "accessibilityState") == "{\"disabled\":false}"
+
+    let disabled = native.Test.open_in<SearchTestState, SearchTestMsg>(
+        SearchTestState { opts: SearchOptions { disabled: true } },
+        native.Env { dark: false },
+        draw_search_test,
+        on_search_test,
+    )
+    assert disabled.prop("root/filter/input", "accessibilityState") == "{\"disabled\":true}"
 }

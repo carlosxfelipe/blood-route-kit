@@ -67,4 +67,14 @@ test "banner renders semantic icons, optional text, action body, and theme color
         on_banner_test,
     )
     assert forced_dark.prop("root/neutral", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+
+    let android = native.Test.open_in<BannerTestState, BannerTestMsg>(
+        BannerTestState {},
+        native.Env { platform: .Android },
+        draw_banner_test,
+        on_banner_test,
+    )
+    assert android.prop("root/neutral/words/texts", "accessibilityLabel") == "Notice"
+    assert android.prop("root/warning/words/texts", "accessibilityLabel") == "Offline, Changes wait until reconnect."
+    assert android.prop("root/warning/words/texts", "accessibilityLiveRegion") == "polite"
 }

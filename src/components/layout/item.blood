@@ -58,6 +58,7 @@ pub fn item<Msg>(
     if !opts.disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(if detail.is_empty() { title.clone() } else { "$title, $detail" })
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
     if v.skips() { return }
     let _ = v.begin("texts", native.V_VIEW, ITEM_TEXTS)
     item_texts(title, detail, ink, mut v)
@@ -87,6 +88,7 @@ pub fn item_value<Msg>(
     if !opts.disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label("$title, $value")
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
     if v.skips() { return }
     let _ = v.begin("texts", native.V_VIEW, ITEM_TEXTS)
     item_texts(title, "", ink, mut v)
@@ -132,7 +134,7 @@ pub fn item_switch<Msg>(
 ) {
     let dark = item_dark(opts, v)
     let ink = ink_for(dark)
-    let _ = v.begin(key, native.V_VIEW, native.Style {
+    let line = v.begin(key, native.V_VIEW, native.Style {
         padding_x: opts.padding_x
         padding_y: opts.padding_y
         opacity: if opts.disabled { 0.5 } else { native.UNSET }
@@ -140,11 +142,13 @@ pub fn item_switch<Msg>(
         ..ITEM_ROW
     })
     defer v.close()
-    if !opts.disabled { v.on_press(send(!on)) }
+    // Keep a disabled switch row grouped as one accessible control when it takes no press.
+    if opts.disabled { v.set_bool(line, native.K_ACCESSIBLE, true) } else { v.on_press(send(!on)) }
     v.role(.Switch)
     v.label(title)
-    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
-    if !detail.is_empty() { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, detail) }
+    v.set_json(line, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":${opts.disabled}}")
+    if v.env.platform is .Android { v.set_str(line, v.name("accessibilityLiveRegion"), "polite") }
+    if !detail.is_empty() { v.set_str(line, native.K_ACCESSIBILITY_HINT, detail) }
     if v.skips() { return }
     let _ = v.begin("label_wrap", native.V_VIEW, ITEM_LABEL_WRAP)
     item_texts(title, detail, ink, mut v)

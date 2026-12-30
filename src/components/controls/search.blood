@@ -74,6 +74,7 @@ pub fn search<Msg>(
     }, send)
     let node = (v.tree.nodes.len() - 1).to_u32()
     v.set_str(node, native.K_ACCESSIBILITY_LABEL, label)
+    v.set_json(node, native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
     if v.env.platform is .Android && !value.is_empty() {
         v.set_str(node, native.K_ACCESSIBILITY_HINT, label)
     }

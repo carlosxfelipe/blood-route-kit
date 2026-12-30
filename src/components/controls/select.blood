@@ -7,6 +7,7 @@ const SELECT_OPTION_TITLE: native.Style = native.Style { flex: 1.0, font_size: 1
 @derive(Eq)
 pub struct SelectOptions {
     pub hint: str = "Select an option"
+    pub error: str = ""
     pub disabled: bool = false
     pub tint: native.Color = BLOOD
     pub dark: Option<bool> = .None
@@ -32,6 +33,7 @@ pub fn select<Msg>(
     let ink = ink_for(dark)
     let muted = ink.fade(0.60)
     let shown = if value.is_empty() { opts.hint.clone() } else { value.clone() }
+    let has_error = !opts.error.is_empty()
 
     let _ = v.begin(key, native.V_VIEW, native.Style {
         gap: 6.0
@@ -43,6 +45,7 @@ pub fn select<Msg>(
     v.role(.Button)
     v.label(if label.is_empty() { shown.clone() } else { "$label, $shown" })
     v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
+    if has_error { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, opts.error) }
     if v.skips() { return }
 
     if !label.is_empty() {
@@ -57,12 +60,15 @@ pub fn select<Msg>(
         padding_y: 11.0
         radius: 14.0
         background: surface_low_for(dark)
-        border_width: 1.0
-        border_color: ink.fade(0.18)
+        border_width: if has_error && !opts.disabled { 1.5 } else { 1.0 }
+        border_color: if has_error && !opts.disabled { error_for(dark) } else { ink.fade(0.18) }
     })
-    defer v.close()
     v.text("value", shown, native.Style { color: if value.is_empty() { muted } else { ink }, ..SELECT_VALUE })
     icon("icon", .ChevronDown, IconOptions { size: 20.0, color: muted }, mut v)
+    v.close()
+    if has_error {
+        input_error("error", opts.error, dark, mut v)
+    }
 }
 
 /// Bottom sheet presenting selectable `options` for a `select` trigger using `bottom_sheet`.

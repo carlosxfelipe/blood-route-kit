@@ -20,11 +20,16 @@ pub struct State {
     explore_loading: bool = false
     explore_switch: bool = true
     explore_checkbox: bool = true
+    explore_check_part: Check = .Part
+    explore_required: bool = false
     explore_radio: u64 = 0
+    explore_radio_region: Option<u64> = .None
     explore_stepper: i64 = 2
     explore_search: str = ""
     explore_select: Option<u64> = .None
     explore_select_open: bool = false
+    explore_region_select: Option<u64> = .None
+    explore_region_select_open: bool = false
     explore_accordion: Option<u64> = .None
     explore_tabs: u64 = 0
     explore_dialog: bool = false
@@ -40,6 +45,8 @@ pub struct State {
     explore_username: str = ""
     explore_password: str = ""
     explore_password_visible: bool = false
+    explore_email: str = "invalid-email"
+    explore_notes: str = ""
     blood: BloodSim = BloodSim {}
     notifications: bool = true
     theme: ThemeMode = .System
@@ -54,12 +61,18 @@ pub enum Msg {
     ExploreLoaded
     SetExploreSwitch(bool)
     SetExploreCheckbox(bool)
+    SetExploreCheckPart(bool)
+    SetExploreRequired(bool)
     SelectExploreRadio(u64)
+    SelectExploreRadioRegion(u64)
     SetExploreStepper(i64)
     SetExploreSearch(str)
     OpenExploreSelect
     CloseExploreSelect
     PickExploreSelect(u64)
+    OpenExploreRegionSelect
+    CloseExploreRegionSelect
+    PickExploreRegionSelect(u64)
     ToggleExploreAccordion(u64)
     SelectExploreTab(u64)
     OpenExploreDialog
@@ -82,6 +95,8 @@ pub enum Msg {
     SetExploreUsername(str)
     SetExplorePassword(str)
     ToggleExplorePassword
+    SetExploreEmail(str)
+    SetExploreNotes(str)
     OpenExploreBottomSheet
     CloseExploreBottomSheet
     BloodTick
@@ -133,9 +148,23 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_checkbox = on
             cmds.haptic(.Light)
         }
+        .SetExploreCheckPart(on) => {
+            s.explore_check_part = if on { .On } else { .Off }
+            cmds.haptic(.Light)
+        }
+        .SetExploreRequired(on) => {
+            if s.explore_required == on { return }
+            s.explore_required = on
+            cmds.haptic(.Light)
+        }
         .SelectExploreRadio(index) => {
             if s.explore_radio == index { return }
             s.explore_radio = index
+            cmds.haptic(.Select)
+        }
+        .SelectExploreRadioRegion(index) => {
+            if s.explore_radio_region == .Some(index) { return }
+            s.explore_radio_region = .Some(index)
             cmds.haptic(.Select)
         }
         .SetExploreStepper(n) => {
@@ -156,6 +185,18 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .PickExploreSelect(index) => {
             s.explore_select = .Some(index)
             s.explore_select_open = false
+            cmds.haptic(.Select)
+        }
+        .OpenExploreRegionSelect => {
+            s.explore_region_select_open = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreRegionSelect => {
+            s.explore_region_select_open = false
+        }
+        .PickExploreRegionSelect(index) => {
+            s.explore_region_select = .Some(index)
+            s.explore_region_select_open = false
             cmds.haptic(.Select)
         }
         .ToggleExploreAccordion(index) => {
@@ -261,6 +302,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_password_visible = !s.explore_password_visible
             cmds.haptic(.Light)
         }
+        .SetExploreEmail(text) => {
+            s.explore_email = move text
+        }
+        .SetExploreNotes(text) => {
+            s.explore_notes = move text
+        }
         .OpenExploreBottomSheet => {
             s.explore_bottom_sheet = true
             cmds.haptic(.Select)
@@ -340,6 +387,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_select_open {
                     explore_select_sheet_overlay(s, dark, mut v)
                 }
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_region_select_open {
+                    explore_region_sheet_overlay(s, dark, mut v)
+                }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_dialog {
                     explore_dialog_overlay(dark, mut v)
                 }
@@ -352,6 +402,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
                 explore_select_sheet_overlay(s, dark, mut v)
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_region_select_open {
+                explore_region_sheet_overlay(s, dark, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
                 explore_dialog_overlay(dark, mut v)

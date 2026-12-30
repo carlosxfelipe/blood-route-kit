@@ -23,6 +23,15 @@ pub fn toast<Msg: std.Clone>(
     opts: ToastOptions,
     mut v: native.View<Msg>,
 ) {
+    if v.env.platform is .Android {
+        // Keep an always-mounted live region on Android so TalkBack announces the first toast too.
+        let said = v.begin("$key said", native.V_VIEW, native.Style { position: .Absolute, left: 0.0, bottom: 0.0, width: 1.0, height: 1.0 })
+        v.label(text)
+        v.set_str(said, v.name("accessibilityLiveRegion"), "polite")
+        v.set_str(said, v.name("importantForAccessibility"), "yes")
+        v.set_bool(said, native.K_COLLAPSABLE, false)
+        v.close()
+    }
     if text == "" { return }
     let dark = toast_dark(opts, v)
     let shown = v.spring_from("$key in", 0.0, 1.0, native.SNAPPY)

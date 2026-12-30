@@ -15,6 +15,7 @@ pub struct CardOptions {
     pub padding_bottom: f32 = native.UNSET
     pub gap: f32 = 4.0
     pub bordered: bool = false
+    pub disabled: bool = false
     pub dark: Option<bool> = .None
 }
 
@@ -65,14 +66,16 @@ pub fn card_button<Msg>(
     body: |mut native.View<Msg>| -> (),
 ) {
     let _ = v.begin(key, native.V_VIEW, native.Style {
-        press_scale: 0.98
-        press_opacity: 0.85
+        press_scale: if opts.disabled { native.UNSET } else { 0.98 }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.85 }
+        opacity: if opts.disabled { 0.6 } else { native.UNSET }
         ..card_surface(opts, v)
     })
     defer v.close()
-    v.on_press(move msg)
+    if !opts.disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
     if v.skips() { return }
     body(mut v)
 }

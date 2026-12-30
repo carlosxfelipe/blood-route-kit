@@ -74,4 +74,18 @@ test "toast uses app theme contrast colors and supports custom duration" {
     assert fast.prop("page/notice", "backgroundColor") == "#${INK_DARK.argb}"
     fast.wait(500.0)
     assert !fast.has("page/notice")
+
+    let android = native.Test.open_in<ToastTestState, ToastTestMsg>(
+        ToastTestState {},
+        native.Env { platform: .Android },
+        draw_toast_test,
+        on_toast_test,
+    )
+    assert !android.has("page/notice")
+    assert android.has("page/notice said")
+    assert android.prop("page/notice said", "accessibilityLiveRegion") == "polite"
+    assert android.prop("page/notice said", "importantForAccessibility") == "yes"
+    assert android.prop("page/notice said", "collapsable") == "false"
+    android.tap("page/show")
+    assert android.prop("page/notice said", "accessibilityLabel") == "Route saved"
 }

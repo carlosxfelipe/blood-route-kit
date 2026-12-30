@@ -66,8 +66,15 @@ test "card_button exposes button accessibility and triggers on press" {
     let t = open_card_case(CardOptions {}, false)
     assert t.prop("root/btn", "accessibilityRole") == "button"
     assert t.prop("root/btn", "accessibilityLabel") == "Open item"
+    assert t.prop("root/btn", "accessibilityState") == "{\"disabled\":false}"
     t.tap("root/btn")
     assert t.app.state.taps == 1
+
+    let disabled = open_card_case(CardOptions { disabled: true }, false)
+    assert disabled.prop("root/btn", "opacity") == "0.6"
+    assert disabled.prop("root/btn", "accessibilityState") == "{\"disabled\":true}"
+    disabled.tap("root/btn")
+    assert disabled.app.state.taps == 0
 }
 
 test "card respects CardOptions sizing, bordered mode, and theme colors" {

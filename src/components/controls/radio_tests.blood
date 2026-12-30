@@ -1,6 +1,6 @@
 namespace app
 
-@derive(Copy, Eq)
+@derive(Eq)
 priv struct RadioTestState {
     picked: Option<u64> = .Some(0)
     opts: RadioOptions = RadioOptions {}
@@ -16,6 +16,7 @@ priv fn draw_radio_test(s: RadioTestState, mut v: native.View<RadioTestMsg>) {
         radio("plan", "Choose plan", [
             RadioOption { title: "Standard", detail: "Free tier" }
             RadioOption { title: "Pro" }
+            RadioOption { title: "Enterprise", disabled: true }
         ], s.picked, s.opts, { i => RadioTestMsg.Pick(i) }, mut v)
         radio("locked", "", [
             RadioOption { title: "Only" }
@@ -65,4 +66,20 @@ test "radio selects options, exposes radiogroup semantics, and respects theme an
     )
     assert dark.prop("root/plan/label", "color") == "#${INK_DARK.argb}"
     assert dark.prop("root/plan/0/texts/title", "color") == "#${INK_DARK.argb}"
+
+    assert t.prop("root/plan/2", "accessibilityState") == "{\"checked\":false,\"disabled\":true}"
+    assert t.prop("root/plan/2", "opacity") == "0.5"
+    t.tap("root/plan/2")
+    assert t.app.state.picked == .Some(1)
+
+    let err = native.Test.open_in<RadioTestState, RadioTestMsg>(
+        RadioTestState { picked: .None, opts: RadioOptions { error: "Pick a plan" } },
+        native.Env { platform: .Android, dark: false },
+        draw_radio_test,
+        on_radio_test,
+    )
+    assert err.text("root/plan/error/mark") == "!"
+    assert err.text("root/plan/error/text") == "Pick a plan"
+    assert err.prop("root/plan/error", "accessibilityLiveRegion") == "polite"
+    assert err.prop("root/plan/0/ring", "borderColor") == "#${ERROR_LIGHT.argb}"
 }

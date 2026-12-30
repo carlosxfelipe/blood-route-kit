@@ -68,4 +68,12 @@ test "stepper increments and decrements within bounds and adapts to theme and di
     )
     assert dark.prop("root/tickets/control", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
     assert dark.prop("root/tickets/label", "color") == "#${INK_DARK.argb}"
+
+    let android = native.Test.open_in<StepperTestState, StepperTestMsg>(
+        StepperTestState {},
+        native.Env { platform: .Android },
+        draw_stepper_test,
+        on_stepper_test,
+    )
+    assert android.prop("root/tickets/control/value", "accessibilityLiveRegion") == "polite"
 }

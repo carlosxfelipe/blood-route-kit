@@ -55,7 +55,9 @@ pub fn banner<Msg>(
     v.close()
     let _ = v.begin("words", native.V_VIEW, native.Style { flex: 1.0, gap: 12.0, align: .Start })
     defer v.close()
-    let _ = v.begin("texts", native.V_VIEW, native.Style { gap: 4.0 })
+    let texts = v.begin("texts", native.V_VIEW, native.Style { gap: 4.0 })
+    v.label(if text.is_empty() { title } else { "$title, $text" })
+    if v.env.platform is .Android { v.set_str(texts, v.name("accessibilityLiveRegion"), "polite") }
     v.text("title", title, native.Style { color: c.ink, ..BANNER_TITLE })
     if !text.is_empty() {
         v.text("text", text, native.Style { color: ink, ..BANNER_TEXT })

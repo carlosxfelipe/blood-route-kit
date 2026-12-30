@@ -28,10 +28,11 @@ priv fn dialog_dark<Msg>(opts: DialogOptions, v: native.View<Msg>) -> bool {
 }
 
 priv fn draw_dialog_title<Msg>(title: str, style: native.Style, mut v: native.View<Msg>) {
-    v.rich("title", style) { v =>
-        v.role(.Header)
-        v.raw("text", title)
-    }
+    let node = v.begin("title", native.V_TEXT, style)
+    if v.env.platform is .Ios { v.set_bool(node, native.K_ACCESSIBLE, true) }
+    v.role(.Header)
+    v.raw("text", title)
+    v.close()
 }
 
 priv fn draw_dialog_box<Msg>(
@@ -47,13 +48,14 @@ priv fn draw_dialog_box<Msg>(
     buttons: |mut native.View<Msg>| -> (),
 ) {
     let ink = ink_for(dark)
+    let covered = std.num.max(v.env.bottom, v.env.keyboard)
     let _ = v.begin("middle", native.V_VIEW, native.Style {
         flex: 1.0
         align: .Center
         justify: .Center
         padding_x: 24.0
         padding_top: v.env.top + 24.0
-        padding_bottom: v.env.bottom + 24.0
+        padding_bottom: covered + 24.0
     })
     defer v.close()
     let _ = v.begin("box", native.V_VIEW, native.Style {

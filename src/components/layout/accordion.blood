@@ -44,6 +44,7 @@ pub fn accordion<Msg>(
     v.role(.Button)
     v.label(title)
     v.set_json(head, native.K_ACCESSIBILITY_STATE, "{\"expanded\":$open,\"disabled\":${opts.disabled}}")
+    if v.env.platform is .Android { v.set_str(head, v.name("accessibilityLiveRegion"), "polite") }
     v.text("title", title, native.Style { color: ink, ..ACCORDION_TITLE })
     icon("icon", if open { .ChevronUp } else { .ChevronDown }, IconOptions { size: 20.0, color: ink.fade(0.60) }, mut v)
     v.close()

@@ -58,8 +58,15 @@ priv fn draw_explore_switch(s: State, ink: native.Color, dark: bool, mut v: nati
 
 priv fn draw_explore_checkbox(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("checkbox_title", "Checkbox", ink, mut v)
-    card("checkbox_card", CardOptions { padding_y: 8.0, padding_x: 16.0, dark: .Some(dark) }, mut v) { v =>
+    let div_opts = DividerOptions { dark: .Some(dark) }
+    card("checkbox_card", CardOptions { padding_y: 8.0, padding_x: 16.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
         checkbox("agree", "Enable offline queue", s.explore_checkbox, CheckboxOptions { dark: .Some(dark) }, { on => Msg.SetExploreCheckbox(on) }, mut v)
+        divider("div_a", div_opts, mut v)
+        checkbox_with("partial", "Select all features (tri-state)", s.explore_check_part, CheckboxOptions { dark: .Some(dark) }, { on => Msg.SetExploreCheckPart(on) }, mut v)
+        divider("div_b", div_opts, mut v)
+        checkbox("required", "Required consent", s.explore_required, CheckboxOptions { error: if s.explore_required { "" } else { "Accept to continue" }, dark: .Some(dark) }, { on => Msg.SetExploreRequired(on) }, mut v)
+        divider("div_c", div_opts, mut v)
+        checkbox("locked", "Locked option", true, CheckboxOptions { disabled: true, dark: .Some(dark) }, { _ => Msg.ExploreTap }, mut v)
     }
 }
 
@@ -69,19 +76,34 @@ priv fn draw_explore_radio(s: State, ink: native.Color, dark: bool, mut v: nativ
         radio("sync", "Sync frequency", [
             RadioOption { title: "Real-time", detail: "Instant updates over Wi-Fi or cellular" }
             RadioOption { title: "Battery saver", detail: "Sync every 15 minutes" }
+            RadioOption { title: "Enterprise sync", detail: "Requires team plan", disabled: true }
         ], .Some(s.explore_radio), RadioOptions { dark: .Some(dark) }, { i => Msg.SelectExploreRadio(i) }, mut v)
+    }
+    v.space("radio_gap", native.Style { height: 12.0 })
+    card("radio_error_card", CardOptions { padding_top: 16.0, padding_bottom: 4.0, dark: .Some(dark) }, mut v) { v =>
+        radio("region", "Fallback region", [
+            RadioOption { title: "Primary" }
+            RadioOption { title: "Secondary" }
+        ], s.explore_radio_region, RadioOptions { error: if s.explore_radio_region is .None { "Select a region" } else { "" }, dark: .Some(dark) }, { i => Msg.SelectExploreRadioRegion(i) }, mut v)
     }
 }
 
 priv fn draw_explore_stepper(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("stepper_title", "Stepper", ink, mut v)
-    card("stepper_card", CardOptions { padding_y: 8.0, padding_x: 16.0, dark: .Some(dark) }, mut v) { v =>
+    let div_opts = DividerOptions { dark: .Some(dark) }
+    card("stepper_card", CardOptions { padding_y: 8.0, padding_x: 16.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
         stepper("retries", "Retry attempts", s.explore_stepper, 1, 5, StepperOptions { dark: .Some(dark) }, { n => Msg.SetExploreStepper(n) }, mut v)
+        divider("div", div_opts, mut v)
+        stepper("locked_stepper", "Disabled stepper", 2, 1, 5, StepperOptions { disabled: true, dark: .Some(dark) }, { _ => Msg.ExploreTap }, mut v)
     }
 }
 
 priv fn explore_select_options() -> Vec<str> {
     ["Low", "Medium", "High"]
+}
+
+priv fn explore_region_options() -> Vec<str> {
+    ["US East", "EU West", "SA East"]
 }
 
 priv fn draw_explore_select(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
@@ -92,6 +114,15 @@ priv fn draw_explore_select(s: State, ink: native.Color, dark: bool, mut v: nati
         .None => ""
     }
     select("quality", "Stream quality", shown, Msg.OpenExploreSelect, SelectOptions { hint: "Choose quality", dark: .Some(dark) }, mut v)
+    v.space("select_gap_a", native.Style { height: 12.0 })
+    let regions = explore_region_options()
+    let shown_region = match s.explore_region_select {
+        .Some(i) => regions[i]
+        .None => ""
+    }
+    select("quality_error", "Fallback region", shown_region, Msg.OpenExploreRegionSelect, SelectOptions { hint: "Choose region", error: if s.explore_region_select is .None { "Please select a region" } else { "" }, dark: .Some(dark) }, mut v)
+    v.space("select_gap_b", native.Style { height: 12.0 })
+    select("quality_disabled", "Preset tier", "Standard", Msg.OpenExploreSelect, SelectOptions { disabled: true, dark: .Some(dark) }, mut v)
 }
 
 priv struct PokemonDemo {
@@ -122,25 +153,28 @@ priv fn draw_explore_search(s: State, ink: native.Color, dark: bool, mut v: nati
     section_title("search_title", "Search", ink, mut v)
     search("search", "Search Pokémon", s.explore_search, SearchOptions { dark: .Some(dark) }, { move q => Msg.SetExploreSearch(move q) }, mut v)
     let query = ascii_lower(s.explore_search.trim())
-    if query.is_empty() { return }
-    v.space("search_gap", native.Style { height: 10.0 })
-    let list = explore_pokemon()
-    card("search_results", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
-        let shown: u64 = 0
-        for i in 0..list.len() {
-            let matches = ascii_lower(list[i].name).contains(query) || list[i].dex.contains(query)
-            if matches {
-                if shown > 0 { divider("div_$i", DividerOptions { inset: 16.0, dark: .Some(dark) }, mut v) }
-                item_text("p_$i", list[i].name.clone(), list[i].dex.clone(), ItemOptions { dark: .Some(dark) }, mut v)
-                shown += 1
+    if !query.is_empty() {
+        v.space("search_gap", native.Style { height: 10.0 })
+        let list = explore_pokemon()
+        card("search_results", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
+            let shown: u64 = 0
+            for i in 0..list.len() {
+                let matches = ascii_lower(list[i].name).contains(query) || list[i].dex.contains(query)
+                if matches {
+                    if shown > 0 { divider("div_$i", DividerOptions { inset: 16.0, dark: .Some(dark) }, mut v) }
+                    item_text("p_$i", list[i].name.clone(), list[i].dex.clone(), ItemOptions { dark: .Some(dark) }, mut v)
+                    shown += 1
+                }
             }
-        }
-        if shown == 0 {
-            v.col("empty", native.Style { padding_x: 16.0, padding_y: 14.0 }) { v =>
-                v.lines("text", "No Pokémon found", 1, native.Style { font_size: 14.0, line_height: 20.0, color: ink.fade(0.60) })
+            if shown == 0 {
+                v.col("empty", native.Style { padding_x: 16.0, padding_y: 14.0 }) { v =>
+                    v.lines("text", "No Pokémon found", 1, native.Style { font_size: 14.0, line_height: 20.0, color: ink.fade(0.60) })
+                }
             }
         }
     }
+    v.space("search_disabled_gap", native.Style { height: 10.0 })
+    search("search_disabled", "Search disabled", "", SearchOptions { disabled: true, dark: .Some(dark) }, { move q => Msg.SetExploreSearch(move q) }, mut v)
 }
 
 priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
@@ -170,6 +204,51 @@ priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v:
         },
         Msg.ToggleExplorePassword,
         { move text => Msg.SetExplorePassword(move text) },
+        mut v,
+    )
+    v.space("text_field_gap_email", native.Style { height: 14.0 })
+    let email_err = if s.explore_email.contains("@") { "" } else { "Enter a valid email address" }
+    text_field(
+        "email_error",
+        s.explore_email,
+        TextFieldOptions {
+            label: "Email"
+            hint: "you@example.com"
+            error: email_err
+            prefix_icon: .Some(.Mail)
+            keyboard: .Email
+            capitalize: .None
+            autocorrect: false
+            dark: .Some(dark)
+        },
+        { move text => Msg.SetExploreEmail(move text) },
+        mut v,
+    )
+    v.space("text_field_gap_notes", native.Style { height: 14.0 })
+    text_field(
+        "notes",
+        s.explore_notes,
+        TextFieldOptions {
+            label: "Notes (multiline)"
+            hint: "Write route notes..."
+            multiline: true
+            max_length: 140
+            dark: .Some(dark)
+        },
+        { move text => Msg.SetExploreNotes(move text) },
+        mut v,
+    )
+    v.space("text_field_gap_disabled", native.Style { height: 14.0 })
+    text_field(
+        "handle_disabled",
+        "@carlosxfelipe",
+        TextFieldOptions {
+            label: "Locked handle"
+            prefix_icon: .Some(.Lock)
+            disabled: true
+            dark: .Some(dark)
+        },
+        { move text => Msg.SetExploreUsername(move text) },
         mut v,
     )
 }
@@ -211,6 +290,14 @@ priv fn draw_explore_banner(ink: native.Color, dark: bool, mut v: native.View<Ms
     section_title("banner_title", "Banner", ink, mut v)
     let theme_dark: Option<bool> = .Some(dark)
     banner(
+        "neutral_banner",
+        "Heads Up",
+        "Neutral banner for general information.",
+        BannerOptions { kind: .Neutral, dark: theme_dark },
+        mut v,
+    ) { _ => }
+    v.space("banner_gap_a", native.Style { height: 12.0 })
+    banner(
         "warning_banner",
         "Offline Mode",
         "Changes stay queued until the connection returns.",
@@ -225,6 +312,14 @@ priv fn draw_explore_banner(ink: native.Color, dark: bool, mut v: native.View<Ms
         "Sync Ready",
         "All local components use your app theme palette.",
         BannerOptions { kind: .Success, dark: theme_dark },
+        mut v,
+    ) { _ => }
+    v.space("banner_gap_c", native.Style { height: 12.0 })
+    banner(
+        "danger_banner",
+        "Sync Failed",
+        "Could not reach the server. Check your connection.",
+        BannerOptions { kind: .Danger, dark: theme_dark },
         mut v,
     ) { _ => }
 }
@@ -282,6 +377,12 @@ priv fn draw_explore_cards(s: State, ink: native.Color, dark: bool, mut v: nativ
         }
     }
     v.space("cards_gap", native.Style { height: 12.0 })
+    card("bordered_card", CardOptions { bordered: true, dark: .Some(dark) }, mut v) { v =>
+        let opts = CardOptions { dark: .Some(dark) }
+        card_title("title", "Bordered Card", opts, mut v)
+        card_text("text", "Optional 1pt border via CardOptions { bordered: true }.", opts, mut v)
+    }
+    v.space("cards_gap_b", native.Style { height: 12.0 })
     card_button("press_card", "Interactive card button", Msg.ExploreCardTap, CardOptions { dark: .Some(dark) }, mut v) { v =>
         let opts = CardOptions { dark: .Some(dark) }
         let msg = if s.explore_card_taps == 0 {
@@ -294,12 +395,19 @@ priv fn draw_explore_cards(s: State, ink: native.Color, dark: bool, mut v: nativ
         card_title("title", "Interactive Card", opts, mut v)
         card_text("text", msg, opts, mut v)
     }
+    v.space("cards_gap_c", native.Style { height: 12.0 })
+    card_button("disabled_card", "Disabled card button", Msg.ExploreCardTap, CardOptions { disabled: true, dark: .Some(dark) }, mut v) { v =>
+        let opts = CardOptions { dark: .Some(dark) }
+        card_title("title", "Disabled Card Button", opts, mut v)
+        card_text("text", "Ignores taps and reports disabled accessibility state.", opts, mut v)
+    }
 }
 
 priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("items_title", "Items", ink, mut v)
     card("items_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
         let opts = ItemOptions { tint: BLOOD, dark: .Some(dark) }
+        let disabled_opts = ItemOptions { tint: BLOOD, disabled: true, dark: .Some(dark) }
         let div_opts = DividerOptions { inset: 16.0, dark: .Some(dark) }
         item("link", "Detail Screen", "Minimal pushed screen example", Msg.OpenDetail, opts, mut v)
         divider("divider", div_opts, mut v)
@@ -308,6 +416,8 @@ priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: nativ
         item_value("appearance", "Appearance", s.theme.label(), Msg.Go(.Profile), opts, mut v)
         divider("divider_c", div_opts, mut v)
         item_text("version", "App version", "1.0.0", opts, mut v)
+        divider("divider_d", div_opts, mut v)
+        item("locked_item", "Disabled item", "Unavailable on current plan", Msg.ExploreTap, disabled_opts, mut v)
     }
 }
 
@@ -356,6 +466,8 @@ priv fn draw_explore_accordion(s: State, ink: native.Color, dark: bool, mut v: n
                 card_text("answer", items[i].answer.clone(), CardOptions { dark: .Some(dark) }, mut v)
             }
         }
+        divider("div_locked", div_opts, mut v)
+        accordion("locked", "Disabled section", false, Msg.ExploreTap, AccordionOptions { disabled: true, dark: .Some(dark) }, mut v) { _ => }
     }
 }
 
@@ -363,7 +475,7 @@ priv fn draw_explore_tabs(s: State, ink: native.Color, dark: bool, mut v: native
     section_title("tabs_title", "Tabs", ink, mut v)
     card("tabs_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
         let theme_dark: Option<bool> = .Some(dark)
-        tabs("strip", ["Overview", "Queue", "Logs"], s.explore_tabs, TabsOptions { dark: theme_dark }, { i => Msg.SelectExploreTab(i) }, mut v)
+        tabs("strip", ["Overview", "Queue", "Logs", "Locked"], s.explore_tabs, TabsOptions { disabled: [3], dark: theme_dark }, { i => Msg.SelectExploreTab(i) }, mut v)
         v.col("panel", native.Style { padding: 16.0 }) { v =>
             let copy = match s.explore_tabs {
                 0 => "All internalized components run natively on iOS, Android, and Web."
@@ -456,6 +568,7 @@ priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, mut v: nativ
             let icon_ink = ink_for(dark)
             icon_button("favorite", if s.explore_alerts { .Check } else { .Heart }, "Toggle alerts", Msg.SetExploreAlerts(!s.explore_alerts), IconOptions { size: 22.0, color: icon_ink }, mut v)
             icon_button("notify", .Bell, "Show toast", Msg.ShowExploreToast, IconOptions { size: 22.0, color: icon_ink }, mut v)
+            icon_button_with("locked", .Lock, "Locked action", true, Msg.ExploreTap, IconOptions { size: 22.0, color: icon_ink }, mut v)
         }
         v.space("divider", native.Style { height: 1.0, margin_y: 12.0, background: ink_for(dark).fade(0.10) })
         let gap: f32 = 10.0
@@ -574,6 +687,20 @@ pub fn explore_select_sheet_overlay(s: State, dark: bool, mut v: native.View<Msg
     )
 }
 
+/// Renders the Explore fallback region select sheet overlay.
+pub fn explore_region_sheet_overlay(s: State, dark: bool, mut v: native.View<Msg>) {
+    select_sheet(
+        "explore_region_sheet",
+        "Fallback region",
+        explore_region_options(),
+        s.explore_region_select,
+        Msg.CloseExploreRegionSelect,
+        SelectOptions { dark: .Some(dark) },
+        { i => Msg.PickExploreRegionSelect(i) },
+        mut v,
+    )
+}
+
 /// Renders the Explore internal bottom sheet overlay.
 pub fn explore_bottom_sheet_overlay(dark: bool, mut v: native.View<Msg>) {
     let sheet_desc = if v.env.platform is .Web {
@@ -688,6 +815,9 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
         }
         if v.env.platform is .Ios && s.explore_select_open {
             explore_select_sheet_overlay(s, dark, mut v)
+        }
+        if v.env.platform is .Ios && s.explore_region_select_open {
+            explore_region_sheet_overlay(s, dark, mut v)
         }
         if v.env.platform is .Ios && s.explore_dialog {
             explore_dialog_overlay(dark, mut v)

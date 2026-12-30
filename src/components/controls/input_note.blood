@@ -1,0 +1,14 @@
+namespace app
+
+const INPUT_ERROR_TEXT: native.Style = native.Style { font_size: 13.0, line_height: 18.0, shrink: 1.0 }
+
+/// Accessible inline error message for controls, with a non-color `!` mark and Android live region.
+pub fn input_error<Msg>(key: str, text: str, dark: bool, mut v: native.View<Msg>) {
+    let err_color = error_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, gap: 6.0 })
+    v.label(text)
+    if v.env.platform is .Android { v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite") }
+    v.text("mark", "!", native.Style { color: err_color, weight: .Bold, ..INPUT_ERROR_TEXT })
+    v.text("text", text, native.Style { color: err_color, ..INPUT_ERROR_TEXT })
+    v.close()
+}

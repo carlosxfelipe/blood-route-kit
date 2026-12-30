@@ -1,6 +1,6 @@
 namespace app
 
-@derive(Copy, Eq)
+@derive(Eq)
 priv struct TabsTestState {
     open: u64 = 0
     opts: TabsOptions = TabsOptions {}
@@ -33,17 +33,28 @@ test "tabs switches active index, exposes tablist semantics, and adapts to theme
     )
     assert t.prop("root/view", "accessibilityRole") == "tablist"
     assert t.prop("root/view/0", "accessibilityRole") == "tab"
-    assert t.prop("root/view/0", "accessibilityState") == "{\"selected\":true}"
+    assert t.prop("root/view/0", "accessibilityState") == "{\"selected\":true,\"disabled\":false}"
     assert t.prop("root/view/0", "borderBottomWidth") == "3.0"
     assert t.prop("root/view/0", "borderColor") == "#${BLOOD.argb}"
-    assert t.prop("root/view/1", "accessibilityState") == "{\"selected\":false}"
+    assert t.prop("root/view/1", "accessibilityState") == "{\"selected\":false,\"disabled\":false}"
     assert t.prop("root/view/1", "borderBottomWidth") == "1.0"
 
     t.tap("root/view/2")
     assert t.app.state.open == 2
-    assert t.prop("root/view/2", "accessibilityState") == "{\"selected\":true}"
+    assert t.prop("root/view/2", "accessibilityState") == "{\"selected\":true,\"disabled\":false}"
     assert t.prop("root/view/2", "borderBottomWidth") == "3.0"
-    assert t.prop("root/view/0", "accessibilityState") == "{\"selected\":false}"
+    assert t.prop("root/view/0", "accessibilityState") == "{\"selected\":false,\"disabled\":false}"
+
+    let locked = native.Test.open_in<TabsTestState, TabsTestMsg>(
+        TabsTestState { opts: TabsOptions { disabled: [1] } },
+        native.Env { dark: false },
+        draw_tabs_test,
+        on_tabs_test,
+    )
+    assert locked.prop("root/view/1", "accessibilityState") == "{\"selected\":false,\"disabled\":true}"
+    assert locked.prop("root/view/1/title", "opacity") == "0.5"
+    locked.tap("root/view/1")
+    assert locked.app.state.open == 0
 
     let dark = native.Test.open_in<TabsTestState, TabsTestMsg>(
         TabsTestState { open: 1, opts: TabsOptions { dark: .Some(true) } },

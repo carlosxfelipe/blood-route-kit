@@ -170,6 +170,7 @@ priv fn draw_text_field<Msg>(
     v.close()
 
     if has_error {
+        let err_node = v.tree.nodes.len().to_u32()
         v.text("error", opts.error, native.Style {
             font_size: 12.0
             line_height: 16.0
@@ -177,6 +178,9 @@ priv fn draw_text_field<Msg>(
             margin_top: 4.0
             margin_left: 4.0
         })
+        if v.env.platform is .Android {
+            v.set_str(err_node, v.name("accessibilityLiveRegion"), "polite")
+        }
     }
 }
 

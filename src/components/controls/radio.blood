@@ -8,11 +8,13 @@ const RADIO_DETAIL: native.Style = native.Style { font_size: 14.0, line_height: 
 pub struct RadioOption {
     pub title: str
     pub detail: str = ""
+    pub disabled: bool = false
 }
 
-@derive(Copy, Eq)
+@derive(Eq)
 pub struct RadioOptions {
     pub tint: native.Color = BLOOD
+    pub error: str = ""
     pub disabled: bool = false
     pub dark: Option<bool> = .None
 }
@@ -46,20 +48,34 @@ pub fn radio<Msg>(
     if !label.is_empty() {
         v.text("label", label, native.Style { color: ink, ..RADIO_GROUP_LABEL })
     }
+    let has_error = !opts.error.is_empty()
+    if has_error {
+        input_error("error", opts.error, dark, mut v)
+    }
     for i in 0..options.len() {
         let on = picked == .Some(i)
+        let off = opts.disabled || options[i].disabled
         let one = v.begin("$i", native.V_VIEW, native.Style {
             dir: .Row
             align: .Start
             gap: 12.0
             min_height: 48.0
             padding_y: 12.0
-            press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+            opacity: if options[i].disabled && !opts.disabled { 0.5 } else { native.UNSET }
+            press_opacity: if off { native.UNSET } else { 0.6 }
         })
-        if !opts.disabled { v.on_press(send(i)) }
+        if !off { v.on_press(send(i)) }
         v.set_str(one, native.K_ACCESSIBILITY_ROLE, "radio")
         v.label(if options[i].detail.is_empty() { options[i].title.clone() } else { "${options[i].title}, ${options[i].detail}" })
-        v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":${opts.disabled}}")
+        v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":$off}")
+        if on && v.env.platform is .Android { v.set_str(one, v.name("accessibilityLiveRegion"), "polite") }
+        let ring_color = if !off && !on && has_error {
+            error_for(dark)
+        } else if on {
+            accent
+        } else {
+            ink.fade(0.50)
+        }
         // Keep the ring centered against the first line when font scaling increases line height.
         let _ = v.begin("ring", native.V_VIEW, native.Style {
             margin_top: 12.0 * (v.env.font_scale - 1.0)
@@ -70,7 +86,7 @@ pub fn radio<Msg>(
             justify: .Center
             radius: 12.0
             border_width: 2.0
-            border_color: if on { accent } else { ink.fade(0.50) }
+            border_color: ring_color
         })
         if on {
             v.space("dot", native.Style { width: 12.0, height: 12.0, radius: 6.0, background: accent })

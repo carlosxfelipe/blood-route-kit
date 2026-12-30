@@ -141,21 +141,51 @@ test "explore screen showcases all app components" {
     t.tap("$scroll/checkbox_card/agree")
     assert !t.app.state.explore_checkbox
     assert t.prop("$scroll/checkbox_card/agree", "accessibilityState") == "{\"checked\":false,\"disabled\":false}"
+    assert t.prop("$scroll/checkbox_card/partial", "accessibilityState") == "{\"checked\":\"mixed\",\"disabled\":false}"
+    t.tap("$scroll/checkbox_card/partial")
+    assert t.app.state.explore_check_part == .On
+    assert t.text("$scroll/checkbox_card/required/texts/error/text") == "Accept to continue"
+    t.tap("$scroll/checkbox_card/required")
+    assert t.app.state.explore_required
+    assert !t.has("$scroll/checkbox_card/required/texts/error")
+    t.tap("$scroll/checkbox_card/required")
+    assert !t.app.state.explore_required
+    assert t.text("$scroll/checkbox_card/required/texts/error/text") == "Accept to continue"
+    assert t.prop("$scroll/checkbox_card/locked", "accessibilityState") == "{\"checked\":true,\"disabled\":true}"
 
     assert t.text("$scroll/radio_title") == "Radio"
     assert t.prop("$scroll/radio_card/sync/0", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+    assert t.prop("$scroll/radio_card/sync/2", "accessibilityState") == "{\"checked\":false,\"disabled\":true}"
     t.tap("$scroll/radio_card/sync/1")
     assert t.app.state.explore_radio == 1
     assert t.prop("$scroll/radio_card/sync/1", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+    t.tap("$scroll/radio_card/sync/2")
+    assert t.app.state.explore_radio == 1
+    assert t.text("$scroll/radio_error_card/region/error/text") == "Select a region"
+    t.tap("$scroll/radio_error_card/region/0")
+    assert t.app.state.explore_radio_region == .Some(0)
+    assert !t.has("$scroll/radio_error_card/region/error")
 
     assert t.text("$scroll/stepper_title") == "Stepper"
     assert t.text("$scroll/stepper_card/retries/control/value") == "2"
+    assert t.prop("$scroll/stepper_card/locked_stepper", "opacity") == "0.5"
     t.tap("$scroll/stepper_card/retries/control/more")
     assert t.app.state.explore_stepper == 3
     assert t.text("$scroll/stepper_card/retries/control/value") == "3"
 
     assert t.text("$scroll/select_title") == "Select"
     assert t.text("$scroll/quality/box/value") == "Choose quality"
+    assert t.text("$scroll/quality_error/error/text") == "Please select a region"
+    assert t.prop("$scroll/quality_disabled", "accessibilityState") == "{\"disabled\":true}"
+    t.tap("$scroll/quality_error")
+    assert t.app.state.explore_region_select_open
+    assert !t.app.state.explore_select_open
+    assert t.has("app/tabs/explore/explore/explore_region_sheet")
+    t.tap("app/tabs/explore/explore/explore_region_sheet/page/options/1")
+    assert !t.app.state.explore_region_select_open
+    assert t.app.state.explore_region_select == .Some(1)
+    assert t.text("$scroll/quality_error/box/value") == "EU West"
+    assert !t.has("$scroll/quality_error/error")
     t.tap("$scroll/quality")
     assert t.app.state.explore_select_open
     assert t.has("app/tabs/explore/explore/explore_select_sheet")
@@ -200,7 +230,10 @@ test "explore screen showcases all app components" {
     assert !t.has("$scroll/accordion_card/platforms/body")
 
     assert t.text("$scroll/tabs_title") == "Tabs"
-    assert t.prop("$scroll/tabs_card/strip/0", "accessibilityState") == "{\"selected\":true}"
+    assert t.prop("$scroll/tabs_card/strip/0", "accessibilityState") == "{\"selected\":true,\"disabled\":false}"
+    assert t.prop("$scroll/tabs_card/strip/3", "accessibilityState") == "{\"selected\":false,\"disabled\":true}"
+    t.tap("$scroll/tabs_card/strip/3")
+    assert t.app.state.explore_tabs == 0
     t.tap("$scroll/tabs_card/strip/2")
     assert t.app.state.explore_tabs == 2
     assert t.text("$scroll/tabs_card/panel/content") == "All Blood & Blood Native checks passing."
@@ -245,6 +278,19 @@ test "explore screen showcases all app components" {
     assert t.app.state.explore_password == "secret"
     assert t.app.state.explore_password_visible
     assert t.prop("$scroll/password/container/input", "secureTextEntry") == "false"
+    assert t.text("$scroll/email_error/error") == "Enter a valid email address"
+    t.type_text("$scroll/email_error/container/input", "carlos@blood.dev")
+    assert !t.has("$scroll/email_error/error")
+    assert t.prop("$scroll/notes/container/input", "multiline") == "true"
+    assert t.prop("$scroll/handle_disabled/container/input", "editable") == "false"
+    assert t.prop("$scroll/search_disabled/input", "accessibilityState") == "{\"disabled\":true}"
+    assert t.prop("$scroll/bordered_card", "borderWidth") == "1.0"
+    assert t.prop("$scroll/disabled_card", "accessibilityState") == "{\"disabled\":true}"
+    assert t.prop("$scroll/items_card/locked_item", "accessibilityState") == "{\"disabled\":true}"
+    assert t.prop("$scroll/accordion_card/locked/head", "accessibilityState") == "{\"expanded\":false,\"disabled\":true}"
+    assert t.prop("$scroll/icons_card/actions/locked", "accessibilityState") == "{\"disabled\":true}"
+    assert t.text("$scroll/neutral_banner/words/texts/title") == "Heads Up"
+    assert t.text("$scroll/danger_banner/words/texts/title") == "Sync Failed"
 
     assert t.text("$scroll/bottom_sheet_title") == "Bottom Sheet"
     t.tap("$scroll/bottom_sheet_card/footer/open")
