@@ -293,6 +293,45 @@ test "explore screen showcases all app components" {
     assert t.text("$scroll/neutral_banner/words/texts/title") == "Heads Up"
     assert t.text("$scroll/danger_banner/words/texts/title") == "Sync Failed"
 
+    assert t.text("$scroll/notes/error_wrap/count/text") == "0/140"
+    t.type_text("$scroll/code_card/otp/line/input", "1234")
+    assert t.app.state.explore_code == "1234"
+    assert t.text("$scroll/code_card/otp_error/error/text") == "Code expired"
+    assert t.prop("$scroll/code_card/otp_disabled", "opacity") == "0.6"
+    assert t.text("$scroll/editable_card/route_error/note/error/text") == "Name already in use"
+    assert t.prop("$scroll/editable_card/route_disabled", "opacity") == "0.6"
+    t.tap("$scroll/rating_card/score/stars/5")
+    assert t.app.state.explore_rating == 5
+    assert t.text("$scroll/rating_card/score_error/error/text") == "Select a rating"
+    assert t.prop("$scroll/rating_card/score_disabled", "opacity") == "0.5"
+    t.tap("$scroll/slider_card/zoom/line/more")
+    assert t.app.state.explore_slide.value == 50
+    assert t.prop("$scroll/slider_card/zoom_disabled", "opacity") == "0.6"
+    t.tap("$scroll/calendar_card/cal/w2/d15")
+    assert t.app.state.explore_cal_picked == .Some(Day { year: 2026, month: 12, day: 15 })
+    t.tap("$scroll/steps_card/actions/next")
+    assert t.app.state.explore_step == 2
+    assert t.text("$scroll/steps_card/flow/words/title") == "Review"
+
+    t.tap("$scroll/city")
+    assert t.app.state.explore_city_open
+    t.type_text("app/tabs/explore/explore/explore_combobox_sheet/page/find/input", "sao")
+    t.tap("app/tabs/explore/explore/explore_combobox_sheet/page/options/0")
+    assert !t.app.state.explore_city_open
+    assert t.text("$scroll/city/box/value") == "São Paulo"
+
+    t.tap("$scroll/menu_card/row/more")
+    assert t.app.state.explore_menu_open
+    assert t.prop("app/tabs/explore/explore/explore_menu_sheet/page/items/2", "accessibilityState") == "{\"disabled\":true}"
+    t.tap("app/tabs/explore/explore/explore_menu_sheet/page/items/0")
+    assert !t.app.state.explore_menu_open
+    assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Edit selected"
+    t.tap("app/tabs/explore/explore/main/explore_toast")
+
+    t.tap("$scroll/checkpoints/Checkpoint A/grip")
+    t.tap("$scroll/checkpoints/Checkpoint C/grip")
+    assert t.app.state.explore_sort_items == ["Checkpoint B", "Checkpoint C", "Checkpoint A"]
+
     assert t.text("$scroll/bottom_sheet_title") == "Bottom Sheet"
     t.tap("$scroll/bottom_sheet_card/footer/open")
     assert t.app.state.explore_bottom_sheet

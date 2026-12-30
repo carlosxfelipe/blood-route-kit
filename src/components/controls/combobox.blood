@@ -1,0 +1,115 @@
+namespace app
+
+const COMBOBOX_ACCENTS: [[str; 2]; 18] = [
+    ["a", "àáâãäåāăą"], ["ae", "æ"], ["c", "çćĉċč"], ["d", "ďđð"], ["e", "èéêëēĕėęě"], ["g", "ĝğġģ"]
+    ["i", "ìíîïĩīĭįı"], ["l", "ĺļľł"], ["n", "ñńņň"], ["o", "òóôõöøōŏő"], ["oe", "œ"], ["r", "ŕŗř"]
+    ["s", "śŝşšș"], ["ss", "ß"], ["t", "ţťț"], ["u", "ùúûüũūŭůűų"], ["y", "ýÿ"], ["z", "źżž"]
+]
+
+priv fn plain_letter(letter: str) -> str {
+    for pair in COMBOBOX_ACCENTS {
+        if pair[1].contains(letter) { return pair[0].clone() }
+    }
+    letter.clone()
+}
+
+priv fn plain_letters(text: str) -> str {
+    let plain = ""
+    for c in std.text.lower(text).chars() {
+        if c >= 0x300 && c <= 0x36F { continue }
+        if c < 0x80 {
+            std.text.push_scalar(mut plain, c)
+        } else {
+            plain.push(plain_letter(std.text.from_scalar(c)))
+        }
+    }
+    plain
+}
+
+@derive(Eq)
+pub struct ComboboxOptions {
+    pub search_placeholder: str = "Search"
+    pub empty_text: str = "Nothing found"
+    pub more_text: str = "Search to see the others"
+    pub max_shown: u64 = 60
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn combobox_dark<Msg>(opts: ComboboxOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Searchable option sheet built on `bottom_sheet` and `search`, with accent-insensitive matching.
+pub fn combobox_sheet<Msg: std.Clone + std.Storable>(
+    key: str,
+    title: str,
+    options: Vec<str>,
+    picked: Option<u64>,
+    find: str,
+    move close: Msg,
+    opts: ComboboxOptions,
+    typed: |move str| -> Msg,
+    send: |u64| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = combobox_dark(opts, v)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let search_ph = opts.search_placeholder.clone()
+    let empty_text = opts.empty_text.clone()
+    let more_text = opts.more_text.clone()
+    let max_shown = std.num.max(opts.max_shown, 1)
+
+    bottom_sheet(key, title, move close, BottomSheetOptions { half: false, grabber: true, dark: .Some(dark) }, mut v) { v =>
+        let ink = ink_for(dark)
+        let line = ink.fade(0.10)
+        search("find", search_ph.clone(), find, SearchOptions { dark: .Some(dark) }, typed, mut v)
+        let want = plain_letters(find)
+        let found: u64 = 0
+        let list = v.begin("options", native.V_VIEW, native.Style {})
+        v.set_str(list, native.K_ACCESSIBILITY_ROLE, "radiogroup")
+        for i in 0..options.len() {
+            if !want.is_empty() && !plain_letters(options[i]).contains(want) { continue }
+            found += 1
+            if found > max_shown { break }
+            let on = picked == .Some(i)
+            let one = v.begin("$i", native.V_VIEW, native.Style {
+                dir: .Row
+                align: .Center
+                gap: 12.0
+                min_height: 48.0
+                padding_y: 12.0
+                border_bottom: 1.0
+                border_color: line
+                press_opacity: 0.6
+            })
+            v.on_press(send(i))
+            v.set_str(one, native.K_ACCESSIBILITY_ROLE, "radio")
+            v.label(options[i])
+            v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+            v.text("title", options[i], native.Style {
+                flex: 1.0
+                font_size: 16.0
+                line_height: 22.0
+                weight: if on { .Semibold } else { .Regular }
+                color: ink
+            })
+            if on {
+                icon("check", .Check, IconOptions { size: 22.0, color: accent }, mut v)
+            }
+            v.close()
+        }
+        v.close()
+        if found == 0 || found > max_shown {
+            let end = v.begin("end", native.V_VIEW, native.Style {})
+            let says = if found == 0 { empty_text.clone() } else { more_text.clone() }
+            v.label(says)
+            if v.env.platform is .Android { v.set_str(end, v.name("accessibilityLiveRegion"), "polite") }
+            v.text("text", says, native.Style { font_size: 14.0, line_height: 20.0, color: ink.fade(0.60) })
+            v.close()
+        }
+    }
+}

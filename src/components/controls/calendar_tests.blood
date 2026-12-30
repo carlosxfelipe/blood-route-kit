@@ -1,0 +1,70 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct CalendarTestState {
+    month: Day = Day { year: 2026, month: 12, day: 1 }
+    picked: Option<Day> = .None
+    dark: Option<bool> = .None
+}
+
+@derive(Copy, Eq)
+priv enum CalendarTestMsg {
+    Turn(Day)
+    Pick(Day)
+}
+
+priv fn draw_calendar_test(s: CalendarTestState, mut v: native.View<CalendarTestMsg>) {
+    let opts = CalendarOptions {
+        month: s.month,
+        picked: s.picked,
+        first: Day { year: 2026, month: 11, day: 10 },
+        last: Day { year: 2027, month: 1, day: 15 },
+        dark: s.dark,
+    }
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        calendar("cal", opts, { d => d.weekday() != 0 }, { d => CalendarTestMsg.Turn(d) }, { d => CalendarTestMsg.Pick(d) }, mut v)
+    }
+}
+
+priv fn on_calendar_test(mut s: CalendarTestState, move msg: CalendarTestMsg, mut cmds: native.Cmds<CalendarTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Turn(m) => { s.month = m }
+        .Pick(d) => { s.picked = .Some(d) }
+    }
+}
+
+test "calendar picks days, navigates within bounds, disables closed days, and adapts to theme" {
+    let t = native.Test.open_in<CalendarTestState, CalendarTestMsg>(
+        CalendarTestState {},
+        native.Env { dark: false },
+        draw_calendar_test,
+        on_calendar_test,
+    )
+    assert t.text("root/cal/head/title/text") == "December 2026"
+    assert t.prop("root/cal/head/before", "accessibilityState") == "{\"disabled\":false}"
+    assert t.prop("root/cal/head/after", "accessibilityState") == "{\"disabled\":false}"
+
+    // Dec 6, 2026 is Sunday (disabled by predicate)
+    assert t.prop("root/cal/w1/d6", "accessibilityState") == "{\"selected\":false,\"disabled\":true}"
+    t.tap("root/cal/w1/d6")
+    assert t.app.state.picked == .None
+
+    // Dec 15, 2026 is Tuesday
+    t.tap("root/cal/w2/d15")
+    assert t.app.state.picked == .Some(Day { year: 2026, month: 12, day: 15 })
+    assert t.prop("root/cal/w2/d15", "accessibilityState") == "{\"selected\":true,\"disabled\":false}"
+    assert t.prop("root/cal/w2/d15/disc", "backgroundColor") == "#${BLOOD.argb}"
+
+    t.tap("root/cal/head/before")
+    assert t.text("root/cal/head/title/text") == "November 2026"
+    assert t.prop("root/cal/head/before", "accessibilityState") == "{\"disabled\":true}"
+
+    let dark = native.Test.open_in<CalendarTestState, CalendarTestMsg>(
+        CalendarTestState { dark: .Some(true) },
+        native.Env { dark: false },
+        draw_calendar_test,
+        on_calendar_test,
+    )
+    assert dark.prop("root/cal/head/title", "color") == "#${INK_DARK.argb}"
+}

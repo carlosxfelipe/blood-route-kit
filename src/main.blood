@@ -47,6 +47,19 @@ pub struct State {
     explore_password_visible: bool = false
     explore_email: str = "invalid-email"
     explore_notes: str = ""
+    explore_code: str = ""
+    explore_edit: Edit = Edit { text: "Coastal Loop" }
+    explore_rating: u64 = 3
+    explore_slide: Slide = Slide { value: 45 }
+    explore_cal_month: Day = Day { year: 2026, month: 12, day: 1 }
+    explore_cal_picked: Option<Day> = .None
+    explore_city: Option<u64> = .None
+    explore_city_open: bool = false
+    explore_city_find: str = ""
+    explore_menu_open: bool = false
+    explore_sort_items: Vec<str> = ["Checkpoint A", "Checkpoint B", "Checkpoint C"]
+    explore_sort: Sort = Sort {}
+    explore_step: u64 = 1
     blood: BloodSim = BloodSim {}
     notifications: bool = true
     theme: ThemeMode = .System
@@ -97,6 +110,21 @@ pub enum Msg {
     ToggleExplorePassword
     SetExploreEmail(str)
     SetExploreNotes(str)
+    SetExploreCode(str)
+    SetExploreEdit(Edit)
+    SetExploreRating(u64)
+    SetExploreSlide(Slide)
+    TurnExploreCalendar(Day)
+    PickExploreCalendar(Day)
+    OpenExploreCity
+    CloseExploreCity
+    FindExploreCity(str)
+    PickExploreCity(u64)
+    OpenExploreMenu
+    CloseExploreMenu
+    PickExploreMenu(u64)
+    SortExploreItems(Sort)
+    SetExploreStep(u64)
     OpenExploreBottomSheet
     CloseExploreBottomSheet
     BloodTick
@@ -308,6 +336,68 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         .SetExploreNotes(text) => {
             s.explore_notes = move text
         }
+        .SetExploreCode(text) => {
+            s.explore_code = move text
+        }
+        .SetExploreEdit(edit) => {
+            s.explore_edit = move edit
+        }
+        .SetExploreRating(stars) => {
+            s.explore_rating = stars
+            cmds.haptic(.Select)
+        }
+        .SetExploreSlide(slide) => {
+            s.explore_slide = slide
+        }
+        .TurnExploreCalendar(month) => {
+            s.explore_cal_month = month
+            cmds.haptic(.Light)
+        }
+        .PickExploreCalendar(day) => {
+            s.explore_cal_picked = .Some(day)
+            cmds.haptic(.Select)
+        }
+        .OpenExploreCity => {
+            s.explore_city_open = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreCity => {
+            s.explore_city_open = false
+            s.explore_city_find = ""
+        }
+        .FindExploreCity(q) => {
+            s.explore_city_find = move q
+        }
+        .PickExploreCity(index) => {
+            s.explore_city = .Some(index)
+            s.explore_city_open = false
+            s.explore_city_find = ""
+            cmds.haptic(.Select)
+        }
+        .OpenExploreMenu => {
+            s.explore_menu_open = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreMenu => {
+            s.explore_menu_open = false
+        }
+        .PickExploreMenu(index) => {
+            s.explore_menu_open = false
+            let toast_msg = match index {
+                0 => "Edit selected"
+                1 => "Share selected"
+                _ => "Delete selected"
+            }
+            s.explore_toast = toast_msg
+            cmds.haptic(.Select)
+        }
+        .SortExploreItems(sort) => {
+            s.explore_sort = sort.settle(mut s.explore_sort_items)
+        }
+        .SetExploreStep(step) => {
+            s.explore_step = step
+            cmds.haptic(.Light)
+        }
         .OpenExploreBottomSheet => {
             s.explore_bottom_sheet = true
             cmds.haptic(.Select)
@@ -390,6 +480,12 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_region_select_open {
                     explore_region_sheet_overlay(s, dark, mut v)
                 }
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_city_open {
+                    explore_combobox_sheet_overlay(s, dark, mut v)
+                }
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_menu_open {
+                    explore_menu_sheet_overlay(dark, mut v)
+                }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_dialog {
                     explore_dialog_overlay(dark, mut v)
                 }
@@ -405,6 +501,12 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_region_select_open {
                 explore_region_sheet_overlay(s, dark, mut v)
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_city_open {
+                explore_combobox_sheet_overlay(s, dark, mut v)
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_menu_open {
+                explore_menu_sheet_overlay(dark, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
                 explore_dialog_overlay(dark, mut v)

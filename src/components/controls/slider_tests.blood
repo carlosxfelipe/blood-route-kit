@@ -1,0 +1,69 @@
+namespace app
+
+@derive(Eq)
+priv struct SliderTestState {
+    slide: Slide = Slide { value: 40 }
+    opts: SliderOptions = SliderOptions { width: 280.0 }
+}
+
+@derive(Copy, Eq)
+priv enum SliderTestMsg {
+    Set(Slide)
+}
+
+priv fn draw_slider_test(s: SliderTestState, mut v: native.View<SliderTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        slider("vol", "Volume", "${s.slide.value}%", s.slide, s.opts, { next => SliderTestMsg.Set(next) }, mut v)
+    }
+}
+
+priv fn on_slider_test(mut s: SliderTestState, move msg: SliderTestMsg, mut cmds: native.Cmds<SliderTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Set(next) => { s.slide = next }
+    }
+}
+
+test "slider steps within bounds, respects disabled, and adapts to light and dark mode" {
+    let t = native.Test.open_in<SliderTestState, SliderTestMsg>(
+        SliderTestState {},
+        native.Env { dark: false },
+        draw_slider_test,
+        on_slider_test,
+    )
+    assert t.text("root/vol/words/label") == "Volume"
+    assert t.text("root/vol/words/value") == "40%"
+    assert t.prop("root/vol/line/less", "accessibilityLabel") == "Decrease, Volume, 40%"
+    assert t.prop("root/vol/line/more", "accessibilityLabel") == "Increase, Volume, 40%"
+    assert t.prop("root/vol/line/track/done", "backgroundColor") == "#${BLOOD.argb}"
+    assert t.prop("root/vol/line/track/rest", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+
+    t.tap("root/vol/line/more")
+    assert t.app.state.slide.value == 45
+    assert t.text("root/vol/words/value") == "45%"
+
+    t.tap("root/vol/line/less")
+    assert t.app.state.slide.value == 40
+
+    let at_min = native.Test.open_in<SliderTestState, SliderTestMsg>(
+        SliderTestState { slide: Slide { value: 0 } },
+        native.Env { dark: false },
+        draw_slider_test,
+        on_slider_test,
+    )
+    assert at_min.prop("root/vol/line/less", "accessibilityState") == "{\"disabled\":true}"
+    at_min.tap("root/vol/line/less")
+    assert at_min.app.state.slide.value == 0
+
+    let dark = native.Test.open_in<SliderTestState, SliderTestMsg>(
+        SliderTestState { opts: SliderOptions { width: 280.0, disabled: true, dark: .Some(true) } },
+        native.Env { platform: .Android, dark: false },
+        draw_slider_test,
+        on_slider_test,
+    )
+    assert dark.prop("root/vol", "opacity") == "0.6"
+    assert dark.prop("root/vol/words/value", "accessibilityLiveRegion") == "polite"
+    assert dark.prop("root/vol/line/track/rest", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    dark.tap("root/vol/line/more")
+    assert dark.app.state.slide.value == 40
+}

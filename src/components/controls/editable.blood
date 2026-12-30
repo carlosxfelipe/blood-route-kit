@@ -1,0 +1,114 @@
+namespace app
+
+/// Persistent and in-progress draft text for `editable`.
+@derive(Eq, std.Json)
+pub struct Edit {
+    pub text: str = ""
+    pub draft: Option<str> = .None
+}
+
+@derive(Eq)
+pub struct EditableOptions {
+    pub error: str = ""
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn editable_dark<Msg>(opts: EditableOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn edit_done(draft: str) -> Edit {
+    Edit { text: draft.trim().clone() }
+}
+
+/// Inline editable text that blends into the page until focused, committing on submit or blur with undo support.
+pub fn editable<Msg: std.Storable>(
+    key: str,
+    label: str,
+    edit: Edit,
+    opts: EditableOptions,
+    send: |move Edit| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = editable_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+    let err_color = error_for(dark)
+    let has_error = !opts.error.is_empty()
+    let off = opts.disabled
+    let shown = match edit.draft {
+        .Some(draft) => draft.clone()
+        .None => edit.text.clone()
+    }
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 6.0, opacity: if off { 0.6 } else { native.UNSET } })
+    defer v.close()
+    if v.skips() { return }
+
+    let _ = v.begin("line", native.V_VIEW, native.Style { dir: .Row, align: .Center })
+    let live = !off && v.focused("input")
+    let border_w: f32 = if live {
+        1.5
+    } else if has_error && !off {
+        1.0
+    } else {
+        0.0
+    }
+    let border_c = if has_error && !off { err_color } else { accent }
+    let rim = v.begin("rim", native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: 0.0
+        bottom: 0.0
+        radius: 10.0
+        background: if live { surface_low_for(dark) } else { native.CLEAR }
+        border_width: border_w
+        border_color: border_c
+    })
+    v.set_str(rim, v.name("pointerEvents"), "none")
+    v.close()
+
+    v.field("input", shown, native.Field { return_key: .Done, editable: !off, tint: accent }, native.Style {
+        flex: 1.0
+        min_height: 48.0
+        padding_x: 12.0
+        padding_y: 12.0
+        font_size: 16.0
+        color: if off { muted } else { ink }
+    }) { move draft =>
+        send(Edit { text: edit.text.clone(), draft: .Some(move draft) })
+    }
+    let input_node = (v.tree.nodes.len() - 1).to_u32()
+    if v.env.platform is .Android { v.set_bool(input_node, native.K_MULTILINE, true) }
+    if v.env.platform is .Web { v.set_num(input_node, v.name("zIndex"), 1.0) }
+    if !off {
+        if edit.draft is .Some(draft) { v.on_submit(send(edit_done(draft))) }
+    }
+    v.set_str(input_node, native.K_ACCESSIBILITY_LABEL, label)
+    v.set_json(input_node, native.K_ACCESSIBILITY_STATE, "{\"disabled\":$off}")
+    if has_error {
+        v.set_str(input_node, native.K_ACCESSIBILITY_HINT, opts.error)
+    }
+
+    if !off {
+        if edit.draft is .Some(draft) {
+            if !live { v.after("left", 0.0, send(edit_done(draft))) }
+            if draft != edit.text {
+                icon_button("undo", .Close, "Undo, $label", send(Edit { text: edit.text.clone() }), IconOptions { size: 18.0, color: muted }, mut v)
+            }
+        }
+    }
+    v.close()
+
+    if has_error {
+        let _ = v.begin("note", native.V_VIEW, native.Style { padding_x: 12.0 })
+        input_error("error", opts.error, dark, mut v)
+        v.close()
+    }
+}

@@ -1,0 +1,92 @@
+namespace app
+
+const RATING_LABEL: native.Style = native.Style { font_size: 14.0, line_height: 20.0, weight: .Medium }
+
+@derive(Eq)
+pub struct RatingOptions {
+    pub max_stars: u64 = 5
+    pub error: str = ""
+    pub disabled: bool = false
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn rating_dark<Msg>(opts: RatingOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Accessible 1-to-N star rating selector exposing radiogroup semantics and theme colors.
+pub fn rating<Msg>(
+    key: str,
+    label: str,
+    stars: u64,
+    opts: RatingOptions,
+    send: |u64| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = rating_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.45)
+    let accent = if opts.tint.argb != 0 {
+        opts.tint
+    } else if dark {
+        BLOOD_BRIGHT
+    } else {
+        BLOOD
+    }
+    let off = opts.disabled
+    let has_error = !opts.error.is_empty()
+    let max_stars = std.num.max(opts.max_stars, 1)
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 4.0, opacity: if off { 0.5 } else { native.UNSET } })
+    defer v.close()
+    if v.skips() { return }
+    if !label.is_empty() {
+        v.text("label", label, native.Style { color: ink, ..RATING_LABEL })
+    }
+    if has_error {
+        input_error("error", opts.error, dark, mut v)
+    }
+    // Negative horizontal margin keeps the first star aligned with the label while preserving 48pt targets.
+    let row = v.begin("stars", native.V_VIEW, native.Style { dir: .Row, wrap: true, margin_x: -8.0 })
+    v.set_str(row, native.K_ACCESSIBILITY_ROLE, "radiogroup")
+    for n in 1..max_stars + 1 {
+        let full = n <= stars
+        let star = v.begin("$n", native.V_VIEW, native.Style {
+            width: 48.0
+            height: 48.0
+            align: .Center
+            justify: .Center
+            press_opacity: if off { native.UNSET } else { 0.6 }
+        })
+        if !off { v.on_press(send(n)) }
+        v.set_str(star, native.K_ACCESSIBILITY_ROLE, "radio")
+        v.label("$n of $max_stars stars")
+        v.set_json(star, native.K_ACCESSIBILITY_STATE, "{\"checked\":${n == stars},\"disabled\":$off}")
+        if n == stars && v.env.platform is .Android {
+            v.set_str(star, v.name("accessibilityLiveRegion"), "polite")
+        }
+        let color = if off {
+            muted
+        } else if full {
+            accent
+        } else if has_error {
+            error_for(dark)
+        } else {
+            muted
+        }
+        let _ = v.svg_begin("star", native.Svg { width: 28.0, height: 28.0, vb_width: 24.0, vb_height: 24.0 }, native.Style {})
+        v.path("shape", IconName.Star.path_data(), native.Shape {
+            fill: if full { .Solid(color) } else { .None }
+            stroke: .Solid(color)
+            stroke_width: 1.8
+            stroke_join: .Round
+        })
+        v.close()
+        v.close()
+    }
+    v.close()
+}

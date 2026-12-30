@@ -48,6 +48,9 @@ pub enum IconName {
     TriangleAlert
     CircleAlert
     Inbox
+    Edit
+    More
+    Grip
 }
 
 @derive(Copy, Eq)
@@ -107,6 +110,9 @@ pub fn IconName.path_data(n: IconName) -> str {
         .TriangleAlert => "M21.73 18l-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z M12 9v4 M12 17h.01"
         .CircleAlert => "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 8v4 M12 16h.01"
         .Inbox => "M22 12h-6l-2 3h-4l-2-3H2 M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"
+        .Edit => "M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z M15 5l4 4"
+        .More => "M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M19 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M5 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
+        .Grip => "M9 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M9 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M15 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z M15 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
     }
 }
 

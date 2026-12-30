@@ -1,0 +1,66 @@
+namespace app
+
+@derive(Eq)
+priv struct RatingTestState {
+    stars: u64 = 0
+    opts: RatingOptions = RatingOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum RatingTestMsg {
+    Set(u64)
+}
+
+priv fn draw_rating_test(s: RatingTestState, mut v: native.View<RatingTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        rating("score", "Route quality", s.stars, s.opts, { n => RatingTestMsg.Set(n) }, mut v)
+    }
+}
+
+priv fn on_rating_test(mut s: RatingTestState, move msg: RatingTestMsg, mut cmds: native.Cmds<RatingTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Set(n) => { s.stars = n }
+    }
+}
+
+test "rating selects stars, exposes radiogroup semantics, error, disabled, and theme" {
+    let t = native.Test.open_in<RatingTestState, RatingTestMsg>(
+        RatingTestState {},
+        native.Env { dark: false },
+        draw_rating_test,
+        on_rating_test,
+    )
+    assert t.text("root/score/label") == "Route quality"
+    assert t.prop("root/score/stars", "accessibilityRole") == "radiogroup"
+    assert t.prop("root/score/stars/3", "accessibilityRole") == "radio"
+    assert t.prop("root/score/stars/3", "accessibilityLabel") == "3 of 5 stars"
+    assert t.prop("root/score/stars/3", "accessibilityState") == "{\"checked\":false,\"disabled\":false}"
+
+    t.tap("root/score/stars/4")
+    assert t.app.state.stars == 4
+    assert t.prop("root/score/stars/4", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+    assert t.prop("root/score/stars/4/star/shape", "fill") == "#${BLOOD.argb}"
+    assert t.prop("root/score/stars/5/star/shape", "fill") == "none"
+
+    let disabled = native.Test.open_in<RatingTestState, RatingTestMsg>(
+        RatingTestState { stars: 2, opts: RatingOptions { disabled: true } },
+        native.Env { dark: false },
+        draw_rating_test,
+        on_rating_test,
+    )
+    assert disabled.prop("root/score", "opacity") == "0.5"
+    disabled.tap("root/score/stars/5")
+    assert disabled.app.state.stars == 2
+
+    let err = native.Test.open_in<RatingTestState, RatingTestMsg>(
+        RatingTestState { opts: RatingOptions { error: "Rate before submitting", dark: .Some(true) } },
+        native.Env { platform: .Android, dark: false },
+        draw_rating_test,
+        on_rating_test,
+    )
+    assert err.prop("root/score/error/icon/p", "d") == IconName.CircleAlert.path_data()
+    assert err.text("root/score/error/text") == "Rate before submitting"
+    assert err.prop("root/score/error", "accessibilityLiveRegion") == "polite"
+    assert err.prop("root/score/label", "color") == "#${INK_DARK.argb}"
+}

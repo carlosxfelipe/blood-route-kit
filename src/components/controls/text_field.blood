@@ -1,5 +1,16 @@
 namespace app
 
+/// Password autofill intent for password managers (`Current` or `New`).
+@derive(Copy, Eq)
+pub enum PasswordKind { Current, New }
+
+/// Counts Unicode scalar characters in `text`.
+pub fn text_count(text: str) -> u64 {
+    let n: u64 = 0
+    for _ in text.chars() { n += 1 }
+    n
+}
+
 @derive(Eq)
 pub struct TextFieldOptions {
     pub label: str = ""
@@ -13,6 +24,8 @@ pub struct TextFieldOptions {
     pub autocorrect: bool = true
     pub multiline: bool = false
     pub max_length: u32 = 0
+    pub show_count: bool = false
+    pub password_kind: Option<PasswordKind> = .None
     pub disabled: bool = false
     pub radius: f32 = 14.0
     pub label_background: native.Color = native.CLEAR
@@ -45,6 +58,10 @@ priv fn draw_text_field<Msg>(
     let bg = surface_low_for(dark)
     let cutout_bg = if opts.label_background.argb != 0 { opts.label_background } else { paper_for(dark) }
     let has_error = !opts.error.is_empty()
+    let has_count = opts.show_count && opts.max_length > 0
+    let count = if has_count { text_count(value) } else { 0 }
+    let over_limit = has_count && count > opts.max_length.to_u64()
+    let show_error = has_error || over_limit
     let is_multiline = opts.multiline && !secure
 
     let _ = v.begin(key, native.V_VIEW, native.Style { width_pct: 100.0 })
@@ -65,18 +82,18 @@ priv fn draw_text_field<Msg>(
     let floated = focused || !value.is_empty()
     let float_t = v.spring("float", if floated { 1.0 } else { 0.0 }, native.SNAPPY)
 
-    let border_color = if has_error {
+    let border_color = if show_error {
         err_color
     } else if focused {
         accent
     } else {
         ink.fade(0.18)
     }
-    let border_width: f32 = if focused || has_error { 1.5 } else { 1.0 }
+    let border_width: f32 = if focused || show_error { 1.5 } else { 1.0 }
     v.set_num(container, native.K_BORDER_WIDTH, border_width)
     v.set_color(container, native.K_BORDER_COLOR, border_color)
 
-    let label_color = if has_error {
+    let label_color = if show_error {
         err_color
     } else if focused {
         accent
@@ -130,7 +147,7 @@ priv fn draw_text_field<Msg>(
         secure: secure
         multiline: is_multiline
         editable: !opts.disabled
-        max_length: opts.max_length
+        max_length: if has_count { 0 } else { opts.max_length }
         tint: accent
     }, native.Style {
         flex: 1.0
@@ -143,6 +160,19 @@ priv fn draw_text_field<Msg>(
     let input_node = (v.tree.nodes.len() - 1).to_u32()
     if !opts.label.is_empty() {
         v.set_str(input_node, native.K_ACCESSIBILITY_LABEL, opts.label)
+    }
+    v.set_json(input_node, native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
+    if opts.password_kind is .Some(kind) {
+        if v.env.platform is .Ios {
+            v.set_str(input_node, native.K_TEXT_CONTENT_TYPE, if kind is .New { "newPassword" } else { "password" })
+        } else {
+            let ac = if v.env.platform is .Android {
+                if kind is .New { "password-new" } else { "password" }
+            } else {
+                if kind is .New { "new-password" } else { "current-password" }
+            }
+            v.set_str(input_node, native.K_AUTO_COMPLETE, ac)
+        }
     }
     if has_error {
         v.set_str(input_node, native.K_ACCESSIBILITY_HINT, opts.error)
@@ -169,11 +199,36 @@ priv fn draw_text_field<Msg>(
 
     v.close()
 
-    if has_error {
+    if has_error || has_count {
         v.space("error_gap", native.Style { height: 4.0 })
-        let _ = v.begin("error_wrap", native.V_VIEW, native.Style { padding_left: 4.0 })
-        input_error("error", opts.error, dark, mut v)
-        v.close()
+        if !has_count {
+            let _ = v.begin("error_wrap", native.V_VIEW, native.Style { padding_left: 4.0 })
+            input_error("error", opts.error, dark, mut v)
+            v.close()
+        } else {
+            let _ = v.begin("error_wrap", native.V_VIEW, native.Style { dir: .Row, align: .Center, justify: .Between, gap: 12.0, padding_x: 4.0 })
+            if has_error {
+                let _ = v.begin("err_box", native.V_VIEW, native.Style { flex: 1.0 })
+                input_error("error", opts.error, dark, mut v)
+                v.close()
+            } else {
+                v.space("err_spacer", native.Style { flex: 1.0 })
+            }
+            let count_node = v.begin("count", native.V_VIEW, native.Style { shrink: 0.0 })
+            v.label("$count of ${opts.max_length} characters")
+            if over_limit && v.env.platform is .Android {
+                v.set_str(count_node, v.name("accessibilityLiveRegion"), "polite")
+            }
+            v.text("text", "$count/${opts.max_length}", native.Style {
+                font_size: 13.0
+                line_height: 18.0
+                tabular: true
+                weight: if over_limit { .Bold } else { .Regular }
+                color: if over_limit { err_color } else { muted }
+            })
+            v.close()
+            v.close()
+        }
     }
 }
 
@@ -198,5 +253,9 @@ pub fn text_field_password<Msg>(
     send: |move str| -> Msg,
     mut v: native.View<Msg>,
 ) {
-    draw_text_field(key, value, opts, !revealed, revealed, true, .Some(move on_toggle), send, mut v)
+    let pw_kind: Option<PasswordKind> = match opts.password_kind {
+        .Some(k) => .Some(k)
+        .None => .Some(.Current)
+    }
+    draw_text_field(key, value, TextFieldOptions { password_kind: pw_kind, ..opts.clone() }, !revealed, revealed, true, .Some(move on_toggle), send, mut v)
 }

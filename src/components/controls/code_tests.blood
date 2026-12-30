@@ -1,0 +1,63 @@
+namespace app
+
+@derive(Eq)
+priv struct CodeTestState {
+    value: str = ""
+    opts: CodeOptions = CodeOptions { length: 4 }
+}
+
+@derive(Eq)
+priv enum CodeTestMsg {
+    Typed(str)
+}
+
+priv fn draw_code_test(s: CodeTestState, mut v: native.View<CodeTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        code("otp", "Verification code", s.value, s.opts, { move text => CodeTestMsg.Typed(move text) }, mut v)
+    }
+}
+
+priv fn on_code_test(mut s: CodeTestState, move msg: CodeTestMsg, mut cmds: native.Cmds<CodeTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Typed(text) => { s.value = move text }
+    }
+}
+
+test "code filters non-digits, renders boxes, error, disabled, and theme colors" {
+    let t = native.Test.open_in<CodeTestState, CodeTestMsg>(
+        CodeTestState {},
+        native.Env { dark: false },
+        draw_code_test,
+        on_code_test,
+    )
+    assert t.text("root/otp/label") == "Verification code"
+    assert t.prop("root/otp/line/input", "accessibilityLabel") == "Verification code, 4 digits"
+    assert t.prop("root/otp/line/input", "accessibilityState") == "{\"disabled\":false}"
+    assert t.prop("root/otp/line/boxes/0", "backgroundColor") == "#${native.WHITE.argb}"
+
+    t.type_text("root/otp/line/input", "12-a345")
+    assert t.app.state.value == "1234"
+    assert t.text("root/otp/line/boxes/0/digit") == "1"
+    assert t.text("root/otp/line/boxes/3/digit") == "4"
+
+    let err = native.Test.open_in<CodeTestState, CodeTestMsg>(
+        CodeTestState { opts: CodeOptions { length: 4, error: "Invalid code" } },
+        native.Env { dark: false },
+        draw_code_test,
+        on_code_test,
+    )
+    assert err.prop("root/otp/line/boxes/0", "borderColor") == "#${ERROR_LIGHT.argb}"
+    assert err.prop("root/otp/error/icon/p", "d") == IconName.CircleAlert.path_data()
+    assert err.text("root/otp/error/text") == "Invalid code"
+
+    let dark = native.Test.open_in<CodeTestState, CodeTestMsg>(
+        CodeTestState { value: "9", opts: CodeOptions { length: 4, disabled: true, dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_code_test,
+        on_code_test,
+    )
+    assert dark.prop("root/otp", "opacity") == "0.6"
+    assert dark.prop("root/otp/line/input", "accessibilityState") == "{\"disabled\":true}"
+    assert dark.prop("root/otp/line/boxes/0", "backgroundColor") == "#${PAPER_DARK.argb}"
+}

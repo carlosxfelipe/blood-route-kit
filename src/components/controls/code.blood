@@ -1,0 +1,133 @@
+namespace app
+
+const CODE_LABEL: native.Style = native.Style { font_size: 14.0, line_height: 20.0, weight: .Medium }
+const CODE_DIGIT: native.Style = native.Style { font_size: 22.0, line_height: 28.0, weight: .Semibold, tabular: true }
+
+@derive(Eq)
+pub struct CodeOptions {
+    pub length: u64 = 6
+    pub error: str = ""
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn code_dark<Msg>(opts: CodeOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn only_digits(text: str, most: u64) -> str {
+    let kept = ""
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b >= 48 && b <= 57 && kept.len() < most {
+            kept.push(text[i..i + 1])
+        }
+    }
+    kept
+}
+
+/// One-time numeric verification code input with individual digit boxes over a single accessible field.
+pub fn code<Msg: std.Storable>(
+    key: str,
+    label: str,
+    value: str,
+    opts: CodeOptions,
+    send: |move str| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = code_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+    let bg = surface_low_for(dark)
+    let err_color = error_for(dark)
+    let has_error = !opts.error.is_empty()
+    let off = opts.disabled
+    let length = std.num.max(opts.length, 1)
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 8.0, opacity: if off { 0.6 } else { native.UNSET } })
+    defer v.close()
+    if v.skips() { return }
+    if !label.is_empty() {
+        v.text("label", label, native.Style { color: ink, ..CODE_LABEL })
+    }
+
+    let line = v.begin("line", native.V_VIEW, native.Style { max_width: 64.0 * length.to_f32() - 8.0 })
+    // Digits run left-to-right in every locale.
+    v.set_str(line, v.name("direction"), "ltr")
+    let live = v.focused("input")
+    let shown = only_digits(value, length)
+    let digits = shown.len()
+
+    let boxes = v.begin("boxes", native.V_VIEW, native.Style { dir: .Row, gap: 8.0 })
+    v.set_str(boxes, v.name("importantForAccessibility"), "no-hide-descendants")
+    v.set_bool(boxes, v.name("accessibilityElementsHidden"), true)
+    for i in 0..length {
+        let here = !off && live && (i == digits || (i + 1 == length && digits == length))
+        let box_bg = if off { paper_for(dark) } else { bg }
+        let border_color = if off {
+            ink.fade(0.18)
+        } else if has_error {
+            err_color
+        } else if here {
+            accent
+        } else {
+            ink.fade(0.18)
+        }
+        let _ = v.begin("$i", native.V_VIEW, native.Style {
+            flex: 1.0
+            min_height: 56.0
+            align: .Center
+            justify: .Center
+            radius: 14.0
+            background: box_bg
+            border_width: if here || (has_error && !off) { 1.5 } else { 1.0 }
+            border_color: border_color
+        })
+        if i < digits {
+            v.text("digit", shown[i..i + 1], native.Style { color: if off { muted } else { ink }, ..CODE_DIGIT })
+        }
+        v.close()
+    }
+    v.close()
+
+    let ghost = bg.fade(0.01)
+    v.field("input", value, native.Field { keyboard: .Number, autocorrect: false, editable: !off, tint: ghost }, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: 0.0
+        bottom: 0.0
+        font_size: 16.0
+        color: ghost
+    }, { move text =>
+        let kept = only_digits(text, length)
+        send(move kept)
+    })
+    let input = (v.tree.nodes.len() - 1).to_u32()
+    v.set_bool(input, v.name("caretHidden"), true)
+    if v.env.platform is .Ios {
+        v.set_str(input, native.K_TEXT_CONTENT_TYPE, "oneTimeCode")
+    } else {
+        v.set_str(input, native.K_AUTO_COMPLETE, if v.env.platform is .Android { "sms-otp" } else { "one-time-code" })
+    }
+    let acc_name = "$label, $length digits"
+    v.set_str(input, native.K_ACCESSIBILITY_LABEL, acc_name)
+    v.set_json(input, native.K_ACCESSIBILITY_STATE, "{\"disabled\":$off}")
+    let hint = if v.env.platform is .Android && !value.is_empty() {
+        if has_error { "$acc_name, ${opts.error}" } else { acc_name }
+    } else {
+        opts.error.clone()
+    }
+    if !hint.is_empty() {
+        v.set_str(input, native.K_ACCESSIBILITY_HINT, hint)
+    }
+    v.close()
+
+    if has_error {
+        input_error("error", opts.error, dark, mut v)
+    }
+}

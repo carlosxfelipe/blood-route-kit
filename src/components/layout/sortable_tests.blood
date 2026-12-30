@@ -1,0 +1,64 @@
+namespace app
+
+@derive(Eq)
+priv struct SortableTestState {
+    items: Vec<str> = ["First", "Second", "Third"]
+    sort: Sort = Sort {}
+    opts: SortableOptions = SortableOptions {}
+}
+
+@derive(Eq)
+priv enum SortableTestMsg {
+    Sorted(Sort)
+}
+
+priv fn draw_sortable_test(s: SortableTestState, mut v: native.View<SortableTestMsg>) {
+    let rows: Vec<SortRow> = []
+    for item in s.items {
+        rows.push(SortRow { key: item.clone(), name: item.clone() })
+    }
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        sortable("list", rows, s.sort, s.opts, { move next => SortableTestMsg.Sorted(move next) }, mut v) { v, i =>
+            card_title("title", s.items[i], CardOptions { dark: s.opts.dark }, mut v)
+        }
+    }
+}
+
+priv fn on_sortable_test(mut s: SortableTestState, move msg: SortableTestMsg, mut cmds: native.Cmds<SortableTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Sorted(next) => { s.sort = next.settle(mut s.items) }
+    }
+}
+
+test "sortable reorders via accessible grip taps, respects borderless default, and adapts to dark mode" {
+    let t = native.Test.open_in<SortableTestState, SortableTestMsg>(
+        SortableTestState {},
+        native.Env { platform: .Android, dark: false },
+        draw_sortable_test,
+        on_sortable_test,
+    )
+    assert t.prop("root/list/First", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("root/list/First", "borderWidth") == ""
+    assert t.prop("root/list/First/grip", "accessibilityLabel") == "Move First"
+    assert t.prop("root/list/said", "accessibilityLiveRegion") == "polite"
+
+    t.tap("root/list/First/grip")
+    assert t.app.state.sort.row == "First"
+    assert t.prop("root/list/First", "borderColor") == "#${BLOOD.argb}"
+    assert t.prop("root/list/Third/grip", "accessibilityLabel") == "Put First at position 3"
+
+    t.tap("root/list/Third/grip")
+    assert t.app.state.items == ["Second", "Third", "First"]
+    assert t.app.state.sort.row == ""
+    assert t.app.state.sort.drop == .None
+
+    let dark = native.Test.open_in<SortableTestState, SortableTestMsg>(
+        SortableTestState { opts: SortableOptions { bordered: true, dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_sortable_test,
+        on_sortable_test,
+    )
+    assert dark.prop("root/list/Second", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("root/list/Second", "borderWidth") == "1.0"
+}

@@ -1,0 +1,73 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct MenuTestState {
+    open: bool = true
+    picked: Option<u64> = .None
+    opts: MenuOptions = MenuOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum MenuTestMsg {
+    Close
+    Pick(u64)
+}
+
+priv fn draw_menu_test(s: MenuTestState, mut v: native.View<MenuTestMsg>) {
+    let actions: Vec<MenuItem> = [
+        MenuItem { title: "Edit", icon: .Some(.Edit) }
+        MenuItem { title: "Share", icon: .Some(.Share), disabled: true }
+        MenuItem { title: "Delete", icon: .Some(.Trash), danger: true }
+    ]
+    v.stack("stack") { v =>
+        v.screen("page", native.Screen { header: false }) { _ => }
+        if s.open && !(v.env.platform is .Web) {
+            menu_sheet("actions", "Route actions", actions, MenuTestMsg.Close, s.opts, { i => MenuTestMsg.Pick(i) }, mut v)
+        }
+    }
+    if s.open && v.env.platform is .Web {
+        menu_sheet("actions", "Route actions", actions, MenuTestMsg.Close, s.opts, { i => MenuTestMsg.Pick(i) }, mut v)
+    }
+}
+
+priv fn on_menu_test(mut s: MenuTestState, move msg: MenuTestMsg, mut cmds: native.Cmds<MenuTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Close => { s.open = false }
+        .Pick(i) => {
+            s.picked = .Some(i)
+            s.open = false
+        }
+    }
+}
+
+test "menu_sheet renders items, danger tint, disabled state, and web/dark theme" {
+    let t = native.Test.open_in<MenuTestState, MenuTestMsg>(
+        MenuTestState {},
+        native.Env { dark: false },
+        draw_menu_test,
+        on_menu_test,
+    )
+    assert t.prop("stack/actions/page/items", "accessibilityRole") == "menu"
+    assert t.prop("stack/actions/page/items/0", "accessibilityRole") == "menuitem"
+    assert t.prop("stack/actions/page/items/0/icon/p", "d") == IconName.Edit.path_data()
+    assert t.prop("stack/actions/page/items/1", "accessibilityState") == "{\"disabled\":true}"
+    assert t.prop("stack/actions/page/items/2/title", "color") == "#${ERROR_LIGHT.argb}"
+
+    t.tap("stack/actions/page/items/1")
+    assert t.app.state.picked == .None
+    assert t.app.state.open
+
+    t.tap("stack/actions/page/items/2")
+    assert t.app.state.picked == .Some(2)
+    assert !t.app.state.open
+
+    let web_dark = native.Test.open_in<MenuTestState, MenuTestMsg>(
+        MenuTestState { opts: MenuOptions { dark: .Some(true) } },
+        native.Env { platform: .Web, dark: false },
+        draw_menu_test,
+        on_menu_test,
+    )
+    assert web_dark.prop("actions/panel", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert web_dark.prop("actions/panel/page/items/2/title", "color") == "#${ERROR_DARK.argb}"
+}

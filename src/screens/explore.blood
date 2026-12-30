@@ -233,6 +233,7 @@ priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v:
             hint: "Write route notes..."
             multiline: true
             max_length: 140
+            show_count: true
             dark: .Some(dark)
         },
         { move text => Msg.SetExploreNotes(move text) },
@@ -635,6 +636,9 @@ priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, mut v: nativ
                 ("triangle_alert", IconName.TriangleAlert)
                 ("circle_alert", IconName.CircleAlert)
                 ("inbox", IconName.Inbox)
+                ("edit", IconName.Edit)
+                ("more", IconName.More)
+                ("grip", IconName.Grip)
             ] {
                 v.col(k, native.Style { width: tile_w, height: tile_h, radius: 12.0, justify: .Center, align: .Center, background: high }) { v =>
                     icon("svg", ic, IconOptions { size: 20.0, color: icon_ink }, mut v)
@@ -701,6 +705,162 @@ pub fn explore_region_sheet_overlay(s: State, dark: bool, mut v: native.View<Msg
     )
 }
 
+priv fn explore_city_options() -> Vec<str> {
+    ["São Paulo", "Rio de Janeiro", "Belo Horizonte", "Curitiba", "Porto Alegre", "Florianópolis", "Salvador", "Recife"]
+}
+
+/// Renders the Explore searchable combobox sheet overlay.
+pub fn explore_combobox_sheet_overlay(s: State, dark: bool, mut v: native.View<Msg>) {
+    combobox_sheet(
+        "explore_combobox_sheet",
+        "Destination city",
+        explore_city_options(),
+        s.explore_city,
+        s.explore_city_find,
+        Msg.CloseExploreCity,
+        ComboboxOptions { dark: .Some(dark) },
+        { move q => Msg.FindExploreCity(move q) },
+        { i => Msg.PickExploreCity(i) },
+        mut v,
+    )
+}
+
+/// Renders the Explore contextual action menu sheet overlay.
+pub fn explore_menu_sheet_overlay(dark: bool, mut v: native.View<Msg>) {
+    menu_sheet(
+        "explore_menu_sheet",
+        "Route actions",
+        [
+            MenuItem { title: "Edit route", icon: .Some(.Edit) }
+            MenuItem { title: "Share route", icon: .Some(.Share) }
+            MenuItem { title: "Archive route", icon: .Some(.Inbox), disabled: true }
+            MenuItem { title: "Delete route", icon: .Some(.Trash), danger: true }
+        ],
+        Msg.CloseExploreMenu,
+        MenuOptions { dark: .Some(dark) },
+        { i => Msg.PickExploreMenu(i) },
+        mut v,
+    )
+}
+
+priv fn draw_explore_code(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("code_title", "Code (OTP)", ink, mut v)
+    card("code_card", CardOptions { gap: 14.0, dark: .Some(dark) }, mut v) { v =>
+        code("otp", "Verification code", s.explore_code, CodeOptions { length: 4, dark: .Some(dark) }, { move t => Msg.SetExploreCode(move t) }, mut v)
+        divider("div_a", DividerOptions { dark: .Some(dark) }, mut v)
+        code("otp_error", "Security PIN", "12", CodeOptions { length: 4, error: "Code expired", dark: .Some(dark) }, { move _ => Msg.ExploreTap }, mut v)
+        divider("div_b", DividerOptions { dark: .Some(dark) }, mut v)
+        code("otp_disabled", "Locked code", "9042", CodeOptions { length: 4, disabled: true, dark: .Some(dark) }, { move _ => Msg.ExploreTap }, mut v)
+    }
+}
+
+priv fn draw_explore_editable(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("editable_title", "Editable", ink, mut v)
+    card("editable_card", CardOptions { padding_y: 8.0, padding_x: 8.0, gap: 6.0, dark: .Some(dark) }, mut v) { v =>
+        let title_err = if s.explore_edit.text.trim().is_empty() { "Route name cannot be empty" } else { "" }
+        editable("route_title", "Route name", s.explore_edit, EditableOptions { error: title_err, dark: .Some(dark) }, { move next => Msg.SetExploreEdit(move next) }, mut v)
+        divider("div_a", DividerOptions { dark: .Some(dark) }, mut v)
+        editable("route_error", "Required label", Edit { text: "" }, EditableOptions { error: "Name already in use", dark: .Some(dark) }, { move _ => Msg.ExploreTap }, mut v)
+        divider("div_b", DividerOptions { dark: .Some(dark) }, mut v)
+        editable("route_disabled", "Locked label", Edit { text: "Read-only title" }, EditableOptions { disabled: true, dark: .Some(dark) }, { move _ => Msg.ExploreTap }, mut v)
+    }
+}
+
+priv fn draw_explore_rating(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("rating_title", "Rating", ink, mut v)
+    card("rating_card", CardOptions { gap: 12.0, dark: .Some(dark) }, mut v) { v =>
+        rating("score", "Route rating", s.explore_rating, RatingOptions { dark: .Some(dark) }, { n => Msg.SetExploreRating(n) }, mut v)
+        divider("div_a", DividerOptions { dark: .Some(dark) }, mut v)
+        rating("score_error", "Required rating", 0, RatingOptions { error: "Select a rating", dark: .Some(dark) }, { _ => Msg.ExploreTap }, mut v)
+        divider("div_b", DividerOptions { dark: .Some(dark) }, mut v)
+        rating("score_disabled", "Locked rating", 4, RatingOptions { disabled: true, dark: .Some(dark) }, { _ => Msg.ExploreTap }, mut v)
+    }
+}
+
+priv fn draw_explore_slider(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("slider_title", "Slider", ink, mut v)
+    let avail = std.num.max(v.env.width - v.env.left - v.env.right - 64.0, 220.0)
+    card("slider_card", CardOptions { gap: 12.0, dark: .Some(dark) }, mut v) { v =>
+        slider("zoom", "Map zoom", "${s.explore_slide.value}%", s.explore_slide, SliderOptions { width: avail, dark: .Some(dark) }, { next => Msg.SetExploreSlide(next) }, mut v)
+        divider("div_a", DividerOptions { dark: .Some(dark) }, mut v)
+        slider("zoom_disabled", "Locked zoom", "60%", Slide { value: 60 }, SliderOptions { width: avail, disabled: true, dark: .Some(dark) }, { _ => Msg.ExploreTap }, mut v)
+    }
+}
+
+priv fn draw_explore_calendar(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("calendar_title", "Calendar", ink, mut v)
+    card("calendar_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        calendar(
+            "cal",
+            CalendarOptions {
+                month: s.explore_cal_month
+                picked: s.explore_cal_picked
+                first: Day { year: 2026, month: 1, day: 1 }
+                last: Day { year: 2027, month: 12, day: 31 }
+                dark: .Some(dark)
+            },
+            { d => d.weekday() != 0 },
+            { d => Msg.TurnExploreCalendar(d) },
+            { d => Msg.PickExploreCalendar(d) },
+            mut v,
+        )
+        if s.explore_cal_picked is .Some(d) {
+            v.space("cal_gap", native.Style { height: 8.0 })
+            card_text("picked_label", "Selected: ${day_text(d)}", CardOptions { dark: .Some(dark) }, mut v)
+        }
+    }
+}
+
+priv fn draw_explore_combobox(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("combobox_title", "Combobox", ink, mut v)
+    let cities = explore_city_options()
+    let shown = match s.explore_city {
+        .Some(i) => cities[i]
+        .None => ""
+    }
+    select("city", "Destination city", shown, Msg.OpenExploreCity, SelectOptions { hint: "Search cities", dark: .Some(dark) }, mut v)
+}
+
+priv fn draw_explore_menu(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("menu_title", "Menu", ink, mut v)
+    card("menu_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        v.row("row", native.Style { align: .Center, justify: .Between, gap: 12.0, margin_right: -10.0 }) { v =>
+            v.col("meta", native.Style { flex: 1.0, gap: 2.0 }) { v =>
+                let opts = CardOptions { dark: .Some(dark) }
+                card_title("title", "Contextual Menu", opts, mut v)
+                card_text("text", "Actions sheet with normal and destructive rows.", opts, mut v)
+            }
+            icon_button("more", .More, "Route actions", Msg.OpenExploreMenu, IconOptions { size: 22.0, color: ink_for(dark) }, mut v)
+        }
+    }
+}
+
+priv fn draw_explore_sortable(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("sortable_title", "Sortable", ink, mut v)
+    let rows: Vec<SortRow> = []
+    for item in s.explore_sort_items {
+        rows.push(SortRow { key: item.clone(), name: item.clone() })
+    }
+    sortable("checkpoints", rows, s.explore_sort, SortableOptions { dark: .Some(dark) }, { move next => Msg.SortExploreItems(move next) }, mut v) { v, i =>
+        card_title("title", s.explore_sort_items[i], CardOptions { dark: .Some(dark) }, mut v)
+    }
+}
+
+priv fn draw_explore_steps(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("steps_title", "Steps", ink, mut v)
+    card("steps_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        let theme_dark: Option<bool> = .Some(dark)
+        steps("flow", ["Address", "Payment", "Review"], s.explore_step, StepsOptions { dark: theme_dark }, mut v)
+        v.space("steps_gap", native.Style { height: 12.0 })
+        v.row("actions", native.Style { gap: 8.0 }) { v =>
+            let prev = if s.explore_step > 0 { s.explore_step - 1 } else { 0 }
+            let next = if s.explore_step < 2 { s.explore_step + 1 } else { 2 }
+            button("back", "Back", Msg.SetExploreStep(prev), ButtonOptions { variant: .Outlined, disabled: s.explore_step == 0, height: 40.0, flex: 1.0, dark: theme_dark }, mut v)
+            button("next", "Next", Msg.SetExploreStep(next), ButtonOptions { disabled: s.explore_step >= 2, height: 40.0, flex: 1.0, dark: theme_dark }, mut v)
+        }
+    }
+}
+
 /// Renders the Explore internal bottom sheet overlay.
 pub fn explore_bottom_sheet_overlay(dark: bool, mut v: native.View<Msg>) {
     let sheet_desc = if v.env.platform is .Web {
@@ -764,8 +924,29 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
                 v.space("gap_text_field", native.Style { height: 24.0 })
                 draw_explore_text_fields(s, ink, dark, mut v)
 
+                v.space("gap_code", native.Style { height: 24.0 })
+                draw_explore_code(s, ink, dark, mut v)
+
+                v.space("gap_editable", native.Style { height: 24.0 })
+                draw_explore_editable(s, ink, dark, mut v)
+
+                v.space("gap_rating", native.Style { height: 24.0 })
+                draw_explore_rating(s, ink, dark, mut v)
+
+                v.space("gap_slider", native.Style { height: 24.0 })
+                draw_explore_slider(s, ink, dark, mut v)
+
+                v.space("gap_calendar", native.Style { height: 24.0 })
+                draw_explore_calendar(s, ink, dark, mut v)
+
+                v.space("gap_combobox", native.Style { height: 24.0 })
+                draw_explore_combobox(s, ink, dark, mut v)
+
                 v.space("gap_progress", native.Style { height: 24.0 })
                 draw_explore_progress_bar(s, ink, dark, mut v)
+
+                v.space("gap_steps", native.Style { height: 24.0 })
+                draw_explore_steps(s, ink, dark, mut v)
 
                 v.space("gap_toast", native.Style { height: 24.0 })
                 draw_explore_toast(ink, dark, mut v)
@@ -784,6 +965,12 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
 
                 v.space("gap_items", native.Style { height: 24.0 })
                 draw_explore_items(s, ink, dark, mut v)
+
+                v.space("gap_sortable", native.Style { height: 24.0 })
+                draw_explore_sortable(s, ink, dark, mut v)
+
+                v.space("gap_menu", native.Style { height: 24.0 })
+                draw_explore_menu(ink, dark, mut v)
 
                 v.space("gap_accordion", native.Style { height: 24.0 })
                 draw_explore_accordion(s, ink, dark, mut v)
@@ -818,6 +1005,12 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
         }
         if v.env.platform is .Ios && s.explore_region_select_open {
             explore_region_sheet_overlay(s, dark, mut v)
+        }
+        if v.env.platform is .Ios && s.explore_city_open {
+            explore_combobox_sheet_overlay(s, dark, mut v)
+        }
+        if v.env.platform is .Ios && s.explore_menu_open {
+            explore_menu_sheet_overlay(dark, mut v)
         }
         if v.env.platform is .Ios && s.explore_dialog {
             explore_dialog_overlay(dark, mut v)

@@ -1,0 +1,273 @@
+namespace app
+
+const SORT_GAP: f32 = 8.0
+const SORT_ROW_MIN: f32 = 58.0
+
+/// One item in `sortable`; `key` must remain stable across moves.
+pub struct SortRow {
+    pub key: str
+    pub name: str
+}
+
+/// Measured row height recorded from `onLayout`.
+@derive(Eq, std.Json)
+pub struct SortSize {
+    pub key: str
+    pub height: f32
+}
+
+/// Completed reorder operation from `from` index to `to` index.
+@derive(Copy, Eq, std.Json)
+pub struct SortDrop {
+    pub from: u64
+    pub to: u64
+}
+
+/// State held by `sortable`; call `sort.settle(mut items)` when handling updates.
+@derive(Eq, std.Json)
+pub struct Sort {
+    pub row: str = ""
+    pub held: bool = false
+    pub moving: bool = false
+    pub far: f32 = 0.0
+    pub drop: Option<SortDrop> = .None
+    pub said: str = ""
+    pub sizes: Vec<SortSize> = []
+}
+
+@derive(Copy, Eq)
+pub struct SortableOptions {
+    pub bordered: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn sortable_dark<Msg>(opts: SortableOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Moves the item at `from` to `to` inside `items`.
+pub fn move_row<T>(mut items: Vec<T>, from: u64, to: u64) {
+    if to >= items.len() { return }
+    let item = items.remove(from) catch { NotFound { .. } => return }
+    let _ = items.insert(to, move item) catch { NotFound { .. } => return }
+}
+
+/// Applies any pending `drop` to `items` and clears `drop`.
+pub fn Sort.settle<T>(s: Sort, mut items: Vec<T>) -> Sort {
+    if s.drop is .Some(drop) { move_row(mut items, drop.from, drop.to) }
+    Sort { drop: .None, ..s.clone() }
+}
+
+priv fn still_scroll<Msg>(mut v: native.View<Msg>) {
+    let at = v.parent()
+    while at != native.NONE {
+        let node = v.tree.nodes[at.to_u64()]
+        let scrolls = node.flags & native.F_SCROLL != 0
+        let up = node.parent
+        if scrolls { v.set_bool(at, native.K_SCROLL_ENABLED, false) }
+        at = up
+    }
+}
+
+priv fn sort_say(text: str, rows: Vec<SortRow>, row: u64, at: u64) -> str {
+    text.replace("{at}", "${at + 1}").replace("{all}", "${rows.len()}").replace("{name}", rows[row].name)
+}
+
+priv fn Sort.place(s: Sort, rows: Vec<SortRow>) -> u64 {
+    if s.row == "" { return rows.len() }
+    for i in 0..rows.len() {
+        if rows[i].key == s.row { return i }
+    }
+    rows.len()
+}
+
+priv fn Sort.tall(s: Sort, key: str) -> f32 {
+    for size in s.sizes {
+        if size.key == key { return size.height }
+    }
+    SORT_ROW_MIN
+}
+
+@derive(Copy, std.Json)
+priv struct SortLayout { layout: SortBox }
+
+@derive(Copy, std.Json)
+priv struct SortBox { height: f32 }
+
+priv fn Sort.measured(s: Sort, key: str, body: str) -> Sort {
+    let seen = std.json.decode<SortLayout>(body) catch { std.json.Bad { .. } => return s.clone() }
+    let sizes = s.sizes.clone()
+    sizes.retain { size => size.key != key }
+    sizes.push(SortSize { key: key.clone(), height: seen.layout.height })
+    Sort { sizes, ..s.clone() }
+}
+
+priv fn Sort.reach(s: Sort, rows: Vec<SortRow>, from: u64) -> f32 {
+    let up: f32 = 0.0
+    let down: f32 = 0.0
+    for i in 0..rows.len() {
+        if i < from {
+            up += s.tall(rows[i].key) + SORT_GAP
+        } else if i > from {
+            down += s.tall(rows[i].key) + SORT_GAP
+        }
+    }
+    std.num.clamp(s.far, -up, down)
+}
+
+priv fn Sort.lands(s: Sort, rows: Vec<SortRow>, from: u64) -> u64 {
+    let mine = s.tall(rows[from].key)
+    let to = from
+    let gone: f32 = 0.0
+    while s.far > 0.0 && to + 1 < rows.len() {
+        let next = s.tall(rows[to + 1].key)
+        if s.far <= gone + SORT_GAP + (mine + next) / 2.0 { return to }
+        gone += next + SORT_GAP
+        to += 1
+    }
+    while s.far < 0.0 && to > 0 {
+        let next = s.tall(rows[to - 1].key)
+        if -s.far <= gone + SORT_GAP + (mine + next) / 2.0 { return to }
+        gone += next + SORT_GAP
+        to -= 1
+    }
+    to
+}
+
+priv fn Sort.follow(s: Sort, rows: Vec<SortRow>, i: u64, drag: native.Drag) -> Sort {
+    let next = Sort { row: rows[i].key.clone(), moving: true, far: drag.y, ..s.clone() }
+    match drag.phase {
+        .Start | .Move => next
+        .Lift => s.dropped(rows, i, next.lands(rows, i))
+        .Cancel => s.dropped(rows, i, i)
+    }
+}
+
+priv fn Sort.press(s: Sort, rows: Vec<SortRow>, i: u64) -> Sort {
+    let from = s.place(rows)
+    if from < rows.len() { return s.dropped(rows, from, i) }
+    Sort {
+        row: rows[i].key.clone()
+        said: sort_say("{name}, picked up. Press the grip of another row to put it there, or its own to leave it.", rows, i, i)
+        sizes: s.sizes.clone()
+    }
+}
+
+priv fn Sort.dropped(s: Sort, rows: Vec<SortRow>, from: u64, to: u64) -> Sort {
+    let msg = if from == to { "{name} is back at position {at}." } else { "{name}, dropped. Position {at} of {all}." }
+    Sort {
+        drop: if from == to { .None } else { .Some(SortDrop { from, to }) }
+        said: sort_say(msg, rows, from, to)
+        sizes: s.sizes.clone()
+    }
+}
+
+/// Accessible drag-and-tap reorderable list styled with app theme card surfaces.
+pub fn sortable<Msg: std.Storable>(
+    key: str,
+    rows: Vec<SortRow>,
+    sort: Sort,
+    opts: SortableOptions,
+    send: |move Sort| -> Msg,
+    mut v: native.View<Msg>,
+    draw: |mut native.View<Msg>, u64| -> (),
+) {
+    let dark = sortable_dark(opts, v)
+    let ink = ink_for(dark)
+    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+    let bg = surface_low_for(dark)
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: SORT_GAP })
+    defer v.close()
+    if sort.held || sort.moving { still_scroll(mut v) }
+    if v.skips() { return }
+
+    let from = sort.place(rows)
+    let picked = from < rows.len()
+    let moving = picked && sort.moving
+    let to = if moving { sort.lands(rows, from) } else { from }
+
+    for i in 0..rows.len() {
+        let mine = picked && i == from
+        let step = if moving { sort.tall(rows[from].key) + SORT_GAP } else { 0.0 }
+        let aside = if moving && i > from && i <= to {
+            -step
+        } else if moving && i < from && i >= to {
+            step
+        } else {
+            0.0
+        }
+        let border_w: f32 = if mine {
+            1.5
+        } else if opts.bordered {
+            1.0
+        } else {
+            native.UNSET
+        }
+        let border_c = if mine {
+            accent
+        } else if opts.bordered {
+            ink.fade(0.10)
+        } else {
+            native.CLEAR
+        }
+
+        v.native(rows[i].key, "RCTView", "", native.Style {
+            dir: .Row
+            align: .Center
+            gap: 4.0
+            min_height: SORT_ROW_MIN
+            padding_left: 4.0
+            padding_right: 12.0
+            padding_y: 4.0
+            radius: 14.0
+            background: bg
+            border_width: border_w
+            border_color: border_c
+            z: if mine && moving { 1.0 } else { 0.0 }
+            shadow_y: if mine && moving { 8.0 } else { 0.0 }
+            shadow_blur: if mine && moving { 24.0 } else { 0.0 }
+            shadow_color: if mine && moving { native.BLACK.fade(0.18) } else { native.CLEAR }
+            move_y: if !moving { 0.0 } else if mine { sort.reach(rows, from) } else { v.spring("aside-${rows[i].key}", aside, native.SNAPPY) }
+        }) { v =>
+            v.on_event("onLayout") { move e => send(sort.measured(rows[i].key, e.body)) }
+            v.native("grip", "RCTView", "", native.Style {
+                width: 48.0
+                height: 48.0
+                shrink: 0.0
+                align: .Center
+                justify: .Center
+                radius: 10.0
+                press_opacity: 0.6
+            }) { v =>
+                v.on_event("onTouchStart") { move _ => send(Sort { held: true, ..sort.clone() }) }
+                v.on_event("onTouchEnd") { move _ => send(Sort { held: false, ..sort.clone() }) }
+                v.on_event("onTouchCancel") { move _ => send(Sort { held: false, ..sort.clone() }) }
+                v.on_drag { drag => send(sort.follow(rows, i, drag)) }
+                v.on_press(send(sort.press(rows, i)))
+                v.role(.Button)
+                v.label(if picked && !mine {
+                    sort_say("Put {name} at position {at}", rows, from, i)
+                } else {
+                    "Move ${rows[i].name}"
+                })
+                v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"selected\":$mine}")
+                let grip_color = if picked && !moving { accent } else { ink.fade(0.45) }
+                icon("dots", .Grip, IconOptions { size: 20.0, color: grip_color }, mut v)
+            }
+            v.col("content", native.Style { flex: 1.0 }) { v => draw(mut v, i) }
+        }
+    }
+
+    if v.env.platform is .Android {
+        let said = v.begin("said", native.V_VIEW, native.Style { position: .Absolute, left: 0.0, bottom: 0.0, width: 1.0, height: 1.0 })
+        v.label(sort.said)
+        v.set_str(said, v.name("accessibilityLiveRegion"), "polite")
+        v.set_str(said, v.name("importantForAccessibility"), "yes")
+        v.set_bool(said, native.K_COLLAPSABLE, false)
+        v.close()
+    }
+}

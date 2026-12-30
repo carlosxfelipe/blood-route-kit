@@ -1,0 +1,220 @@
+namespace app
+
+const CAL_WEEKDAYS: [str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const CAL_WEEKDAYS_SHORT: [str; 7] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+const CAL_MONTHS: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+/// Calendar date without time; `month` and `day` are 1-based.
+@derive(Copy, Eq, std.Json)
+pub struct Day {
+    pub year: i64
+    pub month: i64
+    pub day: i64
+}
+
+/// Converts a `native.Clock` into a `Day`.
+pub fn Day.of(clock: native.Clock) -> Day {
+    Day { year: clock.year, month: clock.month, day: clock.day }
+}
+
+/// Formats `d` for display and screen readers, e.g. `"Tuesday, December 29, 2026"`.
+pub fn day_text(d: Day) -> str {
+    "${CAL_WEEKDAYS[d.weekday()]}, ${CAL_MONTHS[(d.month - 1).to_u64()]} ${d.day}, ${d.year}"
+}
+
+priv fn cal_month_text(d: Day) -> str {
+    "${CAL_MONTHS[(d.month - 1).to_u64()]} ${d.year}"
+}
+
+priv fn Day.order(d: Day) -> i64 {
+    d.year * 10_000 + d.month * 100 + d.day
+}
+
+/// Day of week for `d`: `0` is Sunday and `6` is Saturday.
+pub fn Day.weekday(d: Day) -> u64 {
+    let shift: [i64; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+    let y = if d.month < 3 { d.year - 1 } else { d.year }
+    ((y + y / 4 - y / 100 + y / 400 + shift[(d.month - 1).to_u64()] + d.day) % 7).to_u64()
+}
+
+priv fn Day.length(d: Day) -> u64 {
+    if d.month == 2 {
+        return if d.year % 4 == 0 && (d.year % 100 != 0 || d.year % 400 == 0) { 29 } else { 28 }
+    }
+    if d.month == 4 || d.month == 6 || d.month == 9 || d.month == 11 { 30 } else { 31 }
+}
+
+/// First day of the month offset by `by` months (positive or negative).
+pub fn Day.months(d: Day, by: i64) -> Day {
+    let n = d.year * 12 + d.month - 1 + by
+    Day { year: n / 12, month: n % 12 + 1, day: 1 }
+}
+
+@derive(Eq)
+pub struct CalendarOptions {
+    pub month: Day
+    pub picked: Option<Day> = .None
+    pub first: Day
+    pub last: Day
+    pub week_start: u64 = 0
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn calendar_dark<Msg>(opts: CalendarOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn calendar_day<Msg>(
+    day: Day,
+    on: bool,
+    today: bool,
+    works: bool,
+    dark: bool,
+    accent: native.Color,
+    move msg: Msg,
+    mut v: native.View<Msg>,
+) {
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.45)
+    let cell = v.begin("d${day.day}", native.V_VIEW, native.Style {
+        flex: 1.0
+        min_height: 48.0
+        align: .Center
+        justify: .Center
+        press_opacity: if works { 0.6 } else { native.UNSET }
+    })
+    defer v.close()
+    if works { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(if today { "Today, ${day_text(day)}" } else { day_text(day) })
+    v.set_json(cell, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on,\"disabled\":${!works}}")
+    if v.skips() { return }
+
+    let disc_bg = if !on {
+        native.CLEAR
+    } else if works {
+        accent
+    } else {
+        muted
+    }
+    let _ = v.begin("disc", native.V_VIEW, native.Style {
+        min_width: 40.0
+        min_height: 40.0
+        align: .Center
+        justify: .Center
+        radius: 20.0
+        background: disc_bg
+        border_width: if today { 1.5 } else { 0.0 }
+        border_color: if on { disc_bg } else { ink.fade(0.35) }
+    })
+    v.text("text", "${day.day}", native.Style {
+        font_size: 16.0
+        line_height: 22.0
+        weight: if on || today { .Bold } else { .Regular }
+        tabular: true
+        line: if works { .None } else { .Through }
+        color: if on {
+            native.WHITE
+        } else if works {
+            ink
+        } else {
+            muted
+        }
+    })
+    v.close()
+}
+
+/// Accessible monthly calendar grid with bounded month navigation, today indicator, and day disabling.
+pub fn calendar<Msg>(
+    key: str,
+    opts: CalendarOptions,
+    open: |Day| -> bool,
+    turn: |Day| -> Msg,
+    pick: |Day| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = calendar_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 4.0 })
+    defer v.close()
+    if v.skips() { return }
+
+    let month = Day { day: 1, ..opts.month }
+    let before = month.months(-1)
+    let after = month.months(1)
+    let can_before = opts.first.order() < month.order()
+    let can_after = opts.last.order() >= after.order()
+
+    let _ = v.begin("head", native.V_VIEW, native.Style { dir: .Row, align: .Center })
+    icon_button_with(
+        "before",
+        .ChevronLeft,
+        "Previous month, ${cal_month_text(before)}",
+        !can_before,
+        turn(before),
+        IconOptions { size: 20.0, color: ink },
+        mut v,
+    )
+    let title = v.begin("title", native.V_TEXT, native.Style {
+        flex: 1.0
+        font_size: 17.0
+        line_height: 23.0
+        weight: .Semibold
+        text_align: .Center
+        color: ink
+    })
+    if v.env.platform is .Ios { v.set_bool(title, native.K_ACCESSIBLE, true) }
+    if v.env.platform is .Android { v.set_str(title, v.name("accessibilityLiveRegion"), "polite") }
+    v.role(.Header)
+    v.raw("text", cal_month_text(month))
+    v.close()
+    icon_button_with(
+        "after",
+        .ChevronRight,
+        "Next month, ${cal_month_text(after)}",
+        !can_after,
+        turn(after),
+        IconOptions { size: 20.0, color: ink },
+        mut v,
+    )
+    v.close()
+
+    let names = v.begin("names", native.V_VIEW, native.Style { dir: .Row })
+    v.set_str(names, v.name("importantForAccessibility"), "no-hide-descendants")
+    v.set_bool(names, v.name("accessibilityElementsHidden"), true)
+    for i in 0..7 {
+        v.text("$i", CAL_WEEKDAYS_SHORT[(i + opts.week_start) % 7], native.Style {
+            flex: 1.0
+            font_size: 13.0
+            line_height: 18.0
+            weight: .Medium
+            text_align: .Center
+            color: muted
+        })
+    }
+    v.close()
+
+    let today = Day.of(v.clock())
+    let blank = (month.weekday() + 7 - opts.week_start) % 7
+    let days = month.length()
+    for week in 0..(blank + days + 6) / 7 {
+        let _ = v.begin("w$week", native.V_VIEW, native.Style { dir: .Row })
+        for i in week * 7..week * 7 + 7 {
+            if i < blank || i >= blank + days {
+                v.space("b$i", native.Style { flex: 1.0 })
+                continue
+            }
+            let day = Day { day: (i - blank + 1).to_i64(), ..month }
+            let works = day.order() >= opts.first.order() && day.order() <= opts.last.order() && open(day)
+            calendar_day(day, opts.picked == .Some(day), day == today, works, dark, accent, pick(day), mut v)
+        }
+        v.close()
+    }
+}

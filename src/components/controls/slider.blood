@@ -1,0 +1,127 @@
+namespace app
+
+const SLIDER_KNOB: f32 = 28.0
+const SLIDER_BUTTON: f32 = 48.0
+const SLIDER_LABEL: native.Style = native.Style { flex: 1.0, font_size: 15.0, line_height: 21.0, weight: .Medium }
+const SLIDER_VALUE: native.Style = native.Style { font_size: 15.0, line_height: 21.0, tabular: true }
+
+/// Slider state tracking current `value` and drag-start baseline `from`.
+@derive(Copy, Eq, std.Json)
+pub struct Slide {
+    pub value: i64 = 0
+    pub from: i64 = 0
+}
+
+@derive(Eq)
+pub struct SliderOptions {
+    pub low: i64 = 0
+    pub high: i64 = 100
+    pub step: i64 = 5
+    pub width: f32 = 280.0
+    pub decrease_label: str = "Decrease"
+    pub increase_label: str = "Increase"
+    pub disabled: bool = false
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn slider_dark<Msg>(opts: SliderOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+fn SliderOptions.share(s: SliderOptions, value: i64) -> f32 {
+    if s.high <= s.low { return 0.0 }
+    (std.num.clamp(value, s.low, s.high) - s.low).to_f32() / (s.high - s.low).to_f32()
+}
+
+priv fn SliderOptions.near(s: SliderOptions, value: f32) -> i64 {
+    let step = std.num.max(s.step, 1)
+    let steps = ((value - s.low.to_f32()) / step.to_f32() + 0.5).to_i64()
+    std.num.clamp(s.low + steps * step, s.low, std.num.max(s.low, s.high))
+}
+
+fn SliderOptions.go(s: SliderOptions, value: i64, by: i64) -> Slide {
+    let to = std.num.clamp(value + by, s.low, std.num.max(s.low, s.high))
+    Slide { value: to, from: to }
+}
+
+fn SliderOptions.follow(s: SliderOptions, slide: Slide, drag: native.Drag, room: f32) -> Slide {
+    let from = if drag.phase is .Start { slide.value } else { slide.from }
+    if drag.phase is .Cancel { return Slide { value: from, from } }
+    let far = std.num.clamp(from.to_f32() + drag.x / room * (s.high - s.low).to_f32(), s.low.to_f32(), std.num.max(s.low, s.high).to_f32())
+    let value = if far >= s.high.to_f32() { s.high } else { s.near(far) }
+    Slide { value, from }
+}
+
+/// Accessible draggable slider with step buttons (`-` / `+`), tabular value readout, and theme colors.
+pub fn slider<Msg: std.Storable>(
+    key: str,
+    label: str,
+    shown: str,
+    slide: Slide,
+    opts: SliderOptions,
+    send: |Slide| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = slider_dark(opts, v)
+    let ink = ink_for(dark)
+    let accent = if opts.tint.argb != 0 {
+        opts.tint
+    } else if dark {
+        BLOOD_BRIGHT
+    } else {
+        BLOOD
+    }
+    let off = opts.disabled
+    let text_color = if off { ink.fade(0.55) } else { ink }
+    let fill_color = if off { ink.fade(0.35) } else { accent }
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { width: opts.width, opacity: if off { 0.6 } else { native.UNSET } })
+    defer v.close()
+    if v.skips() { return }
+
+    let _ = v.begin("words", native.V_VIEW, native.Style { dir: .Row, justify: .Between, gap: 12.0 })
+    v.text("label", label, native.Style { color: text_color, ..SLIDER_LABEL })
+    let number = v.tree.nodes.len().to_u32()
+    v.text("value", shown, native.Style { color: text_color, ..SLIDER_VALUE })
+    v.close()
+    if v.env.platform is .Android {
+        v.set_str(number, v.name("accessibilityLiveRegion"), "polite")
+    }
+
+    let line = v.begin("line", native.V_VIEW, native.Style { dir: .Row, align: .Center })
+    v.set_str(line, v.name("direction"), "ltr")
+    icon_button_with(
+        "less",
+        .Minus,
+        "${opts.decrease_label}, $label, $shown",
+        off || slide.value <= opts.low,
+        send(opts.go(slide.value, -std.num.max(opts.step, 1))),
+        IconOptions { size: 20.0, color: text_color },
+        mut v,
+    )
+    let room = std.num.max(opts.width - 2.0 * SLIDER_BUTTON - SLIDER_KNOB, 1.0)
+    let at = opts.share(slide.value) * room
+    let track = v.begin("track", native.V_VIEW, native.Style { width: room + SLIDER_KNOB, height: 48.0, justify: .Center })
+    v.set_bool(track, native.K_COLLAPSABLE, false)
+    if !off {
+        v.on_drag { drag => send(opts.follow(slide, drag, room)) }
+    }
+    v.space("rest", native.Style { height: 4.0, radius: 2.0, margin_x: SLIDER_KNOB / 2.0, background: surface_high_for(dark) })
+    v.space("done", native.Style { position: .Absolute, left: SLIDER_KNOB / 2.0, top: 21.0, width: at, height: 6.0, radius: 3.0, background: fill_color })
+    v.space("knob", native.Style { position: .Absolute, left: 0.0, top: 10.0, width: SLIDER_KNOB, height: SLIDER_KNOB, radius: SLIDER_KNOB / 2.0, border_width: 3.0, border_color: surface_low_for(dark), background: fill_color, move_x: at })
+    v.close()
+    icon_button_with(
+        "more",
+        .Plus,
+        "${opts.increase_label}, $label, $shown",
+        off || slide.value >= opts.high,
+        send(opts.go(slide.value, std.num.max(opts.step, 1))),
+        IconOptions { size: 20.0, color: text_color },
+        mut v,
+    )
+    v.close()
+}

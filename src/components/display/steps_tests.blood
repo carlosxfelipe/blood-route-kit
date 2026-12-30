@@ -1,0 +1,57 @@
+namespace app
+
+@derive(Eq)
+priv struct StepsTestState {
+    step: u64 = 0
+    opts: StepsOptions = StepsOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum StepsTestMsg {
+    Next
+}
+
+priv fn draw_steps_test(s: StepsTestState, mut v: native.View<StepsTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        steps("flow", ["Address", "Payment", "Review"], s.step, s.opts, mut v)
+        button("next", "Next", StepsTestMsg.Next, ButtonOptions {}, mut v)
+    }
+}
+
+priv fn on_steps_test(mut s: StepsTestState, move msg: StepsTestMsg, mut cmds: native.Cmds<StepsTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Next => { s.step += 1 }
+    }
+}
+
+test "steps shows current step, segment heights, clamping, and dark mode" {
+    let t = native.Test.open_in<StepsTestState, StepsTestMsg>(
+        StepsTestState {},
+        native.Env { platform: .Android, dark: false },
+        draw_steps_test,
+        on_steps_test,
+    )
+    assert t.text("root/flow/words/place") == "Step 1 of 3"
+    assert t.text("root/flow/words/title") == "Address"
+    assert t.prop("root/flow", "accessibilityLiveRegion") == "polite"
+    assert t.prop("root/flow/bar/0", "height") == "6.0"
+    assert t.prop("root/flow/bar/0", "backgroundColor") == "#${BLOOD.argb}"
+    assert t.prop("root/flow/bar/1", "height") == "2.0"
+    assert t.prop("root/flow/bar/1", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+
+    t.tap("root/next")
+    assert t.text("root/flow/words/place") == "Step 2 of 3"
+    assert t.text("root/flow/words/title") == "Payment"
+    assert t.prop("root/flow/bar/1", "height") == "6.0"
+
+    let clamped = native.Test.open_in<StepsTestState, StepsTestMsg>(
+        StepsTestState { step: 99, opts: StepsOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_steps_test,
+        on_steps_test,
+    )
+    assert clamped.text("root/flow/words/place") == "Step 3 of 3"
+    assert clamped.text("root/flow/words/title") == "Review"
+    assert clamped.prop("root/flow/words/title", "color") == "#${INK_DARK.argb}"
+}

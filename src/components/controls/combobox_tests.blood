@@ -1,0 +1,90 @@
+namespace app
+
+@derive(Eq)
+priv struct ComboboxTestState {
+    open: bool = true
+    picked: Option<u64> = .None
+    find: str = ""
+    opts: ComboboxOptions = ComboboxOptions {}
+}
+
+@derive(Eq)
+priv enum ComboboxTestMsg {
+    Close
+    Find(str)
+    Pick(u64)
+}
+
+priv fn draw_combobox_test(s: ComboboxTestState, mut v: native.View<ComboboxTestMsg>) {
+    let cities: Vec<str> = ["São Paulo", "Rio de Janeiro", "Belo Horizonte"]
+    v.stack("stack") { v =>
+        v.screen("page", native.Screen { header: false }) { _ => }
+        if s.open && !(v.env.platform is .Web) {
+            combobox_sheet(
+                "picker",
+                "City",
+                cities,
+                s.picked,
+                s.find,
+                ComboboxTestMsg.Close,
+                s.opts,
+                { move q => ComboboxTestMsg.Find(move q) },
+                { i => ComboboxTestMsg.Pick(i) },
+                mut v,
+            )
+        }
+    }
+    if s.open && v.env.platform is .Web {
+        combobox_sheet(
+            "picker",
+            "City",
+            cities,
+            s.picked,
+            s.find,
+            ComboboxTestMsg.Close,
+            s.opts,
+            { move q => ComboboxTestMsg.Find(move q) },
+            { i => ComboboxTestMsg.Pick(i) },
+            mut v,
+        )
+    }
+}
+
+priv fn on_combobox_test(mut s: ComboboxTestState, move msg: ComboboxTestMsg, mut cmds: native.Cmds<ComboboxTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Close => { s.open = false }
+        .Find(q) => { s.find = move q }
+        .Pick(i) => {
+            s.picked = .Some(i)
+            s.open = false
+            s.find = ""
+        }
+    }
+}
+
+test "combobox_sheet filters accent-insensitively, selects option, and adapts to web and dark mode" {
+    let t = native.Test.open_in<ComboboxTestState, ComboboxTestMsg>(
+        ComboboxTestState {},
+        native.Env { dark: false },
+        draw_combobox_test,
+        on_combobox_test,
+    )
+    assert t.has("stack/picker/page/options/0")
+    t.type_text("stack/picker/page/find/input", "sao")
+    assert t.has("stack/picker/page/options/0")
+    assert !t.has("stack/picker/page/options/1")
+
+    t.tap("stack/picker/page/options/0")
+    assert t.app.state.picked == .Some(0)
+    assert !t.app.state.open
+
+    let none = native.Test.open_in<ComboboxTestState, ComboboxTestMsg>(
+        ComboboxTestState { find: "Curitiba", opts: ComboboxOptions { dark: .Some(true) } },
+        native.Env { platform: .Web, dark: false },
+        draw_combobox_test,
+        on_combobox_test,
+    )
+    assert none.text("picker/panel/page/end/text") == "Nothing found"
+    assert none.prop("picker/panel", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+}

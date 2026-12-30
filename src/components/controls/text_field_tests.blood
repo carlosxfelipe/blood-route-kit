@@ -92,6 +92,12 @@ test "text_field shows error state, disabled state, and app theme colors" {
     let disabled = open_tf_case("", TextFieldOptions { label: "Handle", disabled: true }, native.Env {})
     assert disabled.prop("root/field/container", "opacity") == "0.6"
     assert disabled.prop("root/field/container/input", "editable") == "false"
+    assert disabled.prop("root/field/container/input", "accessibilityState") == "{\"disabled\":true}"
+
+    let counted = open_tf_case("abcde", TextFieldOptions { label: "Bio", max_length: 4, show_count: true }, native.Env { dark: false })
+    assert counted.text("root/field/error_wrap/count/text") == "5/4"
+    assert counted.prop("root/field/error_wrap/count/text", "color") == "#${ERROR_LIGHT.argb}"
+    assert counted.prop("root/field/container", "borderColor") == "#${ERROR_LIGHT.argb}"
 }
 
 test "text_field_password toggles secure entry and Eye / EyeOff icon" {
@@ -103,6 +109,7 @@ test "text_field_password toggles secure entry and Eye / EyeOff icon" {
     )
     let base = "root/pw/container"
     assert t.prop("$base/input", "secureTextEntry") == "true"
+    assert t.prop("$base/input", "textContentType") == "password"
     assert t.prop("$base/prefix/icon/p", "d") == IconName.Lock.path_data()
     assert t.prop("$base/suffix/toggle/icon/p", "d") == IconName.Eye.path_data()
     assert t.prop("$base/suffix/toggle", "accessibilityLabel") == "Show password"

@@ -1,0 +1,68 @@
+namespace app
+
+const STEPS_PLACE: native.Style = native.Style { font_size: 14.0, line_height: 20.0, tabular: true }
+const STEPS_TITLE: native.Style = native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold }
+
+@derive(Eq)
+pub struct StepsOptions {
+    pub step_word: str = "Step"
+    pub of_word: str = "of"
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn steps_dark<Msg>(opts: StepsOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Multi-page flow progress indicator with active/upcoming segment height contrast and TalkBack updates.
+pub fn steps<Msg>(
+    key: str,
+    titles: Vec<str>,
+    now: u64,
+    opts: StepsOptions,
+    mut v: native.View<Msg>,
+) {
+    if titles.is_empty() { return }
+    let dark = steps_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let accent = if opts.tint.argb != 0 {
+        opts.tint
+    } else if dark {
+        BLOOD_BRIGHT
+    } else {
+        BLOOD
+    }
+    let at = std.num.min(now, titles.len() - 1)
+    let place = "${opts.step_word} ${at + 1} ${opts.of_word} ${titles.len()}"
+
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 10.0 })
+    defer v.close()
+    v.label("$place, ${titles[at]}")
+    if v.env.platform is .Android {
+        v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite")
+    }
+    if v.skips() { return }
+
+    let _ = v.begin("words", native.V_VIEW, native.Style { gap: 2.0 })
+    v.text("place", place, native.Style { color: muted, ..STEPS_PLACE })
+    v.text("title", titles[at], native.Style { color: ink, ..STEPS_TITLE })
+    v.close()
+
+    let _ = v.begin("bar", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 6.0, height: 6.0 })
+    let idle = surface_high_for(dark)
+    for i in 0..titles.len() {
+        let done = i <= at
+        v.space("$i", native.Style {
+            flex: 1.0
+            height: if done { 6.0 } else { 2.0 }
+            radius: 3.0
+            background: if done { accent } else { idle }
+        })
+    }
+    v.close()
+}
