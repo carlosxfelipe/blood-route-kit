@@ -1,0 +1,68 @@
+namespace app.rubro
+
+/// The base of `dialog`, for a window of your own over the dimmed page. Draw it in a
+/// `v.stack`, after the screen it covers, for as long as it is open, with a
+/// `modal_title` in its `body`. In an app with a tab bar, use the stack around the bar.
+/// `look` is the style of the window, such as its `padding` or `max_width`. `close` is
+/// sent by Android's back and by a tap beside it, which a screen reader does not find,
+/// so put a button in it that closes it too.
+pub fn modal<Msg: std.Clone + std.Storable>(mut v: native.View<Msg>, key: str, look: native.Style, move close: Msg, body: |mut native.View<Msg>| -> ()) {
+    modal_window(mut v, key, look, true, move close, body)
+}
+
+/// The title of a `modal`, which a screen reader finds as a heading. `look` changes
+/// its style.
+pub fn modal_title<Msg>(mut v: native.View<Msg>, look: native.Style, text: str) {
+    let _ = v.begin("title", native.V_TEXT, native.Style {
+        color: if look.color.argb == 0 { theme(v.env.dark).ink } else { look.color }
+        font_size: if look.font_size == native.UNSET { 20.0 } else { look.font_size }
+        line_height: if look.line_height == native.UNSET { 26.0 } else { look.line_height }
+        weight: if look.weight is .Auto { .Semibold } else { look.weight }
+        ..look
+    })
+    if v.env.platform is .Ios { v.set_bool(v.parent(), native.K_ACCESSIBLE, true) }
+    v.role(.Header)
+    v.raw("text", text)
+    v.close()
+}
+
+// `beside` is if a tap next to the window closes it. A question has to be answered.
+priv fn modal_window<Msg: std.Clone + std.Storable>(mut v: native.View<Msg>, key: str, look: native.Style, beside: bool, move close: Msg, body: |mut native.View<Msg>| -> ()) {
+    let dark = v.env.dark
+    let web = v.env.platform is .Web
+    let dim = native.BLACK.fade(if dark { 0.6 } else { 0.4 })
+    let screen = v.tree.nodes.len().to_u32()
+    v.screen(key, native.Screen { presentation: if web { .Sheet } else { .Modal }, header: false, background: dim }) { v =>
+        // Off Android a modal starts from the phone's mode, not from one the app chose.
+        v.env.dark = dark
+        v.on_back(close.clone())
+        if web {
+            // A sheet leaves a gap at the top of a browser. Its shadow dims that too.
+            v.set_json(screen, native.K_BOX_SHADOW, "[{\"offsetX\":0,\"offsetY\":0,\"blurRadius\":0,\"spreadDistance\":9999,\"color\":${dim.argb}}]")
+        } else {
+            // `native.Screen` cannot ask for a modal that shows the page behind it.
+            v.set_name(screen, native.K_STACK_PRESENTATION, native.S_TRANSPARENT_MODAL)
+            v.set_name(screen, native.K_STACK_ANIMATION, native.S_FADE)
+        }
+        // The window stays above the keyboard, for an input in it.
+        let covered = std.num.max(v.env.bottom, v.env.keyboard)
+        v.col("middle", native.Style { flex: 1.0, align: .Center, justify: .Center, padding_x: 24.0, padding_top: v.env.top + 24.0, padding_bottom: covered + 24.0 }) { v =>
+            if beside {
+                v.col("beside", native.Style { position: .Absolute, left: 0.0, right: 0.0, top: 0.0, bottom: 0.0 }) { v =>
+                    v.on_press(close.clone())
+                    v.set_bool(v.parent(), native.K_ACCESSIBLE, false)
+                    v.set_str(v.parent(), v.name("importantForAccessibility"), "no")
+                }
+            }
+            v.col("box", native.Style {
+                width_pct: 100.0
+                max_width: if look.max_width == native.UNSET { 400.0 } else { look.max_width }
+                shrink: 1.0
+                radius: if look.radius == native.UNSET { 24.0 } else { look.radius }
+                background: if look.background.argb == 0 { theme(v.env.dark).card } else { look.background }
+                overflow: .Hidden
+                ..look
+            }, body)
+        }
+    }
+}

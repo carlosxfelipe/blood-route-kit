@@ -1,0 +1,24 @@
+namespace app.rubro
+
+const NOTE_TEXT: native.Style = native.Style { font_size: 14.0, line_height: 20.0, shrink: 1.0 }
+
+/// If an input can be used, and what is wrong with it, such as `.Error("Choose one.")`.
+@derive(Eq)
+pub enum InputState { Ready, Disabled, Error(str) }
+
+/// Some help under an input.
+pub fn note<Msg>(mut v: native.View<Msg>, key: str, text: str) {
+    v.text(key, text, native.Style { color: theme(v.env.dark).soft, ..NOTE_TEXT })
+}
+
+/// What is wrong with an input. The mark says so without the color, and TalkBack
+/// reads it when it comes. VoiceOver reads it with the input.
+pub fn note_error<Msg>(mut v: native.View<Msg>, key: str, text: str) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, gap: 6.0 })
+    v.label(text)
+    if v.env.platform is .Android { v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite") }
+    v.text("mark", "!", native.Style { color: t.danger, weight: .Bold, ..NOTE_TEXT })
+    v.text("text", text, native.Style { color: t.danger, ..NOTE_TEXT })
+    v.close()
+}

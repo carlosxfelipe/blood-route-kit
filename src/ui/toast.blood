@@ -1,16 +1,26 @@
 namespace app.rubro
 
-/// A short message at the bottom of the page. Draw it last and outside of what
+/// A short message at the bottom of the page. Draw it always, last and outside of what
 /// scrolls: `rubro.toast(mut v, "toast", s.toast, .ToastGone)`. An empty text
 /// shows nothing. `gone` comes after some seconds or a tap, and empties it.
 ///
-/// A screen reader can find a toast, but is not told that it came: blood-native
-/// 0.2.2 has no way to say it. If yours has `cmds.announce`, call it where your
-/// `on` sets the text. Until then, show what matters on the page too.
+/// TalkBack reads a new toast. VoiceOver finds it, but is not told that it came:
+/// Blood Native 0.2.2 has no way to say it. If yours has `cmds.announce`, call it on
+/// iOS where your `on` sets the text. Until then, show what matters on the page too.
 ///
 /// It has no action such as Undo: a button that goes away by itself is gone
 /// before everybody can reach it. Put that one on the page.
 pub fn toast<Msg: std.Clone>(mut v: native.View<Msg>, key: str, text: str, move gone: Msg) {
+    if v.env.platform is .Android {
+        // TalkBack reads what changes in it, so it is there before the text.
+        let said = v.begin("$key said", native.V_VIEW, native.Style { position: .Absolute, left: 0.0, bottom: 0.0, width: 1.0, height: 1.0 })
+        v.label(text)
+        v.set_str(said, v.name("accessibilityLiveRegion"), "polite")
+        // Without these two, Android does not tell of the first text.
+        v.set_str(said, v.name("importantForAccessibility"), "yes")
+        v.set_bool(said, native.K_COLLAPSABLE, false)
+        v.close()
+    }
     if text == "" { return }
     let t = theme(v.env.dark)
     let shown = v.spring_from("$key in", 0.0, 1.0, native.SNAPPY)

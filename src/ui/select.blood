@@ -5,19 +5,28 @@ namespace app.rubro
 /// is open. `value` is the chosen option, and if it is empty `hint` shows, such as
 /// "Choose a genre".
 pub fn select<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, hint: str, move msg: Msg) {
+    select_with(mut v, key, label, value, hint, .Ready, move msg)
+}
+
+/// A select that can also be disabled or wrong.
+pub fn select_with<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, hint: str, state: InputState, move msg: Msg) {
     let t = theme(v.env.dark)
+    let off = state is .Disabled
     let shown = if value.is_empty() { hint } else { value }
     let _ = v.begin(key, native.V_VIEW, native.Style { gap: 6.0, press_opacity: 0.7 })
     defer v.close()
-    v.on_press(move msg)
+    if !off { v.on_press(move msg) }
     v.role(.Button)
     v.label("$label, $shown")
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":$off}")
+    if state is .Error(text) { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, text) }
     if v.skips() { return }
     v.text("label", label, native.Style { font_size: 15.0, line_height: 21.0, weight: .Medium, color: t.ink })
-    let _ = v.begin("box", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_x: 15.0, padding_y: 11.0, radius: 14.0, background: t.card, border_width: 1.0, border_color: t.soft.mix(t.card, 0.25) })
-    v.text("value", shown, native.Style { flex: 1.0, font_size: 16.0, line_height: 24.0, color: if value.is_empty() { t.soft } else { t.ink } })
+    let _ = v.begin("box", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_x: 15.0, padding_y: 11.0, radius: 14.0, background: if off { t.page } else { t.card }, border_width: 1.0, border_color: if state is .Error(_) { t.danger } else if off { t.line } else { t.soft.mix(t.card, 0.25) } })
+    v.text("value", shown, native.Style { flex: 1.0, font_size: 16.0, line_height: 24.0, color: if off || value.is_empty() { t.soft } else { t.ink } })
     icon(mut v, "icon", .Down, 20.0, t.soft)
     v.close()
+    if state is .Error(text) { note_error(mut v, "error", text) }
 }
 
 /// The list of a `select`. Draw it in a `v.stack`, after the screen it covers, for

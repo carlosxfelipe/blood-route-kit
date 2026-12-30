@@ -3,16 +3,23 @@ namespace app.rubro
 /// A title that shows or hides what is below it, such as an answer under its
 /// question. Your state says if it is `open`, so one or many can be open at once.
 pub fn accordion<Msg>(mut v: native.View<Msg>, key: str, title: str, open: bool, move msg: Msg, body: |mut native.View<Msg>| -> ()) {
+    accordion_with(mut v, key, title, open, false, move msg, body)
+}
+
+/// An accordion that can also be disabled. It then stays as it is.
+pub fn accordion_with<Msg>(mut v: native.View<Msg>, key: str, title: str, open: bool, disabled: bool, move msg: Msg, body: |mut native.View<Msg>| -> ()) {
     let t = theme(v.env.dark)
     let _ = v.begin(key, native.V_VIEW, native.Style {})
     defer v.close()
     if v.skips() { return }
     let head = v.begin("head", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_y: 12.0, press_opacity: 0.6 })
-    v.on_press(move msg)
+    if !disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(title)
-    v.set_json(head, native.K_ACCESSIBILITY_STATE, "{\"expanded\":$open}")
-    v.text("title", title, native.Style { flex: 1.0, font_size: 17.0, line_height: 24.0, weight: .Medium, color: t.ink })
+    v.set_json(head, native.K_ACCESSIBILITY_STATE, "{\"expanded\":$open,\"disabled\":$disabled}")
+    // Or TalkBack does not say what a press has changed.
+    if v.env.platform is .Android { v.set_str(head, v.name("accessibilityLiveRegion"), "polite") }
+    v.text("title", title, native.Style { flex: 1.0, font_size: 17.0, line_height: 24.0, weight: .Medium, color: if disabled { t.soft } else { t.ink } })
     icon(mut v, "icon", if open { .Up } else { .Down }, 20.0, t.soft)
     v.close()
     if open { v.col("body", native.Style { gap: 12.0, padding_bottom: 16.0 }, body) }

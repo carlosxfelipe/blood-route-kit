@@ -4,6 +4,11 @@ namespace app.rubro
 /// open one, from 0: `rubro.tabs(mut v, "view", ["Songs", "About"], s.view, { i => .View(i) })`.
 /// Titles that don't fit go on in the next line. For the tab bar of the app, use `v.tabs`.
 pub fn tabs<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, open: u64, send: |u64| -> Msg) {
+    tabs_with(mut v, key, titles, open, [], send)
+}
+
+/// Tabs of which some cannot be opened now: `disabled` holds their places.
+pub fn tabs_with<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, open: u64, disabled: Vec<u64>, send: |u64| -> Msg) {
     let t = theme(v.env.dark)
     let row = v.begin(key, native.V_VIEW, native.Style { dir: .Row, wrap: true })
     defer v.close()
@@ -12,6 +17,7 @@ pub fn tabs<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, open: u64,
     if v.skips() { return }
     for i in 0..titles.len() {
         let on = i == open
+        let off = disabled.contains(i)
         // The padding gives back what the thicker line takes, so the text stays.
         let line = if on { 3.0 } else { 1.0 }
         let tab = v.begin("$i", native.V_VIEW, native.Style {
@@ -26,11 +32,11 @@ pub fn tabs<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, open: u64,
             border_color: if on { t.accent } else { t.line }
             press_opacity: 0.6
         })
-        v.on_press(send(i))
+        if !off { v.on_press(send(i)) }
         v.set_str(tab, native.K_ACCESSIBILITY_ROLE, "tab")
         v.label(titles[i])
-        v.set_json(tab, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on}")
-        v.text("title", titles[i], native.Style { font_size: 16.0, line_height: 22.0, weight: .Semibold, text_align: .Center, color: if on { t.ink } else { t.soft } })
+        v.set_json(tab, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on,\"disabled\":$off}")
+        v.text("title", titles[i], native.Style { font_size: 16.0, line_height: 22.0, weight: .Semibold, text_align: .Center, color: if on { t.ink } else { t.soft }, opacity: if off { 0.5 } else { 1.0 } })
         v.close()
     }
 }

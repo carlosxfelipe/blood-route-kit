@@ -51,13 +51,20 @@ pub fn icon<Msg>(mut v: native.View<Msg>, key: str, what: Icon, size: f32, color
 /// A button with only an icon. `label` is not on the screen: it is what a screen
 /// reader says, such as "Remove Racional".
 pub fn icon_button<Msg>(mut v: native.View<Msg>, key: str, what: Icon, label: str, move msg: Msg) {
+    icon_button_with(mut v, key, what, label, false, move msg)
+}
+
+/// An `icon_button` that can also be disabled.
+pub fn icon_button_with<Msg>(mut v: native.View<Msg>, key: str, what: Icon, label: str, disabled: bool, move msg: Msg) {
+    let t = theme(v.env.dark)
     let _ = v.begin(key, native.V_VIEW, native.Style { width: 48.0, height: 48.0, shrink: 0.0, align: .Center, justify: .Center, radius: 24.0, press_opacity: 0.6 })
     defer v.close()
-    v.on_press(move msg)
+    if !disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":$disabled}")
     if v.skips() { return }
-    icon(mut v, "icon", what, 24.0, theme(v.env.dark).ink)
+    icon(mut v, "icon", what, 24.0, if disabled { t.soft.fade(0.5) } else { t.ink })
 }
 
 priv fn icon_lines(what: Icon) -> str {

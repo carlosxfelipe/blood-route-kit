@@ -8,21 +8,35 @@ pub fn chips<Msg>(mut v: native.View<Msg>, key: str, body: |mut native.View<Msg>
 
 /// A short choice that is on or off. Your `on` decides if one or many can be on.
 pub fn chip<Msg>(mut v: native.View<Msg>, key: str, label: str, selected: bool, move msg: Msg) {
+    chip_with(mut v, key, label, selected, false, move msg)
+}
+
+/// A chip that can also be disabled. It then sends nothing.
+pub fn chip_with<Msg>(mut v: native.View<Msg>, key: str, label: str, selected: bool, disabled: bool, move msg: Msg) {
     let t = theme(v.env.dark)
     // It takes a finger on 48 points, and the pill in it looks 36 tall.
     let _ = v.begin(key, native.V_VIEW, native.Style { justify: .Center, min_height: 48.0, padding_y: 6.0, press_opacity: 0.7 })
     defer v.close()
-    v.on_press(move msg)
+    if !disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(label)
-    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"selected\":$selected}")
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"selected\":$selected,\"disabled\":$disabled}")
     if v.skips() { return }
-    let _ = v.begin("pill", native.V_VIEW, native.Style { padding_x: 14.0, padding_y: 8.0, radius: 18.0, background: if selected { t.accent } else { t.fill } })
+    // The padding gives back what the border takes, so the text stays.
+    let edge = if disabled { 1.0 } else { 0.0 }
+    let _ = v.begin("pill", native.V_VIEW, native.Style {
+        padding_x: 14.0 - edge
+        padding_y: 8.0 - edge
+        radius: 18.0
+        border_width: edge
+        border_color: if selected { t.soft } else { t.line }
+        background: if disabled { native.CLEAR } else if selected { t.accent } else { t.fill }
+    })
     v.lines("label", label, 1, native.Style {
         font_size: 15.0
         line_height: 20.0
         weight: .Medium
-        color: if selected { t.on_accent } else { t.ink }
+        color: if disabled { t.soft } else if selected { t.on_accent } else { t.ink }
     })
     v.close()
 }

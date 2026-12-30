@@ -18,7 +18,10 @@ pub fn banner<Msg>(mut v: native.View<Msg>, key: str, kind: Tone, title: str, te
     }, 24.0, c.ink)
     v.close()
     let _ = v.begin("words", native.V_VIEW, native.Style { flex: 1.0, gap: 12.0, align: .Start })
-    let _ = v.begin("texts", native.V_VIEW, native.Style { gap: 4.0 })
+    let texts = v.begin("texts", native.V_VIEW, native.Style { gap: 4.0 })
+    v.label(if text.is_empty() { title } else { "$title, $text" })
+    // TalkBack reads a banner when it comes.
+    if v.env.platform is .Android { v.set_str(texts, v.name("accessibilityLiveRegion"), "polite") }
     v.text("title", title, native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold, color: c.ink })
     if !text.is_empty() { v.text("text", text, native.Style { font_size: 15.0, line_height: 21.0, color: ink }) }
     v.close()

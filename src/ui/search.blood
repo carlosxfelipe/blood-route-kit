@@ -6,6 +6,11 @@ const SEARCH_CLEAR: str = "Clear"
 /// A text input to search or filter with, and a button that clears it. `label`
 /// shows while it is empty and is its name for a screen reader.
 pub fn search<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, send: |move str| -> Msg) {
+    search_with(mut v, key, label, value, false, send)
+}
+
+/// A search that can also be disabled, such as while its list loads.
+pub fn search_with<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, disabled: bool, send: |move str| -> Msg) {
     let t = theme(v.env.dark)
     let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, gap: 0.0 })
     defer v.close()
@@ -18,25 +23,28 @@ pub fn search<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, se
         top: 0.0
         bottom: 0.0
         radius: 14.0
-        background: t.card
+        background: if disabled { t.page } else { t.card }
         border_width: if live { 2.0 } else { 1.0 }
-        border_color: if live { t.ink } else { t.soft.mix(t.card, 0.25) }
+        border_color: if disabled { t.line } else if live { t.ink } else { t.soft.mix(t.card, 0.25) }
     })
     v.set_str(box, v.name("pointerEvents"), "none")
     v.close()
     // The input fills the box, so a finger anywhere in it opens the keyboard. It
     // ends where the button starts: over the input, TalkBack does not find the button.
-    v.field("input", value, native.Field { placeholder: label.clone(), placeholder_color: t.soft, keyboard: .Search, return_key: .Search, capitalize: .None, autocorrect: false, tint: t.accent }, native.Style {
+    v.field("input", value, native.Field { placeholder: label.clone(), placeholder_color: t.soft, keyboard: .Search, return_key: .Search, capitalize: .None, autocorrect: false, editable: !disabled, tint: t.accent }, native.Style {
         flex: 1.0
         min_height: 48.0
         padding_left: 46.0
-        padding_right: if value == "" { 48.0 } else { 0.0 }
+        padding_right: if disabled || value == "" { 48.0 } else { 0.0 }
         padding_y: 13.0
         font_size: 16.0
-        color: t.ink
+        color: if disabled { t.soft } else { t.ink }
     }, send)
     let node = (v.tree.nodes.len() - 1).to_u32()
+    // In a browser, the box would cover the text and take the click.
+    if v.env.platform is .Web { v.set_num(node, v.name("zIndex"), 1.0) }
     v.set_str(node, native.K_ACCESSIBILITY_LABEL, label)
+    v.set_json(node, native.K_ACCESSIBILITY_STATE, "{\"disabled\":$disabled}")
     // TalkBack reads the text instead of the label, so the label goes into the hint.
     if v.env.platform is .Android && value != "" { v.set_str(node, native.K_ACCESSIBILITY_HINT, label) }
     let glass = v.begin("glass", native.V_VIEW, native.Style { position: .Absolute, left: 14.0, top: 0.0, bottom: 0.0, justify: .Center })
@@ -44,7 +52,7 @@ pub fn search<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, se
     v.set_str(glass, v.name("pointerEvents"), "none")
     icon(mut v, "icon", .Search, 20.0, t.soft)
     v.close()
-    if value != "" {
+    if value != "" && !disabled {
         let _ = v.begin("end", native.V_VIEW, native.Style { justify: .Center })
         icon_button(mut v, "clear", .Close, SEARCH_CLEAR, send(""))
         v.close()

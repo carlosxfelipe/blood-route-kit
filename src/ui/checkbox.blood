@@ -1,17 +1,34 @@
 namespace app.rubro
 
+/// `Part` is for a box above others when only some of those are on.
+@derive(Copy, Eq)
+pub enum Check { Off, On, Part }
+
 /// A box to check with a text next to it. The whole line turns it, and a screen
 /// reader meets it as one checkbox: `rubro.checkbox(mut v, "terms", "I accept the terms", s.terms, { on => .Terms(on) })`.
 pub fn checkbox<Msg>(mut v: native.View<Msg>, key: str, label: str, on: bool, send: |bool| -> Msg) {
+    checkbox_with(mut v, key, label, if on { .On } else { .Off }, .Ready, send)
+}
+
+/// A checkbox that can also be partly on, disabled or wrong. Partly on, a press
+/// turns it on.
+pub fn checkbox_with<Msg>(mut v: native.View<Msg>, key: str, label: str, check: Check, state: InputState, send: |bool| -> Msg) {
     let t = theme(v.env.dark)
+    let off = state is .Disabled
     // The box stays in the middle of the first line, at any size of letters.
     let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Start, gap: 12.0, min_height: 48.0, padding_y: 12.0, press_opacity: 0.6 })
     defer v.close()
-    v.on_press(send(!on))
+    if !off { v.on_press(send(!(check is .On))) }
     v.role(.Checkbox)
     v.label(label)
-    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+    let says = match check { .Off => "false", .On => "true", .Part => "\"mixed\"" }
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$says,\"disabled\":$off}")
+    // Or TalkBack does not say what a press has changed.
+    if v.env.platform is .Android { v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite") }
+    if state is .Error(text) { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, text) }
     if v.skips() { return }
+    let full = !(check is .Off)
+    let paint = if off { t.soft } else { t.accent }
     let _ = v.begin("box", native.V_VIEW, native.Style {
         margin_top: 12.0 * (v.env.font_scale - 1.0)
         width: 24.0
@@ -21,19 +38,23 @@ pub fn checkbox<Msg>(mut v: native.View<Msg>, key: str, label: str, on: bool, se
         justify: .Center
         radius: 7.0
         border_width: 2.0
-        border_color: if on { t.accent } else { t.soft }
-        background: if on { t.accent } else { native.CLEAR }
+        border_color: if state is .Error(_) { t.danger } else if full { paint } else if off { t.soft.mix(t.card, 0.5) } else { t.soft }
+        background: if full { paint } else { native.CLEAR }
     })
-    if on {
-        v.svg("mark", native.Svg { width: 14.0, height: 14.0 }, native.Style {}) { v =>
-            v.path("line", "M2 7.5L5.5 11L12 3.5", native.Shape {
-                stroke: .Solid(theme(v.env.dark).on_accent)
-                stroke_width: 2.5
-                stroke_cap: .Round
-                stroke_join: .Round
-            })
-        }
+    if full {
+        // Without a block, which Blood 0.0.26 refuses here: anomalyco/blood#11549.
+        let _ = v.svg_begin("mark", native.Svg { width: 14.0, height: 14.0 }, native.Style {})
+        v.path("line", if check is .Part { "M2.5 7H11.5" } else { "M2 7.5L5.5 11L12 3.5" }, native.Shape {
+            stroke: .Solid(if off { t.card } else { t.on_accent })
+            stroke_width: 2.5
+            stroke_cap: .Round
+            stroke_join: .Round
+        })
+        v.close()
     }
     v.close()
-    v.text("label", label, native.Style { flex: 1.0, font_size: 17.0, line_height: 24.0, color: t.ink })
+    let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
+    v.text("label", label, native.Style { font_size: 17.0, line_height: 24.0, color: if off { t.soft } else { t.ink } })
+    if state is .Error(text) { note_error(mut v, "error", text) }
+    v.close()
 }

@@ -5,26 +5,38 @@ const LINE: native.Style = native.Style { dir: .Row, align: .Center, gap: 12.0, 
 /// One line of a list that opens something. An empty `detail` leaves only the
 /// title. Texts wrap, so lines can differ in height: for many, use `v.feed`.
 pub fn item<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, move msg: Msg) {
+    item_with(mut v, key, title, detail, false, move msg)
+}
+
+/// An item that can also be disabled. Say why in its `detail`.
+pub fn item_with<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, disabled: bool, move msg: Msg) {
     let _ = v.begin(key, native.V_VIEW, native.Style { press_opacity: 0.6, ..LINE })
     defer v.close()
-    v.on_press(move msg)
+    if !disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(if detail.is_empty() { title.clone() } else { "$title, $detail" })
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":$disabled}")
     if v.skips() { return }
-    item_texts(mut v, title, detail)
+    item_texts(mut v, title, detail, disabled)
     chevron(mut v)
 }
 
 /// One line of a list with a value at its end, which it opens to change:
 /// `rubro.item_value(mut v, "language", "Language", "English", .Languages)`.
 pub fn item_value<Msg>(mut v: native.View<Msg>, key: str, title: str, value: str, move msg: Msg) {
+    item_value_with(mut v, key, title, value, false, move msg)
+}
+
+/// An `item_value` that can also be disabled.
+pub fn item_value_with<Msg>(mut v: native.View<Msg>, key: str, title: str, value: str, disabled: bool, move msg: Msg) {
     let _ = v.begin(key, native.V_VIEW, native.Style { press_opacity: 0.6, ..LINE })
     defer v.close()
-    v.on_press(move msg)
+    if !disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label("$title, $value")
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":$disabled}")
     if v.skips() { return }
-    item_texts(mut v, title, "")
+    item_texts(mut v, title, "", disabled)
     item_end(mut v, value)
     chevron(mut v)
 }
@@ -35,25 +47,33 @@ pub fn item_text<Msg>(mut v: native.View<Msg>, key: str, title: str, value: str)
     defer v.close()
     v.label("$title, $value")
     if v.skips() { return }
-    item_texts(mut v, title, "")
+    item_texts(mut v, title, "", false)
     item_end(mut v, value)
 }
 
 /// One line of a list with a switch. The whole line turns it, and a screen
 /// reader meets it as one switch: `rubro.item_switch(mut v, "wifi", "Wi-Fi", "", s.wifi, { on => .Wifi(on) })`.
 pub fn item_switch<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, on: bool, send: |bool| -> Msg) {
-    let _ = v.begin(key, native.V_VIEW, LINE)
+    item_switch_with(mut v, key, title, detail, on, false, send)
+}
+
+/// An `item_switch` that can also be disabled. Say why in its `detail`.
+pub fn item_switch_with<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: str, on: bool, disabled: bool, send: |bool| -> Msg) {
+    let line = v.begin(key, native.V_VIEW, LINE)
     defer v.close()
-    v.on_press(send(!on))
+    // A line that takes no press and holds a switch is not one thing for a screen reader by itself.
+    if disabled { v.set_bool(line, native.K_ACCESSIBLE, true) } else { v.on_press(send(!on)) }
     v.role(.Switch)
     v.label(title)
-    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
-    if !detail.is_empty() { v.set_str(v.parent(), native.K_ACCESSIBILITY_HINT, detail) }
+    v.set_json(line, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":$disabled}")
+    // Or TalkBack does not say what a press has changed.
+    if v.env.platform is .Android { v.set_str(line, v.name("accessibilityLiveRegion"), "polite") }
+    if !detail.is_empty() { v.set_str(line, native.K_ACCESSIBILITY_HINT, detail) }
     if v.skips() { return }
-    item_texts(mut v, title, detail)
+    item_texts(mut v, title, detail, disabled)
     // The line is the switch. This one only shows it, so TalkBack skips it, and
     // the cover takes the finger: otherwise one tap would turn it twice.
-    let control = v.begin("control", native.V_VIEW, native.Style { shrink: 0.0 })
+    let control = v.begin("control", native.V_VIEW, native.Style { shrink: 0.0, opacity: if disabled { 0.5 } else { 1.0 } })
     defer v.close()
     v.set_str(control, v.name("importantForAccessibility"), "no-hide-descendants")
     v.switch("switch", on, theme(v.env.dark).accent, { flag => send(flag) })
@@ -62,11 +82,11 @@ pub fn item_switch<Msg>(mut v: native.View<Msg>, key: str, title: str, detail: s
     v.close()
 }
 
-priv fn item_texts<Msg>(mut v: native.View<Msg>, title: str, detail: str) {
+priv fn item_texts<Msg>(mut v: native.View<Msg>, title: str, detail: str, disabled: bool) {
     let t = theme(v.env.dark)
     let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 3.0, gap: 2.0 })
     defer v.close()
-    v.text("title", title, native.Style { font_size: 17.0, line_height: 23.0, color: t.ink })
+    v.text("title", title, native.Style { font_size: 17.0, line_height: 23.0, color: if disabled { t.soft } else { t.ink } })
     if !detail.is_empty() {
         v.text("detail", detail, native.Style { font_size: 15.0, line_height: 21.0, color: t.soft })
     }

@@ -4,12 +4,19 @@ namespace app.rubro
 pub struct RadioOption {
     pub title: str
     pub detail: str = ""
+    pub disabled: bool = false
 }
 
 /// Choose exactly one of a few options, all in sight. `picked` is the place of the
 /// chosen one, from 0, or `.None` before there is one. For short options, `chip`
 /// takes less room. For many, use `select`.
 pub fn radio<Msg>(mut v: native.View<Msg>, key: str, label: str, options: Vec<RadioOption>, picked: Option<u64>, send: |u64| -> Msg) {
+    radio_with(mut v, key, label, options, picked, .Ready, send)
+}
+
+/// A radio that can also be disabled or wrong. An error is above the options, so
+/// a screen reader meets it before them.
+pub fn radio_with<Msg>(mut v: native.View<Msg>, key: str, label: str, options: Vec<RadioOption>, picked: Option<u64>, state: InputState, send: |u64| -> Msg) {
     let t = theme(v.env.dark)
     let list = v.begin(key, native.V_VIEW, native.Style {})
     defer v.close()
@@ -17,19 +24,24 @@ pub fn radio<Msg>(mut v: native.View<Msg>, key: str, label: str, options: Vec<Ra
     v.set_str(list, native.K_ACCESSIBILITY_ROLE, "radiogroup")
     if v.skips() { return }
     v.text("label", label, native.Style { font_size: 15.0, line_height: 21.0, weight: .Medium, color: t.ink })
+    if state is .Error(text) { note_error(mut v, "error", text) }
     for i in 0..options.len() {
         let on = picked == .Some(i)
+        let off = state is .Disabled || options[i].disabled
         let one = v.begin("$i", native.V_VIEW, native.Style { dir: .Row, align: .Start, gap: 12.0, min_height: 48.0, padding_y: 12.0, press_opacity: 0.6 })
-        v.on_press(send(i))
+        if !off { v.on_press(send(i)) }
         v.set_str(one, native.K_ACCESSIBILITY_ROLE, "radio")
         v.label(if options[i].detail.is_empty() { options[i].title.clone() } else { "${options[i].title}, ${options[i].detail}" })
-        v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+        v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":$off}")
+        // Or TalkBack does not say what a press has changed.
+        if on && v.env.platform is .Android { v.set_str(one, v.name("accessibilityLiveRegion"), "polite") }
+        let paint = if off { t.soft.mix(t.card, 0.5) } else if on { t.accent } else if state is .Error(_) { t.danger } else { t.soft }
         // Large system letters make the first line taller, and the ring stays in its middle.
-        let _ = v.begin("ring", native.V_VIEW, native.Style { margin_top: 12.0 * (v.env.font_scale - 1.0), width: 24.0, height: 24.0, shrink: 0.0, align: .Center, justify: .Center, radius: 12.0, border_width: 2.0, border_color: if on { t.accent } else { t.soft } })
-        if on { v.space("dot", native.Style { width: 12.0, height: 12.0, radius: 6.0, background: t.accent }) }
+        let _ = v.begin("ring", native.V_VIEW, native.Style { margin_top: 12.0 * (v.env.font_scale - 1.0), width: 24.0, height: 24.0, shrink: 0.0, align: .Center, justify: .Center, radius: 12.0, border_width: 2.0, border_color: paint })
+        if on { v.space("dot", native.Style { width: 12.0, height: 12.0, radius: 6.0, background: paint }) }
         v.close()
         let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
-        v.text("title", options[i].title, native.Style { font_size: 17.0, line_height: 24.0, color: t.ink })
+        v.text("title", options[i].title, native.Style { font_size: 17.0, line_height: 24.0, color: if off { t.soft } else { t.ink } })
         if !options[i].detail.is_empty() { v.text("detail", options[i].detail, native.Style { font_size: 15.0, line_height: 21.0, color: t.soft }) }
         v.close()
         v.close()

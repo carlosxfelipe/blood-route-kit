@@ -7,16 +7,25 @@ const STEP_MORE: str = "Increase"
 /// A small number to change one by one, from `low` to `high`:
 /// `rubro.stepper(mut v, "tickets", "Tickets", s.tickets, 1, 6, { n => .Tickets(n) })`.
 pub fn stepper<Msg>(mut v: native.View<Msg>, key: str, label: str, value: i64, low: i64, high: i64, send: |i64| -> Msg) {
+    stepper_with(mut v, key, label, value, low, high, false, send)
+}
+
+/// A stepper that can also be disabled.
+pub fn stepper_with<Msg>(mut v: native.View<Msg>, key: str, label: str, value: i64, low: i64, high: i64, disabled: bool, send: |i64| -> Msg) {
     let t = theme(v.env.dark)
+    let color = if disabled { t.soft } else { t.ink }
     let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_y: 8.0 })
     defer v.close()
     if v.skips() { return }
-    v.text("label", label, native.Style { flex: 1.0, font_size: 17.0, line_height: 23.0, color: t.ink })
+    v.text("label", label, native.Style { flex: 1.0, font_size: 17.0, line_height: 23.0, color })
     let _ = v.begin("control", native.V_VIEW, native.Style { dir: .Row, shrink: 0.0, align: .Center, radius: 24.0, background: t.fill })
-    // The number is in the name of both buttons, so it is heard after a press.
-    step(mut v, "less", .Minus, "$STEP_LESS, $label, $value", value > low, send(if value > low { value - 1 } else { value }))
-    v.text("value", "$value", native.Style { min_width: 32.0, font_size: 17.0, line_height: 23.0, weight: .Semibold, tabular: true, text_align: .Center, color: t.ink })
-    step(mut v, "more", .Plus, "$STEP_MORE, $label, $value", value < high, send(if value < high { value + 1 } else { value }))
+    // The number is in the name of both buttons, to know it before a press.
+    step(mut v, "less", .Minus, "$STEP_LESS, $label, $value", !disabled && value > low, send(if value > low { value - 1 } else { value }))
+    let number = v.tree.nodes.len().to_u32()
+    v.text("value", "$value", native.Style { min_width: 32.0, font_size: 17.0, line_height: 23.0, weight: .Semibold, tabular: true, text_align: .Center, color })
+    // Or TalkBack does not say what a press has changed.
+    if v.env.platform is .Android { v.set_str(number, v.name("accessibilityLiveRegion"), "polite") }
+    step(mut v, "more", .Plus, "$STEP_MORE, $label, $value", !disabled && value < high, send(if value < high { value + 1 } else { value }))
     v.close()
 }
 

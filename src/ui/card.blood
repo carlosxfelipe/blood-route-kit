@@ -15,11 +15,18 @@ pub fn card<Msg>(mut v: native.View<Msg>, key: str, body: |mut native.View<Msg>|
 /// A card that is one big button. A screen reader says `label` instead of
 /// everything inside, so put no other button in it.
 pub fn card_button<Msg>(mut v: native.View<Msg>, key: str, label: str, move msg: Msg, body: |mut native.View<Msg>| -> ()) {
-    let _ = v.begin(key, native.V_VIEW, native.Style { press_scale: 0.98, press_opacity: 0.85, ..surface(theme(v.env.dark)) })
+    card_button_with(mut v, key, label, false, move msg, body)
+}
+
+/// A `card_button` that can also be disabled, which fades what is in it. Say why
+/// in the text or the label.
+pub fn card_button_with<Msg>(mut v: native.View<Msg>, key: str, label: str, disabled: bool, move msg: Msg, body: |mut native.View<Msg>| -> ()) {
+    let _ = v.begin(key, native.V_VIEW, native.Style { press_scale: 0.98, press_opacity: 0.85, opacity: if disabled { 0.6 } else { 1.0 }, ..surface(theme(v.env.dark)) })
     defer v.close()
-    v.on_press(move msg)
+    if !disabled { v.on_press(move msg) }
     v.role(.Button)
     v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":$disabled}")
     if v.skips() { return }
     body(mut v)
 }
