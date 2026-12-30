@@ -39,7 +39,7 @@ Support for `native.ColorScheme` and `Tabs.scheme` is already merged on `main` i
 
 ## Context
 
-On iOS, translucent navigation headers with `bar: native.CLEAR` and `large_title: true` (`src/screens/explore.blood` and `src/screens/rubro.blood`) show a harsh rectangular blur edge over scrolled content (such as the crimson `blood_animation` chamber) and follow the OS appearance rather than the app's in-app theme.
+On iOS, translucent navigation headers with `bar: native.CLEAR` and `large_title: true` (`src/screens/explore.blood` and `src/screens/detail.blood`) show a harsh rectangular blur edge over scrolled content (such as the crimson `blood_animation` chamber) and follow the OS appearance rather than the app's in-app theme.
 
 Support for `native.ScrollEdge`, `native.BlurEffect`, and `Screen.{blur, scroll_edge, scheme}` is already merged on `main` in [`erkamyaman/blood-native`](https://github.com/erkamyaman/blood-native) (PR `#243`), and validated via local tarball on branch `fix/ios-header-blur`, but `0.2.2` on npm does not include this change yet.
 
@@ -54,13 +54,13 @@ Reference behavior from `expo-pulse-kit/src/layouts/native-stack-options.ts`:
 2. **Update the dependency in `blood-route-kit`:**
    - On `main`, run `npm install blood-native@latest`.
    - Verify `node_modules/blood-native/blood/native/nav.blood` includes `pub enum ScrollEdge`, `pub enum BlurEffect`, and `Screen.{blur, scroll_edge, scheme}`.
-3. **Update `src/main.blood`, `src/screens/explore.blood`, and `src/screens/rubro.blood` (plus Blood `0.0.25` alignment if needed):**
+3. **Update `src/main.blood`, `src/screens/explore.blood`, and `src/screens/detail.blood` (plus Blood `0.0.25` alignment if needed):**
    - Configure `scroll_edge: .Soft` on iOS 26+ (`v.env.os >= 26`), `blur: .UltraThinDark` / `.UltraThinLight` on older iOS (synced with `dark_of(s, v)`), and `scheme` mapped from `s.theme`.
-   - Include the `rubro_showcase.blood` / `scripts/verify.sh` Blood `0.0.25` compatibility adjustments if the new `blood-native` release targets Blood `0.0.25`.
+   - Include any `scripts/verify.sh` Blood `0.0.25` compatibility adjustments if the new `blood-native` release targets Blood `0.0.25`.
 4. **Add tests in `src/screens/explore_tests.blood` and verify:**
    - Verify `topScrollEdgeEffect`, `blurEffect`, `userInterfaceStyle`, and `backgroundColor` across iOS 26+, iOS `< 26`, and `Light` / `Dark` / `System` theme modes.
    - Run `./scripts/verify.sh`.
-   - Confirm smooth top blur transition on a physical iPhone in both Light and Dark mode while scrolling `Explore` and `Rubro UI`.
+   - Confirm smooth top blur transition on a physical iPhone in both Light and Dark mode while scrolling `Explore` and `Detail`.
 
 ---
 

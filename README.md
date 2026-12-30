@@ -82,17 +82,17 @@ Run the full verification script (checks, lint, tests, and web export):
 
 ## Components
 
-All app components are organized by category under `src/components/`, styled with `src/theme.blood` (`Light`, `Dark`, `System`) and tested in co-located `*_tests.blood` suites. You can try them interactively on the **Explore** tab (`src/screens/explore.blood`):
+All app components are organized by category under `src/components/`, styled with `src/theme.blood` and `src/tone.blood` (`Light`, `Dark`, `System`), and tested in co-located `*_tests.blood` suites. You can try them interactively on the **Explore** tab (`src/screens/explore.blood`):
 
-- **Controls (`controls/`):** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `chip` / `chips`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
-- **Feedback (`feedback/`):** `progress_bar` (borderless capsule bar), `skeleton` (`skeletons`, `skeleton_text`), and `toast` (floating contrast overlay).
-- **Layout (`layout/`):** `card` (`card_button`, `card_header`, `card_footer`), `item` / `item_switch`, `bottom_sheet` (native iOS/Android sheet and web overlay with scrim, border, grabber, and close icon), and `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`).
-- **Display (`display/`):** `avatar` (initials, icon, or image) and `icon` (40 typed 24×24 Lucide vector SVG icons with zero extra dependencies).
-- **Features (`features/`):** `blood_animation` (interactive simulation on **Explore**), `counter`, and `rubro_showcase`.
+- **Controls (`controls/`):** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `icon_button`, `checkbox`, `chip` / `chips`, `radio`, `search`, `select` / `select_sheet`, `stepper`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
+- **Feedback (`feedback/`):** `banner`, `empty_state`, `progress_bar` (borderless capsule bar), `skeleton` (`skeletons`, `skeleton_text`), and `toast` (floating contrast overlay).
+- **Layout (`layout/`):** `accordion`, `bottom_sheet` (native iOS/Android sheet and web overlay with scrim, border, grabber, and close icon), `card` (`card_button`, `card_header`, `card_footer`), `dialog`, `divider`, `item` / `item_switch` / `item_value` / `item_text`, `tab_bar` (Android/Web fallback alongside native iOS `v.tabs`), and `tabs`.
+- **Display (`display/`):** `avatar` (initials, icon, or image), `badge` / `badge_count`, and `icon` (45 typed 24×24 Lucide vector SVG icons with zero extra dependencies).
+- **Features (`features/`):** `blood_animation` (interactive simulation on **Explore**) and `counter`.
 
 ## Rubro UI
 
-For reference and comparison, `src/ui/` (`app.rubro`) also keeps an untouched 1:1 copy of the 10 components and `theme` from **[Rubro](https://github.com/caionunespn/rubro)** (`avatar`, `button`, `card`, `chip`, `field`, `item`, `progress`, `sheet`, `skeleton`, `toast`), browsable from **Explore -> Items -> Rubro UI** (`src/screens/rubro.blood`).
+For reference and comparison, `src/ui/` (`app.rubro`) also keeps an untouched 1:1 copy of components and `theme` from **[Rubro](https://github.com/caionunespn/rubro)**.
 
 ```sh
 # List all available Rubro components

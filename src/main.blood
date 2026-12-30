@@ -28,6 +28,7 @@ pub struct State {
     explore_accordion: bool = false
     explore_tabs: u64 = 0
     explore_dialog: bool = false
+    detail_open: bool = false
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
     explore_chip: u64 = 0
@@ -39,7 +40,6 @@ pub struct State {
     explore_password: str = ""
     explore_password_visible: bool = false
     blood: BloodSim = BloodSim {}
-    rubro: RubroScreenState = RubroScreenState {}
     notifications: bool = true
     theme: ThemeMode = .System
 }
@@ -64,6 +64,8 @@ pub enum Msg {
     OpenExploreDialog
     CloseExploreDialog
     ConfirmExploreDialog
+    OpenDetail
+    CloseDetail
     SetExploreAlerts(bool)
     ExploreCardTap
     SelectExploreChip(u64)
@@ -79,7 +81,6 @@ pub enum Msg {
     BloodTick
     BloodPulse
     BloodToggle
-    Rubro(RubroScreenMsg)
     ToggleNotifications
     SetNotifications(bool)
     SetTheme(ThemeMode)
@@ -172,6 +173,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_toast = "Confirmed"
             cmds.haptic(.Success)
         }
+        .OpenDetail => {
+            s.detail_open = true
+            cmds.haptic(.Select)
+        }
+        .CloseDetail => {
+            s.detail_open = false
+        }
         .SetExploreAlerts(on) => {
             if s.explore_alerts == on { return }
             s.explore_alerts = on
@@ -241,9 +249,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.blood.playing = !s.blood.playing
             cmds.haptic(.Light)
         }
-        .Rubro(ev) => {
-            on_rubro_screen(mut s.rubro, move ev, mut cmds)
-        }
         .ToggleNotifications => {
             s.notifications = !s.notifications
             cmds.haptic(.Light)
@@ -307,8 +312,6 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_dialog {
                     explore_dialog_overlay(dark, mut v)
                 }
-                // Optional Rubro showcase overlays: mounted in `shell` on Android/Web so `.Sheet` covers `tab_bar`.
-                rubro_screen_overlays(s.rubro, s.tab is .Explore, { move ev => Msg.Rubro(move ev) }, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
                 explore_bottom_sheet_overlay(dark, mut v)

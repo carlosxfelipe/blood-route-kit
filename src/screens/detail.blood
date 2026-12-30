@@ -1,0 +1,31 @@
+namespace app
+
+const DETAIL_TEXT: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
+
+/// Minimal template for a pushed stack screen; draws while `s.detail_open` is true.
+pub fn detail_screen(s: State, mut v: native.View<Msg>) {
+    if !s.detail_open { return }
+    let dark = dark_of(s, v)
+    let ink = ink_for(dark)
+    let paper = paper_for(dark)
+    let bottom_inset = if v.env.platform is .Ios { v.env.bottom } else { 0.0 }
+    let body_style = native.Style {
+        flex: 1.0
+        padding_top: 16.0
+        padding_x: 16.0
+        padding_bottom: 24.0 + bottom_inset
+    }
+
+    v.screen("detail_screen", native.Screen {
+        title: "Detail"
+        title_color: ink
+        tint: ink
+        bar: if v.env.platform is .Ios { native.CLEAR } else { paper }
+        background: paper
+    }) { v =>
+        v.on_back(Msg.CloseDetail)
+        v.scroll_with("body", body_style, native.ScrollOptions { bars: false }) { v =>
+            v.text("hello", "Hello, world!", native.Style { color: ink, ..DETAIL_TEXT })
+        }
+    }
+}

@@ -79,88 +79,18 @@ test "explore blood simulation animates, pulses, pauses, and stops off-tab" {
     assert t.app.state.blood.tick == off_tab_tick
 }
 
-test "explore screen item navigates to dedicated rubro screen with all components" {
+test "explore screen item pushes detail screen" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/explore")
     let scroll = "app/tabs/explore/explore/main/scroll"
-    assert t.text("$scroll/items_card/link/texts/label") == "Rubro UI"
-    assert t.text("$scroll/items_card/link/texts/detail") == "Browse all components"
+    assert t.text("$scroll/items_card/link/texts/label") == "Detail Screen"
+    assert t.text("$scroll/items_card/link/texts/detail") == "Minimal pushed screen example"
     assert t.prop("$scroll/items_card", "backgroundColor") == "#${native.WHITE.argb}"
     assert t.prop("$scroll/avatars_card/row/cf", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
-    assert !t.has("app/tabs/explore/explore/rubro_screen")
 
     t.tap("$scroll/items_card/link")
-    assert t.app.state.rubro.open
-    assert t.has("app/tabs/explore/explore/rubro_screen")
-    assert t.prop("app/tabs/explore/explore/rubro_screen/~header", "title") == "Rubro UI"
-
-    let base = "app/tabs/explore/explore/rubro_screen/scroll"
-    assert t.has("$base/rubro/theme_card")
-    assert t.has("$base/rubro/tone_card")
-    assert t.has("$base/rubro/avatar_card")
-    assert t.has("$base/rubro/badges_card")
-    assert t.has("$base/rubro/warning_banner")
-    assert t.has("$base/rubro/icons_card")
-    assert t.has("$base/rubro/genres/g0")
-    assert t.has("$base/rubro/action_card")
-    assert t.has("$base/rubro/footer_card")
-    assert t.has("$base/rubro/buttons_card")
-    assert t.has("$base/rubro/dialog_card")
-    assert t.has("$base/rubro/field_card")
-    assert t.has("$base/rubro/search_card")
-    assert t.has("$base/rubro/select_card")
-    assert t.has("$base/rubro/stepper_group")
-    assert t.has("$base/rubro/checkbox_card")
-    assert t.has("$base/rubro/radio_card")
-    assert t.has("$base/rubro/tabs_card")
-    assert t.has("$base/rubro/accordion_group")
-    assert t.has("$base/rubro/items_card")
-    assert t.has("$base/rubro/group_box")
-    assert t.has("$base/rubro/progress_card")
-    assert t.has("$base/rubro/empty_card")
-    assert t.has("$base/rubro/skeletons")
-
-    t.tap("$base/rubro/select_card/quality")
-    assert t.has("app/tabs/explore/explore/rubro_sheet_select")
-    t.tap("app/tabs/explore/explore/rubro_sheet_select/page/options/1")
-    assert !t.has("app/tabs/explore/explore/rubro_sheet_select")
-    assert t.text("$base/rubro/group_box/box/quality_wrap/quality_item/end/value") == "High"
-
-    t.tap("$base/rubro/dialog_card/footer/open")
-    assert t.has("app/tabs/explore/explore/rubro_sheet_dialog")
-    t.tap("app/tabs/explore/explore/rubro_sheet_dialog/middle/box/buttons/cancel")
-    assert !t.has("app/tabs/explore/explore/rubro_sheet_dialog")
-
-    t.tap("$base/rubro/footer_card/footer/toast_btn")
-    assert t.text("app/tabs/explore/explore/rubro_screen/rubro_toast") == "Saved from Rubro card"
-
-    t.tap("$base/rubro/items_card/genre_item")
-    assert t.has("app/tabs/explore/explore/rubro_sheet")
-    t.tap("app/tabs/explore/explore/rubro_sheet/page/genres/g1")
-    t.tap("app/tabs/explore/explore/rubro_sheet/page/done")
-    assert !t.has("app/tabs/explore/explore/rubro_sheet")
-    assert t.app.state.rubro.showcase.genre == 1
-    assert t.text("$base/rubro/items_card/genre_item/texts/detail") == "Samba"
-
-    assert t.has("app/tabs/explore/explore/rubro_screen/rubro_toast")
-    t.swipe_back("app/tabs/explore/explore/rubro_screen")
-    assert !t.app.state.rubro.open
-    assert !t.has("app/tabs/explore/explore/rubro_screen")
-    assert !t.app.state.rubro.showcase.sheet_open
-    assert !t.app.state.rubro.showcase.select_open
-    assert !t.app.state.rubro.showcase.dialog_open
-    assert t.app.state.rubro.showcase.toast == ""
-}
-
-test "android back closes the dedicated rubro screen" {
-    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
-    let root = "app/shell/tabs_page/content"
-    t.tap("$root/tabs/explore")
-    t.tap("$root/explore/main/scroll/items_card/link")
-    assert t.has("$root/explore/rubro_screen")
-    t.back()
-    assert !t.app.state.rubro.open
-    assert !t.has("$root/explore/rubro_screen")
+    assert t.app.state.detail_open
+    assert t.text("app/tabs/explore/explore/detail_screen/body/hello") == "Hello, world!"
 }
 
 test "explore screen showcases all app components" {
@@ -347,31 +277,26 @@ test "explore screen showcases all app components" {
     assert !t.has("app/tabs/explore/explore/main/explore_toast")
 
     t.tap("$scroll/items_card/link")
-    assert t.app.state.rubro.open
+    assert t.app.state.detail_open
+    t.swipe_back("app/tabs/explore/explore/detail_screen")
+    assert !t.app.state.detail_open
 }
 
-test "profile appearance setting overrides light and dark mode on rubro components" {
+test "profile appearance setting overrides light and dark mode on explore components" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/explore")
-    t.tap("app/tabs/explore/explore/main/scroll/items_card/link")
-    let light_card = t.prop("app/tabs/explore/explore/rubro_screen/scroll/rubro/theme_card", "backgroundColor")
-    t.tap("app/tabs/explore/explore/rubro_screen/scroll/rubro/items_card/genre_item")
-    let light_sheet = t.prop("app/tabs/explore/explore/rubro_sheet", "backgroundColor")
-    let light_chip = t.prop("app/tabs/explore/explore/rubro_sheet/page/genres/g1/pill", "backgroundColor")
-    t.tap("app/tabs/explore/explore/rubro_sheet/page/done")
+    let light_card = t.prop("app/tabs/explore/explore/main/scroll/items_card", "backgroundColor")
+    let light_chip = t.prop("app/tabs/explore/explore/main/scroll/avatars_card/row/cf", "backgroundColor")
 
     t.open_tab("app/tabs/profile")
     t.tap("app/tabs/profile/profile/preferences/appearance/options/dark")
     t.open_tab("app/tabs/explore")
-    assert t.prop("app/tabs/explore/explore/main/scroll/items_card", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
-    assert t.prop("app/tabs/explore/explore/main/scroll/avatars_card/row/cf", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
-    let dark_card = t.prop("app/tabs/explore/explore/rubro_screen/scroll/rubro/theme_card", "backgroundColor")
-    t.tap("app/tabs/explore/explore/rubro_screen/scroll/rubro/items_card/genre_item")
-    let dark_sheet = t.prop("app/tabs/explore/explore/rubro_sheet", "backgroundColor")
-    let dark_chip = t.prop("app/tabs/explore/explore/rubro_sheet/page/genres/g1/pill", "backgroundColor")
+    let dark_card = t.prop("app/tabs/explore/explore/main/scroll/items_card", "backgroundColor")
+    let dark_chip = t.prop("app/tabs/explore/explore/main/scroll/avatars_card/row/cf", "backgroundColor")
 
+    assert dark_card == "#${SURFACE_LOW_DARK.argb}"
+    assert dark_chip == "#${SURFACE_HIGH_DARK.argb}"
     assert light_card != dark_card
-    assert light_sheet != dark_sheet
     assert light_chip != dark_chip
 }
 
@@ -403,22 +328,6 @@ test "explore web and android bottom sheets mount above tab bar in root shell" {
     android.back()
     assert !android.app.state.explore_bottom_sheet
     assert !android.has("app/shell/explore_bottom_sheet")
-}
-
-test "rubro overlays mount in root shell over tab bar on Android and Web" {
-    for platform in [native.Platform.Android, native.Platform.Web] {
-        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
-        let root = "app/shell/tabs_page/content"
-        t.tap("$root/tabs/explore")
-        t.tap("$root/explore/main/scroll/items_card/link")
-        assert t.has("$root/explore/rubro_screen")
-
-        t.tap("$root/explore/rubro_screen/scroll/rubro/items_card/genre_item")
-        assert t.has("app/shell/rubro_sheet")
-        assert !t.has("$root/explore/rubro_sheet")
-        t.tap("app/shell/rubro_sheet/page/done")
-        assert !t.has("app/shell/rubro_sheet")
-    }
 }
 
 test "android reserves keyboard inset and hides tab bar while keyboard is open" {

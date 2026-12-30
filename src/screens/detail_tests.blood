@@ -1,0 +1,36 @@
+namespace app
+
+test "detail_screen renders hello world and closes on swipe_back and android back" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.open_tab("app/tabs/explore")
+    assert !t.has("app/tabs/explore/explore/detail_screen")
+
+    t.tap("app/tabs/explore/explore/main/scroll/items_card/link")
+    assert t.app.state.detail_open
+    assert t.has("app/tabs/explore/explore/detail_screen")
+    assert t.prop("app/tabs/explore/explore/detail_screen/~header", "title") == "Detail"
+    assert t.text("app/tabs/explore/explore/detail_screen/body/hello") == "Hello, world!"
+    assert t.prop("app/tabs/explore/explore/detail_screen", "backgroundColor") == "#${PAPER_LIGHT.argb}"
+    assert t.prop("app/tabs/explore/explore/detail_screen/body/hello", "color") == "#${INK_LIGHT.argb}"
+    assert t.prop("app/tabs/explore/explore/detail_screen/body", "alignItems") == ""
+    assert t.prop("app/tabs/explore/explore/detail_screen/body", "justifyContent") == ""
+
+    t.swipe_back("app/tabs/explore/explore/detail_screen")
+    assert !t.app.state.detail_open
+    assert !t.has("app/tabs/explore/explore/detail_screen")
+
+    let dark = native.Test.open_in<State, Msg>(State { theme: .Dark, detail_open: true }, native.Env {}, draw, on)
+    dark.open_tab("app/tabs/explore")
+    assert dark.prop("app/tabs/explore/explore/detail_screen", "backgroundColor") == "#${PAPER_DARK.argb}"
+    assert dark.prop("app/tabs/explore/explore/detail_screen/body/hello", "color") == "#${INK_DARK.argb}"
+
+    let android = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
+    let root = "app/shell/tabs_page/content"
+    android.tap("$root/tabs/explore")
+    android.tap("$root/explore/main/scroll/items_card/link")
+    assert android.has("$root/explore/detail_screen")
+    assert android.text("$root/explore/detail_screen/body/hello") == "Hello, world!"
+    android.back()
+    assert !android.app.state.detail_open
+    assert !android.has("$root/explore/detail_screen")
+}
