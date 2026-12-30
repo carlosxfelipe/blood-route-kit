@@ -1,10 +1,24 @@
-<p align="center">
-  <img src="assets/splash-icon.png" alt="Blood Route Kit" width="120" />
-</p>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="assets/logo-drip-dark.svg#still">
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/logo-drip.svg#still">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-drip-dark.svg">
+    <img src="assets/logo-drip.svg" width="550" alt="Blood Route Kit">
+  </picture>
+</h1>
 
-# Blood Route Kit
+<p align="center"><b>Mobile starter kit built with <a href="https://blood-lang.org">Blood</a> and <a href="https://github.com/erkamyaman/blood-native">Blood Native</a> (real native iOS and Android views inside Expo).</b></p>
 
-Mobile starter kit built with [Blood](https://blood-lang.org) and [Blood Native](https://github.com/erkamyaman/blood-native) (real native iOS and Android views inside Expo).
+<div align="center">
+
+[![Blood 0.0.23](https://img.shields.io/badge/Blood-0.0.23-C4122F?style=flat&labelColor=16090C)](https://blood-lang.org)
+[![blood-native 0.2.2](https://img.shields.io/badge/blood--native-0.2.2-C4122F?style=flat&labelColor=16090C)](https://github.com/erkamyaman/blood-native)
+[![Expo SDK 58](https://img.shields.io/badge/Expo_SDK-58-C4122F?style=flat&labelColor=16090C)](https://docs.expo.dev)
+[![Platforms](https://img.shields.io/badge/platforms-iOS%2C%20Android%20%26%20Web-C4122F?style=flat&labelColor=16090C)](#run-ios-android--web)
+[![Live Preview](https://img.shields.io/badge/preview-live-C4122F?style=flat&labelColor=16090C)](https://blood-route-kit.netlify.app/)
+[![License](https://img.shields.io/badge/license-MIT-C4122F?style=flat&labelColor=16090C)](LICENSE)
+
+</div>
 
 ## Preview
 
