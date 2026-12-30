@@ -19,6 +19,7 @@ pub struct ButtonOptions {
     pub disabled: bool = false
     pub loading: bool = false
     pub full_width: bool = false
+    pub flex: f32 = native.UNSET
     pub height: f32 = 48.0
     pub radius: f32 = 14.0
     pub dark: Option<bool> = .None
@@ -73,6 +74,7 @@ pub fn button<Msg>(key: str, label: str, move msg: Msg, opts: ButtonOptions, mut
     let palette = button_palette(opts.variant, opts.disabled, dark, ink)
     let blocked = opts.disabled || opts.loading
     let box_style = native.Style {
+        flex: opts.flex
         min_height: opts.height
         padding_x: 20.0
         justify: .Center

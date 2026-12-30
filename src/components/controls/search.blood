@@ -29,27 +29,28 @@ pub fn search<Msg>(
     let muted = ink.fade(0.60)
     let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
 
-    let _ = v.begin(key, native.V_VIEW, native.Style {
+    let outer = v.begin(key, native.V_VIEW, native.Style {
         dir: .Row
+        align: .Center
         gap: 0.0
+        min_height: 48.0
+        radius: opts.radius
+        background: surface_low_for(dark)
         opacity: if opts.disabled { 0.6 } else { native.UNSET }
     })
     defer v.close()
     if v.skips() { return }
 
     let live = v.focused("input")
-    let box = v.begin("box", native.V_VIEW, native.Style {
-        position: .Absolute
-        left: 0.0
-        right: 0.0
-        top: 0.0
-        bottom: 0.0
-        radius: opts.radius
-        background: surface_low_for(dark)
-        border_width: if live { 1.5 } else { 1.0 }
-        border_color: if live { accent } else { ink.fade(0.18) }
+    v.set_num(outer, native.K_BORDER_WIDTH, if live { 1.5 } else { 1.0 })
+    v.set_color(outer, native.K_BORDER_COLOR, if live { accent } else { ink.fade(0.18) })
+
+    let _ = v.begin("glass", native.V_VIEW, native.Style {
+        justify: .Center
+        margin_left: 14.0
+        margin_right: 10.0
     })
-    v.set_name(box, native.K_POINTER_EVENTS, native.S_NONE)
+    icon("icon", .Search, IconOptions { size: 20.0, color: muted }, mut v)
     v.close()
 
     v.field("input", value, native.Field {
@@ -65,8 +66,8 @@ pub fn search<Msg>(
         flex: 1.0
         min_width: 0.0
         min_height: 48.0
-        padding_left: 46.0
-        padding_right: if value.is_empty() || opts.disabled { 48.0 } else { 0.0 }
+        padding_left: 0.0
+        padding_right: if value.is_empty() || opts.disabled { 14.0 } else { 0.0 }
         padding_y: 13.0
         font_size: 16.0
         color: ink
@@ -76,17 +77,6 @@ pub fn search<Msg>(
     if v.env.platform is .Android && !value.is_empty() {
         v.set_str(node, native.K_ACCESSIBILITY_HINT, label)
     }
-
-    let glass = v.begin("glass", native.V_VIEW, native.Style {
-        position: .Absolute
-        left: 14.0
-        top: 0.0
-        bottom: 0.0
-        justify: .Center
-    })
-    v.set_name(glass, native.K_POINTER_EVENTS, native.S_NONE)
-    icon("icon", .Search, IconOptions { size: 20.0, color: muted }, mut v)
-    v.close()
 
     if !value.is_empty() && !opts.disabled {
         let _ = v.begin("end", native.V_VIEW, native.Style { justify: .Center })

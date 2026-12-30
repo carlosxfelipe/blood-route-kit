@@ -94,9 +94,53 @@ priv fn draw_explore_select(s: State, ink: native.Color, dark: bool, mut v: nati
     select("quality", "Stream quality", shown, Msg.OpenExploreSelect, SelectOptions { hint: "Choose quality", dark: .Some(dark) }, mut v)
 }
 
+priv struct PokemonDemo {
+    dex: str
+    name: str
+}
+
+priv fn explore_pokemon() -> Vec<PokemonDemo> {
+    [
+        PokemonDemo { dex: "#001", name: "Bulbasaur" }
+        PokemonDemo { dex: "#004", name: "Charmander" }
+        PokemonDemo { dex: "#007", name: "Squirtle" }
+        PokemonDemo { dex: "#025", name: "Pikachu" }
+        PokemonDemo { dex: "#133", name: "Eevee" }
+    ]
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        out.push_byte(if b >= 65 && b <= 90 { b + 32 } else { b })
+    }
+    out.to_str() catch { Malformed { .. } => s.clone() }
+}
+
 priv fn draw_explore_search(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("search_title", "Search", ink, mut v)
-    search("search", "Search components", s.explore_search, SearchOptions { dark: .Some(dark) }, { move q => Msg.SetExploreSearch(move q) }, mut v)
+    search("search", "Search Pokémon", s.explore_search, SearchOptions { dark: .Some(dark) }, { move q => Msg.SetExploreSearch(move q) }, mut v)
+    let query = ascii_lower(s.explore_search.trim())
+    if query.is_empty() { return }
+    v.space("search_gap", native.Style { height: 10.0 })
+    let list = explore_pokemon()
+    card("search_results", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
+        let shown: u64 = 0
+        for i in 0..list.len() {
+            let matches = ascii_lower(list[i].name).contains(query) || list[i].dex.contains(query)
+            if matches {
+                if shown > 0 { divider("div_$i", DividerOptions { inset: 16.0, dark: .Some(dark) }, mut v) }
+                item_text("p_$i", list[i].name.clone(), list[i].dex.clone(), ItemOptions { dark: .Some(dark) }, mut v)
+                shown += 1
+            }
+        }
+        if shown == 0 {
+            v.col("empty", native.Style { padding_x: 16.0, padding_y: 14.0 }) { v =>
+                v.lines("text", "No Pokémon found", 1, native.Style { font_size: 14.0, line_height: 20.0, color: ink.fade(0.60) })
+            }
+        }
+    }
 }
 
 priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
@@ -267,11 +311,50 @@ priv fn draw_explore_items(s: State, ink: native.Color, dark: bool, mut v: nativ
     }
 }
 
+priv struct AccordionDemo {
+    key: str
+    title: str
+    answer: str
+}
+
+priv fn explore_accordion_items() -> Vec<AccordionDemo> {
+    [
+        AccordionDemo {
+            key: "faq",
+            title: "How does offline sync work?",
+            answer: "Edits are queued locally and flushed as soon as a connection returns.",
+        }
+        AccordionDemo {
+            key: "platforms",
+            title: "Which platforms are supported?",
+            answer: "Components render natively on iOS, Android, and Web from a single codebase.",
+        }
+        AccordionDemo {
+            key: "theming",
+            title: "How does theming adapt?",
+            answer: "Light, Dark, and System modes update surfaces, borders, and semantic tones live.",
+        }
+    ]
+}
+
 priv fn draw_explore_accordion(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("accordion_title", "Accordion", ink, mut v)
-    card("accordion_card", CardOptions { padding_y: 4.0, padding_x: 16.0, dark: .Some(dark) }, mut v) { v =>
-        accordion("faq", "How does offline sync work?", s.explore_accordion, Msg.ToggleExploreAccordion, AccordionOptions { dark: .Some(dark) }, mut v) { v =>
-            card_text("answer", "Edits are queued locally and flushed as soon as a connection returns.", CardOptions { dark: .Some(dark) }, mut v)
+    let items = explore_accordion_items()
+    let div_opts = DividerOptions { dark: .Some(dark) }
+    card("accordion_card", CardOptions { padding_y: 4.0, padding_x: 16.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
+        for i in 0..items.len() {
+            if i > 0 { divider("div_$i", div_opts, mut v) }
+            let open = s.explore_accordion == .Some(i)
+            accordion(
+                items[i].key.clone(),
+                items[i].title.clone(),
+                open,
+                Msg.ToggleExploreAccordion(i),
+                AccordionOptions { dark: .Some(dark) },
+                mut v,
+            ) { v =>
+                card_text("answer", items[i].answer.clone(), CardOptions { dark: .Some(dark) }, mut v)
+            }
         }
     }
 }
@@ -320,13 +403,14 @@ priv fn draw_explore_dialog(ink: native.Color, dark: bool, mut v: native.View<Ms
     card("dialog_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
         card_header(
             "header",
-            "Confirmation Modal",
-            "Centered modal prompt with backdrop scrim and stacked actions.",
+            "Modal & Native Alert",
+            "Compare the themed modal dialog with the system alert on iOS, Android, and Web.",
             CardOptions { dark: .Some(dark) },
             mut v,
         )
         card_footer("footer", mut v) { v =>
             button("open", "Open Dialog", Msg.OpenExploreDialog, ButtonOptions { variant: .Tonal, height: 40.0, dark: .Some(dark) }, mut v)
+            button("native_alert", "Native Alert", Msg.OpenNativeAlert, ButtonOptions { variant: .Outlined, height: 40.0, dark: .Some(dark) }, mut v)
         }
     }
 }
@@ -451,13 +535,13 @@ pub fn explore_dialog_overlay(dark: bool, mut v: native.View<Msg>) {
     dialog(
         "explore_dialog",
         "Confirm action?",
-        "This centered dialog uses your theme surface palette and stacked buttons.",
+        "This centered dialog uses your theme surface palette, subtle border, and side-by-side actions.",
         Msg.CloseExploreDialog,
         DialogOptions { dark: .Some(dark) },
         mut v,
     ) { v =>
-        button("confirm", "Confirm", Msg.ConfirmExploreDialog, ButtonOptions { full_width: true, height: 44.0 }, mut v)
-        button("cancel", "Cancel", Msg.CloseExploreDialog, ButtonOptions { variant: .Tonal, full_width: true, height: 44.0 }, mut v)
+        button("cancel", "Cancel", Msg.CloseExploreDialog, ButtonOptions { variant: .Tonal, flex: 1.0, height: 44.0 }, mut v)
+        button("confirm", "Confirm", Msg.ConfirmExploreDialog, ButtonOptions { flex: 1.0, height: 44.0 }, mut v)
     }
 }
 

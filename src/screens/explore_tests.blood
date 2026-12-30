@@ -165,12 +165,20 @@ test "explore screen showcases all app components" {
     assert t.text("$scroll/quality/box/value") == "High"
 
     assert t.text("$scroll/search_title") == "Search"
-    t.type_text("$scroll/search/input", "badge")
-    assert t.app.state.explore_search == "badge"
+    assert !t.has("$scroll/search_results")
+    t.type_text("$scroll/search/input", "pika")
+    assert t.app.state.explore_search == "pika"
     assert t.has("$scroll/search/end/clear")
+    assert !t.has("$scroll/search_results/p_0")
+    assert t.text("$scroll/search_results/p_3/texts/label") == "Pikachu"
+    assert t.text("$scroll/search_results/p_3/end/value") == "#025"
+    t.type_text("$scroll/search/input", "mewtwo")
+    assert !t.has("$scroll/search_results/p_3")
+    assert t.text("$scroll/search_results/empty/text") == "No Pokémon found"
     t.tap("$scroll/search/end/clear")
     assert t.app.state.explore_search == ""
     assert !t.has("$scroll/search/end/clear")
+    assert !t.has("$scroll/search_results")
 
     t.tap("$scroll/items_card/alerts")
     assert t.app.state.explore_alerts
@@ -179,9 +187,17 @@ test "explore screen showcases all app components" {
 
     assert t.text("$scroll/accordion_title") == "Accordion"
     assert !t.has("$scroll/accordion_card/faq/body")
+    assert !t.has("$scroll/accordion_card/platforms/body")
     t.tap("$scroll/accordion_card/faq/head")
-    assert t.app.state.explore_accordion
+    assert t.app.state.explore_accordion == .Some(0)
     assert t.has("$scroll/accordion_card/faq/body/answer")
+    t.tap("$scroll/accordion_card/platforms/head")
+    assert t.app.state.explore_accordion == .Some(1)
+    assert !t.has("$scroll/accordion_card/faq/body")
+    assert t.has("$scroll/accordion_card/platforms/body/answer")
+    t.tap("$scroll/accordion_card/platforms/head")
+    assert t.app.state.explore_accordion == .None
+    assert !t.has("$scroll/accordion_card/platforms/body")
 
     assert t.text("$scroll/tabs_title") == "Tabs"
     assert t.prop("$scroll/tabs_card/strip/0", "accessibilityState") == "{\"selected\":true}"
@@ -196,6 +212,13 @@ test "explore screen showcases all app components" {
     t.tap("app/tabs/explore/explore/explore_dialog/middle/box/buttons/confirm")
     assert !t.app.state.explore_dialog
     assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Confirmed"
+    t.tap("app/tabs/explore/explore/main/explore_toast")
+    assert !t.has("app/tabs/explore/explore/main/explore_toast")
+
+    t.tap("$scroll/dialog_card/footer/native_alert")
+    assert t.called("alert", "ask").contains("\"Native Alert\"")
+    t.reply("alert", 1, "")
+    assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Native alert confirmed"
     t.tap("app/tabs/explore/explore/main/explore_toast")
     assert !t.has("app/tabs/explore/explore/main/explore_toast")
 

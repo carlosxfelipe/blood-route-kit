@@ -95,6 +95,24 @@ Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`
 
 ---
 
+# TODO: Upstream `blood-native` Web `alert.ask` (`<dialog>`) Removed on Re-render
+
+## Context
+
+On `npm run web` (`blood-native` `0.2.2`), tapping **Native Alert** (`cmds.ask(...)` in `src/main.blood` / `src/screens/explore.blood`) creates `<dialog class="bn-ask">` and calls `box.showModal()`, but it vanishes on the very next frame:
+
+- `builtIn["alert.ask"]` in `node_modules/blood-native/web/runtime.js` appends `<dialog class="bn-ask">` directly to `#app` (`document.getElementById("app").append(box)`).
+- `#app` is `DomFabric.root`, so any subsequent frame commit (`completeRoot` -> `arrange(this.root, wanted)` — triggered immediately by button press animations or background timers such as `BloodAnimation`) removes any direct child of `#app` not present in `wanted`, deleting `<dialog class="bn-ask">`.
+
+## Checklist (once `blood-native` fixes Web `alert.ask`)
+
+1. **Verify upstream fix in `blood-native`:**
+   - Confirm `web/runtime.js` mounts `<dialog class="bn-ask">` outside `#app` (e.g. `#phone` or `document.body`) or preserves `.bn-ask` dialogs in `DomFabric.arrange`.
+2. **Test `Native Alert` on `npm run web`:**
+   - Open **Explore -> Dialog -> Native Alert** in Chrome/Safari while `BloodAnimation` is running, verify `<dialog class="bn-ask">` stays visible, and confirm both **Cancel** and **Confirm** resolve `Msg.CancelNativeAlert` / `Msg.ConfirmNativeAlert`.
+
+---
+
 # TODO: Custom Vector Icons (`IconName` / SVG) on Native iOS Tabs
 
 ## Context

@@ -21,15 +21,15 @@ priv fn draw_dialog_test(s: DialogTestState, mut v: native.View<DialogTestMsg>) 
         }
         if s.open && !(v.env.platform is .Web) {
             dialog("confirm", "Delete route?", "This action cannot be undone.", DialogTestMsg.Close, s.opts, mut v) { v =>
-                button("yes", "Delete", DialogTestMsg.Confirm, ButtonOptions { full_width: true }, mut v)
-                button("no", "Cancel", DialogTestMsg.Close, ButtonOptions { variant: .Tonal, full_width: true }, mut v)
+                button("no", "Cancel", DialogTestMsg.Close, ButtonOptions { variant: .Tonal, flex: 1.0 }, mut v)
+                button("yes", "Delete", DialogTestMsg.Confirm, ButtonOptions { flex: 1.0 }, mut v)
             }
         }
     }
     if s.open && v.env.platform is .Web {
         dialog("confirm", "Delete route?", "This action cannot be undone.", DialogTestMsg.Close, s.opts, mut v) { v =>
-            button("yes", "Delete", DialogTestMsg.Confirm, ButtonOptions { full_width: true }, mut v)
-            button("no", "Cancel", DialogTestMsg.Close, ButtonOptions { variant: .Tonal, full_width: true }, mut v)
+            button("no", "Cancel", DialogTestMsg.Close, ButtonOptions { variant: .Tonal, flex: 1.0 }, mut v)
+            button("yes", "Delete", DialogTestMsg.Confirm, ButtonOptions { flex: 1.0 }, mut v)
         }
     }
 }
@@ -59,10 +59,21 @@ test "dialog opens over page, confirms or cancels, and adapts to light, dark, an
     assert t.text("stack/confirm/middle/box/words/title/text") == "Delete route?"
     assert t.text("stack/confirm/middle/box/words/text") == "This action cannot be undone."
     assert t.prop("stack/confirm/middle/box", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("stack/confirm/middle/box", "borderRadius") == "28.0"
+    assert t.prop("stack/confirm/middle/box/buttons", "flexDirection") == "row"
+    assert t.prop("stack/confirm/middle/box/buttons/no", "flex") == "1.0"
 
     t.tap("stack/confirm/middle/box/buttons/no")
     assert !t.app.state.open
     assert !t.app.state.confirmed
+
+    let stacked = native.Test.open_in<DialogTestState, DialogTestMsg>(
+        DialogTestState { open: true, opts: DialogOptions { horizontal_buttons: false } },
+        native.Env { dark: false },
+        draw_dialog_test,
+        on_dialog_test,
+    )
+    assert stacked.prop("stack/confirm/middle/box/buttons", "flexDirection") == "column"
 
     t.tap("stack/page/open")
     t.tap("stack/confirm/middle/box/buttons/yes")

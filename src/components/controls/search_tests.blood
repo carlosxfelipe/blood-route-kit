@@ -31,7 +31,7 @@ test "search updates query, shows clear button only when non-empty, and adapts t
         draw_search_test,
         on_search_test,
     )
-    assert t.prop("root/filter/box", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("root/filter", "backgroundColor") == "#${native.WHITE.argb}"
     assert t.prop("root/filter/glass/icon/p", "d") == IconName.Search.path_data()
     assert t.prop("root/filter/input", "accessibilityLabel") == "Search routes"
     assert !t.has("root/filter/end/clear")
@@ -52,6 +52,6 @@ test "search updates query, shows clear button only when non-empty, and adapts t
         draw_search_test,
         on_search_test,
     )
-    assert dark.prop("root/filter/box", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("root/filter", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
     assert dark.prop("root/filter/input", "color") == "#${INK_DARK.argb}"
 }

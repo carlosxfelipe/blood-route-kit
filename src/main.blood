@@ -25,7 +25,7 @@ pub struct State {
     explore_search: str = ""
     explore_select: Option<u64> = .None
     explore_select_open: bool = false
-    explore_accordion: bool = false
+    explore_accordion: Option<u64> = .None
     explore_tabs: u64 = 0
     explore_dialog: bool = false
     detail_open: bool = false
@@ -59,11 +59,14 @@ pub enum Msg {
     OpenExploreSelect
     CloseExploreSelect
     PickExploreSelect(u64)
-    ToggleExploreAccordion
+    ToggleExploreAccordion(u64)
     SelectExploreTab(u64)
     OpenExploreDialog
     CloseExploreDialog
     ConfirmExploreDialog
+    OpenNativeAlert
+    ConfirmNativeAlert
+    CancelNativeAlert
     OpenDetail
     CloseDetail
     SetExploreAlerts(bool)
@@ -152,8 +155,8 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_select_open = false
             cmds.haptic(.Select)
         }
-        .ToggleExploreAccordion => {
-            s.explore_accordion = !s.explore_accordion
+        .ToggleExploreAccordion(index) => {
+            s.explore_accordion = if s.explore_accordion == .Some(index) { .None } else { .Some(index) }
             cmds.haptic(.Light)
         }
         .SelectExploreTab(index) => {
@@ -172,6 +175,24 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_dialog = false
             s.explore_toast = "Confirmed"
             cmds.haptic(.Success)
+        }
+        .OpenNativeAlert => {
+            cmds.haptic(.Select)
+            cmds.ask(
+                "Native Alert",
+                "Rendered by UIAlertController on iOS, AlertDialog on Android, and <dialog> on Web.",
+                [
+                    native.Choice { label: "Cancel", msg: Msg.CancelNativeAlert, cancel: true }
+                    native.Choice { label: "Confirm", msg: Msg.ConfirmNativeAlert }
+                ],
+            )
+        }
+        .ConfirmNativeAlert => {
+            s.explore_toast = "Native alert confirmed"
+            cmds.haptic(.Success)
+        }
+        .CancelNativeAlert => {
+            cmds.haptic(.Light)
         }
         .OpenDetail => {
             s.detail_open = true

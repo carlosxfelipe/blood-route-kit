@@ -5,7 +5,8 @@ const DIALOG_TEXT: native.Style = native.Style { font_size: 14.0, line_height: 2
 
 @derive(Copy, Eq)
 pub struct DialogOptions {
-    pub max_width: f32 = 400.0
+    pub max_width: f32 = 360.0
+    pub horizontal_buttons: bool = true
     pub dark: Option<bool> = .None
 }
 
@@ -40,12 +41,14 @@ priv fn draw_dialog_box<Msg>(
         shrink: 1.0
         padding: 24.0
         gap: 20.0
-        radius: 24.0
-        border_width: if v.env.platform is .Web { 1.0 } else { native.UNSET }
-        border_color: if v.env.platform is .Web { ink.fade(0.14) } else { native.CLEAR }
+        radius: 28.0
+        border_width: 1.0
+        border_color: ink.fade(if v.env.platform is .Web { 0.14 } else { 0.10 })
         background: surface_low_for(dark)
     })
     defer v.close()
+    let shadow = native.BLACK.fade(if dark { 0.45 } else { 0.16 })
+    v.set_json(v.parent(), native.K_BOX_SHADOW, "[{\"offsetX\":0,\"offsetY\":12,\"blurRadius\":32,\"spreadDistance\":0,\"color\":${shadow.argb}}]")
     v.scroll_with("words", native.Style { grow: 0.0, shrink: 1.0, gap: 8.0 }, native.ScrollOptions { bounce: false }) { v =>
         let local_ink = ink_for(v.env.dark)
         v.rich("title", native.Style { color: local_ink, ..DIALOG_TITLE }) { v =>
@@ -56,7 +59,12 @@ priv fn draw_dialog_box<Msg>(
             v.text("text", text, native.Style { color: local_ink.fade(0.60), ..DIALOG_TEXT })
         }
     }
-    v.col("buttons", native.Style { gap: 8.0 }, buttons)
+    v.col("buttons", native.Style {
+        dir: if opts.horizontal_buttons { .Row } else { .Column }
+        justify: if opts.horizontal_buttons { .End } else { .Auto }
+        wrap: opts.horizontal_buttons
+        gap: 10.0
+    }, buttons)
 }
 
 /// Centered modal confirmation dialog; mount in `v.stack` after the covered screen on iOS/Android, and at root on Web.
