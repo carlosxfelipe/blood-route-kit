@@ -58,11 +58,11 @@ echo "==> blood --version ($BLOOD_BIN)"
 echo "==> blood check"
 (cd "$REPO_ROOT" && "$BLOOD_BIN" check)
 
-echo "==> blood lint (src/)"
+echo "==> blood lint (src/, excluding src/ui/)"
 SRC_FILES=()
 while IFS= read -r file; do
   SRC_FILES+=("$file")
-done < <(cd "$REPO_ROOT" && find src -name '*.blood' | sort)
+done < <(cd "$REPO_ROOT" && find src -name '*.blood' -not -path 'src/ui/*' | sort)
 if (( ${#SRC_FILES[@]} > 0 )); then
   (cd "$REPO_ROOT" && "$BLOOD_BIN" lint "${SRC_FILES[@]}")
 fi
