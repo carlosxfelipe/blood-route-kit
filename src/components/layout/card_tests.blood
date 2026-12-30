@@ -96,4 +96,9 @@ test "card respects CardOptions sizing, bordered mode, and theme colors" {
     assert row_pad.prop("root/plain", "justifyContent") == "space-around"
     assert row_pad.prop("root/plain", "paddingHorizontal") == "12.0"
     assert row_pad.prop("root/plain", "paddingVertical") == "16.0"
+
+    let edge_pad = open_card_case(CardOptions { padding_top: 16.0, padding_bottom: 4.0 }, false)
+    assert edge_pad.prop("root/plain", "paddingHorizontal") == "16.0"
+    assert edge_pad.prop("root/plain", "paddingTop") == "16.0"
+    assert edge_pad.prop("root/plain", "paddingBottom") == "4.0"
 }

@@ -65,7 +65,7 @@ priv fn draw_explore_checkbox(s: State, ink: native.Color, dark: bool, mut v: na
 
 priv fn draw_explore_radio(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("radio_title", "Radio", ink, mut v)
-    card("radio_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+    card("radio_card", CardOptions { padding_top: 16.0, padding_bottom: 4.0, dark: .Some(dark) }, mut v) { v =>
         radio("sync", "Sync frequency", [
             RadioOption { title: "Real-time", detail: "Instant updates over Wi-Fi or cellular" }
             RadioOption { title: "Battery saver", detail: "Sync every 15 minutes" }
@@ -447,7 +447,7 @@ priv fn draw_explore_badges(ink: native.Color, dark: bool, mut v: native.View<Ms
 priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("icons_title", "Icons", ink, mut v)
     card("icons_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
-        v.row("actions", native.Style { align: .Center, justify: .Between, gap: 12.0 }) { v =>
+        v.row("actions", native.Style { align: .Center, justify: .Between, gap: 12.0, margin_right: -10.0 }) { v =>
             v.col("meta", native.Style { flex: 1.0, gap: 2.0 }) { v =>
                 let opts = CardOptions { dark: .Some(dark) }
                 card_title("title", "Icon Buttons", opts, mut v)

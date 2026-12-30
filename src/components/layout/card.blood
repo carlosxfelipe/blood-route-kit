@@ -11,6 +11,8 @@ pub struct CardOptions {
     pub padding: f32 = 16.0
     pub padding_x: f32 = native.UNSET
     pub padding_y: f32 = native.UNSET
+    pub padding_top: f32 = native.UNSET
+    pub padding_bottom: f32 = native.UNSET
     pub gap: f32 = 4.0
     pub bordered: bool = false
     pub dark: Option<bool> = .None
@@ -27,8 +29,11 @@ priv fn card_surface<Msg>(opts: CardOptions, v: native.View<Msg>) -> native.Styl
     let dark = card_dark(opts, v)
     let ink = ink_for(dark)
     let split_pad = opts.padding_x != native.UNSET || opts.padding_y != native.UNSET
+    let split_y = opts.padding_top != native.UNSET || opts.padding_bottom != native.UNSET
     let px = if opts.padding_x == native.UNSET { opts.padding } else { opts.padding_x }
     let py = if opts.padding_y == native.UNSET { opts.padding } else { opts.padding_y }
+    let pt = if opts.padding_top == native.UNSET { py } else { opts.padding_top }
+    let pb = if opts.padding_bottom == native.UNSET { py } else { opts.padding_bottom }
     native.Style {
         dir: opts.dir
         justify: opts.justify
@@ -36,9 +41,11 @@ priv fn card_surface<Msg>(opts: CardOptions, v: native.View<Msg>) -> native.Styl
         border_width: if opts.bordered { 1.0 } else { native.UNSET }
         border_color: if opts.bordered { ink.fade(0.10) } else { native.CLEAR }
         radius: opts.radius
-        padding: if split_pad { native.UNSET } else { opts.padding }
-        padding_x: if split_pad { px } else { native.UNSET }
-        padding_y: if split_pad { py } else { native.UNSET }
+        padding: if split_pad || split_y { native.UNSET } else { opts.padding }
+        padding_x: if split_pad || split_y { px } else { native.UNSET }
+        padding_y: if split_pad && !split_y { py } else { native.UNSET }
+        padding_top: if split_y { pt } else { native.UNSET }
+        padding_bottom: if split_y { pb } else { native.UNSET }
         gap: opts.gap
     }
 }
