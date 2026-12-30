@@ -1,7 +1,7 @@
 namespace app
 
-const BANNER_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold }
-const BANNER_TEXT: native.Style = native.Style { font_size: 15.0, line_height: 21.0 }
+const BANNER_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 22.0, weight: .Semibold }
+const BANNER_TEXT: native.Style = native.Style { font_size: 14.0, line_height: 20.0 }
 
 @derive(Copy, Eq)
 pub struct BannerOptions {

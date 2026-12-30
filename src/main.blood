@@ -19,6 +19,12 @@ pub struct State {
     tab: Tab = .Home
     explore_loading: bool = false
     explore_switch: bool = true
+    explore_checkbox: bool = true
+    explore_radio: u64 = 0
+    explore_stepper: i64 = 2
+    explore_search: str = ""
+    explore_select: Option<u64> = .None
+    explore_select_open: bool = false
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
     explore_chip: u64 = 0
@@ -43,6 +49,13 @@ pub enum Msg {
     ExploreLoad
     ExploreLoaded
     SetExploreSwitch(bool)
+    SetExploreCheckbox(bool)
+    SelectExploreRadio(u64)
+    SetExploreStepper(i64)
+    SetExploreSearch(str)
+    OpenExploreSelect
+    CloseExploreSelect
+    PickExploreSelect(u64)
     SetExploreAlerts(bool)
     ExploreCardTap
     SelectExploreChip(u64)
@@ -99,6 +112,36 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             if s.explore_switch == on { return }
             s.explore_switch = on
             cmds.haptic(.Light)
+        }
+        .SetExploreCheckbox(on) => {
+            if s.explore_checkbox == on { return }
+            s.explore_checkbox = on
+            cmds.haptic(.Light)
+        }
+        .SelectExploreRadio(index) => {
+            if s.explore_radio == index { return }
+            s.explore_radio = index
+            cmds.haptic(.Select)
+        }
+        .SetExploreStepper(n) => {
+            if s.explore_stepper == n { return }
+            s.explore_stepper = n
+            cmds.haptic(.Light)
+        }
+        .SetExploreSearch(text) => {
+            s.explore_search = move text
+        }
+        .OpenExploreSelect => {
+            s.explore_select_open = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreSelect => {
+            s.explore_select_open = false
+        }
+        .PickExploreSelect(index) => {
+            s.explore_select = .Some(index)
+            s.explore_select_open = false
+            cmds.haptic(.Select)
         }
         .SetExploreAlerts(on) => {
             if s.explore_alerts == on { return }
@@ -229,11 +272,17 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_bottom_sheet {
                     explore_bottom_sheet_overlay(dark, mut v)
                 }
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_select_open {
+                    explore_select_sheet_overlay(s, dark, mut v)
+                }
                 // Optional Rubro showcase overlays: mounted in `shell` on Android/Web so `.Sheet` covers `tab_bar`.
                 rubro_screen_overlays(s.rubro, s.tab is .Explore, { move ev => Msg.Rubro(move ev) }, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
                 explore_bottom_sheet_overlay(dark, mut v)
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
+                explore_select_sheet_overlay(s, dark, mut v)
             }
         }
     }

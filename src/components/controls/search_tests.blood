@@ -1,0 +1,57 @@
+namespace app
+
+@derive(Eq)
+priv struct SearchTestState {
+    query: str = ""
+    opts: SearchOptions = SearchOptions {}
+}
+
+@derive(Eq)
+priv enum SearchTestMsg {
+    Query(str)
+}
+
+priv fn draw_search_test(s: SearchTestState, mut v: native.View<SearchTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        search("filter", "Search routes", s.query, s.opts, { move q => SearchTestMsg.Query(move q) }, mut v)
+    }
+}
+
+priv fn on_search_test(mut s: SearchTestState, move msg: SearchTestMsg, mut cmds: native.Cmds<SearchTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Query(q) => { s.query = move q }
+    }
+}
+
+test "search updates query, shows clear button only when non-empty, and adapts to theme" {
+    let t = native.Test.open_in<SearchTestState, SearchTestMsg>(
+        SearchTestState {},
+        native.Env { dark: false },
+        draw_search_test,
+        on_search_test,
+    )
+    assert t.prop("root/filter/box", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("root/filter/glass/icon/p", "d") == IconName.Search.path_data()
+    assert t.prop("root/filter/input", "accessibilityLabel") == "Search routes"
+    assert !t.has("root/filter/end/clear")
+
+    t.type_text("root/filter/input", "blood")
+    assert t.app.state.query == "blood"
+    assert t.has("root/filter/end/clear")
+    assert t.prop("root/filter/end/clear", "accessibilityLabel") == "Clear"
+    assert t.prop("root/filter/end/clear/icon/p", "d") == IconName.Close.path_data()
+
+    t.tap("root/filter/end/clear")
+    assert t.app.state.query == ""
+    assert !t.has("root/filter/end/clear")
+
+    let dark = native.Test.open_in<SearchTestState, SearchTestMsg>(
+        SearchTestState { opts: SearchOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_search_test,
+        on_search_test,
+    )
+    assert dark.prop("root/filter/box", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("root/filter/input", "color") == "#${INK_DARK.argb}"
+}

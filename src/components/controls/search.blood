@@ -1,0 +1,96 @@
+namespace app
+
+@derive(Eq)
+pub struct SearchOptions {
+    pub clear_label: str = "Clear"
+    pub disabled: bool = false
+    pub radius: f32 = 14.0
+    pub dark: Option<bool> = .None
+}
+
+priv fn search_dark<Msg>(opts: SearchOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Search input with leading search icon, focus border, and trailing clear button when non-empty.
+pub fn search<Msg>(
+    key: str,
+    label: str,
+    value: str,
+    opts: SearchOptions,
+    send: |move str| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = search_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        gap: 0.0
+        opacity: if opts.disabled { 0.6 } else { native.UNSET }
+    })
+    defer v.close()
+    if v.skips() { return }
+
+    let live = v.focused("input")
+    let box = v.begin("box", native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: 0.0
+        bottom: 0.0
+        radius: opts.radius
+        background: surface_low_for(dark)
+        border_width: if live { 1.5 } else { 1.0 }
+        border_color: if live { accent } else { ink.fade(0.18) }
+    })
+    v.set_name(box, native.K_POINTER_EVENTS, native.S_NONE)
+    v.close()
+
+    v.field("input", value, native.Field {
+        placeholder: label.clone()
+        placeholder_color: muted
+        keyboard: .Search
+        return_key: .Search
+        capitalize: .None
+        autocorrect: false
+        editable: !opts.disabled
+        tint: accent
+    }, native.Style {
+        flex: 1.0
+        min_width: 0.0
+        min_height: 48.0
+        padding_left: 46.0
+        padding_right: if value.is_empty() || opts.disabled { 48.0 } else { 0.0 }
+        padding_y: 13.0
+        font_size: 16.0
+        color: ink
+    }, send)
+    let node = (v.tree.nodes.len() - 1).to_u32()
+    v.set_str(node, native.K_ACCESSIBILITY_LABEL, label)
+    if v.env.platform is .Android && !value.is_empty() {
+        v.set_str(node, native.K_ACCESSIBILITY_HINT, label)
+    }
+
+    let glass = v.begin("glass", native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 14.0
+        top: 0.0
+        bottom: 0.0
+        justify: .Center
+    })
+    v.set_name(glass, native.K_POINTER_EVENTS, native.S_NONE)
+    icon("icon", .Search, IconOptions { size: 20.0, color: muted }, mut v)
+    v.close()
+
+    if !value.is_empty() && !opts.disabled {
+        let _ = v.begin("end", native.V_VIEW, native.Style { justify: .Center })
+        icon_button("clear", .Close, opts.clear_label, send(""), IconOptions { size: 18.0, color: muted }, mut v)
+        v.close()
+    }
+}

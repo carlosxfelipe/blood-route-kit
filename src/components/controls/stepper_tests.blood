@@ -1,0 +1,66 @@
+namespace app
+
+@derive(Eq)
+priv struct StepperTestState {
+    tickets: i64 = 2
+    opts: StepperOptions = StepperOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum StepperTestMsg {
+    Set(i64)
+}
+
+priv fn draw_stepper_test(s: StepperTestState, mut v: native.View<StepperTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        stepper("tickets", "Tickets", s.tickets, 1, 3, s.opts, { n => StepperTestMsg.Set(n) }, mut v)
+        stepper("locked", "Locked", 2, 1, 3, StepperOptions { disabled: true, dark: s.opts.dark }, { n => StepperTestMsg.Set(n) }, mut v)
+    }
+}
+
+priv fn on_stepper_test(mut s: StepperTestState, move msg: StepperTestMsg, mut cmds: native.Cmds<StepperTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Set(n) => { s.tickets = n }
+    }
+}
+
+test "stepper increments and decrements within bounds and adapts to theme and disabled state" {
+    let t = native.Test.open_in<StepperTestState, StepperTestMsg>(
+        StepperTestState {},
+        native.Env { dark: false },
+        draw_stepper_test,
+        on_stepper_test,
+    )
+    assert t.text("root/tickets/label") == "Tickets"
+    assert t.text("root/tickets/control/value") == "2"
+    assert t.prop("root/tickets/control", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert t.prop("root/tickets/control/less", "accessibilityLabel") == "Decrease, Tickets, 2"
+    assert t.prop("root/tickets/control/more", "accessibilityLabel") == "Increase, Tickets, 2"
+
+    t.tap("root/tickets/control/more")
+    assert t.app.state.tickets == 3
+    assert t.prop("root/tickets/control/more", "accessibilityState") == "{\"disabled\":true}"
+    t.tap("root/tickets/control/more")
+    assert t.app.state.tickets == 3
+
+    t.tap("root/tickets/control/less")
+    t.tap("root/tickets/control/less")
+    assert t.app.state.tickets == 1
+    assert t.prop("root/tickets/control/less", "accessibilityState") == "{\"disabled\":true}"
+    t.tap("root/tickets/control/less")
+    assert t.app.state.tickets == 1
+
+    assert t.prop("root/locked", "opacity") == "0.5"
+    t.tap("root/locked/control/more")
+    assert t.app.state.tickets == 1
+
+    let dark = native.Test.open_in<StepperTestState, StepperTestMsg>(
+        StepperTestState { opts: StepperOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_stepper_test,
+        on_stepper_test,
+    )
+    assert dark.prop("root/tickets/control", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert dark.prop("root/tickets/label", "color") == "#${INK_DARK.argb}"
+}

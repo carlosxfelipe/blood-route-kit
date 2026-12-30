@@ -1,0 +1,114 @@
+namespace app
+
+const SELECT_LABEL: native.Style = native.Style { font_size: 14.0, line_height: 20.0, weight: .Medium }
+const SELECT_VALUE: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0 }
+const SELECT_OPTION_TITLE: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0 }
+
+@derive(Eq)
+pub struct SelectOptions {
+    pub hint: str = "Select an option"
+    pub disabled: bool = false
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn select_dark<Msg>(opts: SelectOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Interactive picker trigger showing `value` (or `opts.hint` when empty) and opening a `select_sheet`.
+pub fn select<Msg>(
+    key: str,
+    label: str,
+    value: str,
+    move msg: Msg,
+    opts: SelectOptions,
+    mut v: native.View<Msg>,
+) {
+    let dark = select_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let shown = if value.is_empty() { opts.hint.clone() } else { value.clone() }
+
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        gap: 6.0
+        opacity: if opts.disabled { 0.6 } else { native.UNSET }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.7 }
+    })
+    defer v.close()
+    if !opts.disabled { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(if label.is_empty() { shown.clone() } else { "$label, $shown" })
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
+    if v.skips() { return }
+
+    if !label.is_empty() {
+        v.text("label", label, native.Style { color: ink, ..SELECT_LABEL })
+    }
+    let _ = v.begin("box", native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        gap: 12.0
+        min_height: 48.0
+        padding_x: 15.0
+        padding_y: 11.0
+        radius: 14.0
+        background: surface_low_for(dark)
+        border_width: 1.0
+        border_color: ink.fade(0.18)
+    })
+    defer v.close()
+    v.text("value", shown, native.Style { color: if value.is_empty() { muted } else { ink }, ..SELECT_VALUE })
+    icon("icon", .ChevronDown, IconOptions { size: 20.0, color: muted }, mut v)
+}
+
+/// Bottom sheet presenting selectable `options` for a `select` trigger using `bottom_sheet`.
+pub fn select_sheet<Msg: std.Clone + std.Storable>(
+    key: str,
+    title: str,
+    options: Vec<str>,
+    picked: Option<u64>,
+    move close: Msg,
+    opts: SelectOptions,
+    send: |u64| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = select_dark(opts, v)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    bottom_sheet(key, title, move close, BottomSheetOptions { half: true, grabber: true, dark: .Some(dark) }, mut v) { v =>
+        let ink = ink_for(dark)
+        let line = ink.fade(0.10)
+        let list = v.begin("options", native.V_VIEW, native.Style {})
+        v.set_str(list, native.K_ACCESSIBILITY_ROLE, "radiogroup")
+        for i in 0..options.len() {
+            let on = picked == .Some(i)
+            let one = v.begin("$i", native.V_VIEW, native.Style {
+                dir: .Row
+                align: .Center
+                gap: 12.0
+                min_height: 48.0
+                padding_y: 12.0
+                border_bottom: if i + 1 < options.len() { 1.0 } else { 0.0 }
+                border_color: line
+                press_opacity: 0.6
+            })
+            v.on_press(send(i))
+            v.set_str(one, native.K_ACCESSIBILITY_ROLE, "radio")
+            v.label(options[i])
+            v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+            v.text("title", options[i], native.Style {
+                weight: if on { .Semibold } else { .Regular }
+                color: ink
+                ..SELECT_OPTION_TITLE
+            })
+            if on {
+                icon("check", .Check, IconOptions { size: 22.0, color: accent }, mut v)
+            }
+            v.close()
+        }
+        v.close()
+    }
+}

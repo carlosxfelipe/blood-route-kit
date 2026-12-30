@@ -1,0 +1,100 @@
+namespace app
+
+@derive(Eq)
+priv struct SelectTestState {
+    open: bool = false
+    picked: Option<u64> = .None
+    opts: SelectOptions = SelectOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum SelectTestMsg {
+    Open
+    Close
+    Pick(u64)
+}
+
+priv fn select_test_options() -> Vec<str> {
+    ["Low", "Medium", "High"]
+}
+
+priv fn draw_select_test(s: SelectTestState, mut v: native.View<SelectTestMsg>) {
+    let items = select_test_options()
+    let shown = match s.picked {
+        .Some(i) => items[i]
+        .None => ""
+    }
+    v.stack("stack") { v =>
+        v.screen("page", native.Screen { header: false }) { v =>
+            select("quality", "Quality", shown, SelectTestMsg.Open, s.opts, mut v)
+        }
+        if s.open && !(v.env.platform is .Web) {
+            select_sheet("picker", "Choose quality", items, s.picked, SelectTestMsg.Close, s.opts, { i => SelectTestMsg.Pick(i) }, mut v)
+        }
+    }
+    if s.open && v.env.platform is .Web {
+        select_sheet("picker", "Choose quality", items, s.picked, SelectTestMsg.Close, s.opts, { i => SelectTestMsg.Pick(i) }, mut v)
+    }
+}
+
+priv fn on_select_test(mut s: SelectTestState, move msg: SelectTestMsg, mut cmds: native.Cmds<SelectTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Open => { s.open = true }
+        .Close => { s.open = false }
+        .Pick(i) => {
+            s.picked = .Some(i)
+            s.open = false
+        }
+    }
+}
+
+test "select displays hint or value, opens select_sheet, and picks an option" {
+    let t = native.Test.open_in<SelectTestState, SelectTestMsg>(
+        SelectTestState {},
+        native.Env { dark: false },
+        draw_select_test,
+        on_select_test,
+    )
+    assert t.text("stack/page/quality/label") == "Quality"
+    assert t.text("stack/page/quality/box/value") == "Select an option"
+    assert t.prop("stack/page/quality/box", "backgroundColor") == "#${native.WHITE.argb}"
+    assert t.prop("stack/page/quality/box/icon/p", "d") == IconName.ChevronDown.path_data()
+
+    t.tap("stack/page/quality")
+    assert t.app.state.open
+    assert t.has("stack/picker")
+    assert t.prop("stack/picker/page/options", "accessibilityRole") == "radiogroup"
+    assert t.text("stack/picker/page/options/2/title") == "High"
+
+    t.tap("stack/picker/page/options/2")
+    assert !t.app.state.open
+    assert !t.has("stack/picker")
+    assert t.app.state.picked == .Some(2)
+    assert t.text("stack/page/quality/box/value") == "High"
+
+    t.tap("stack/page/quality")
+    assert t.prop("stack/picker/page/options/2/check/p", "d") == IconName.Check.path_data()
+    t.swipe_back("stack/picker")
+    assert !t.app.state.open
+
+    let dark = native.Test.open_in<SelectTestState, SelectTestMsg>(
+        SelectTestState { open: true, picked: .Some(1), opts: SelectOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_select_test,
+        on_select_test,
+    )
+    assert dark.prop("stack/page/quality/box", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("stack/picker", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+
+    let web = native.Test.open_in<SelectTestState, SelectTestMsg>(
+        SelectTestState { open: true, picked: .Some(0) },
+        native.Env { platform: .Web },
+        draw_select_test,
+        on_select_test,
+    )
+    assert web.has("picker/panel/page/options/0/check")
+    web.tap("picker/panel/page/options/1")
+    assert web.app.state.picked == .Some(1)
+    assert !web.app.state.open
+}

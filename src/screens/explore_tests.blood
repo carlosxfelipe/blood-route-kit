@@ -206,6 +206,42 @@ test "explore screen showcases all app components" {
     assert !t.app.state.explore_switch
     assert t.text("$scroll/switch_card/row/label") == "State: Off"
 
+    assert t.text("$scroll/checkbox_title") == "Checkbox"
+    assert t.prop("$scroll/checkbox_card/agree", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+    t.tap("$scroll/checkbox_card/agree")
+    assert !t.app.state.explore_checkbox
+    assert t.prop("$scroll/checkbox_card/agree", "accessibilityState") == "{\"checked\":false,\"disabled\":false}"
+
+    assert t.text("$scroll/radio_title") == "Radio"
+    assert t.prop("$scroll/radio_card/sync/0", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+    t.tap("$scroll/radio_card/sync/1")
+    assert t.app.state.explore_radio == 1
+    assert t.prop("$scroll/radio_card/sync/1", "accessibilityState") == "{\"checked\":true,\"disabled\":false}"
+
+    assert t.text("$scroll/stepper_title") == "Stepper"
+    assert t.text("$scroll/stepper_card/retries/control/value") == "2"
+    t.tap("$scroll/stepper_card/retries/control/more")
+    assert t.app.state.explore_stepper == 3
+    assert t.text("$scroll/stepper_card/retries/control/value") == "3"
+
+    assert t.text("$scroll/select_title") == "Select"
+    assert t.text("$scroll/quality/box/value") == "Choose quality"
+    t.tap("$scroll/quality")
+    assert t.app.state.explore_select_open
+    assert t.has("app/tabs/explore/explore/explore_select_sheet")
+    t.tap("app/tabs/explore/explore/explore_select_sheet/page/options/2")
+    assert !t.app.state.explore_select_open
+    assert t.app.state.explore_select == .Some(2)
+    assert t.text("$scroll/quality/box/value") == "High"
+
+    assert t.text("$scroll/search_title") == "Search"
+    t.type_text("$scroll/search/input", "badge")
+    assert t.app.state.explore_search == "badge"
+    assert t.has("$scroll/search/end/clear")
+    t.tap("$scroll/search/end/clear")
+    assert t.app.state.explore_search == ""
+    assert !t.has("$scroll/search/end/clear")
+
     t.tap("$scroll/items_card/alerts")
     assert t.app.state.explore_alerts
     assert t.text("$scroll/items_card/appearance/end/value") == "System"

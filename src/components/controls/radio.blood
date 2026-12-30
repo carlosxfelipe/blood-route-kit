@@ -1,0 +1,87 @@
+namespace app
+
+const RADIO_GROUP_LABEL: native.Style = native.Style { font_size: 14.0, line_height: 20.0, weight: .Medium }
+const RADIO_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
+const RADIO_DETAIL: native.Style = native.Style { font_size: 14.0, line_height: 20.0 }
+
+/// Single option item for `radio`; omit `detail` to show only `title`.
+pub struct RadioOption {
+    pub title: str
+    pub detail: str = ""
+}
+
+@derive(Copy, Eq)
+pub struct RadioOptions {
+    pub tint: native.Color = BLOOD
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn radio_dark<Msg>(opts: RadioOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Accessible single-choice radio group where `picked` is the 0-based selected index or `.None`.
+pub fn radio<Msg>(
+    key: str,
+    label: str,
+    options: Vec<RadioOption>,
+    picked: Option<u64>,
+    opts: RadioOptions,
+    send: |u64| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = radio_dark(opts, v)
+    let ink = ink_for(dark)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let list = v.begin(key, native.V_VIEW, native.Style {
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+    })
+    defer v.close()
+    v.set_str(list, native.K_ACCESSIBILITY_ROLE, "radiogroup")
+    if v.skips() { return }
+    if !label.is_empty() {
+        v.text("label", label, native.Style { color: ink, ..RADIO_GROUP_LABEL })
+    }
+    for i in 0..options.len() {
+        let on = picked == .Some(i)
+        let one = v.begin("$i", native.V_VIEW, native.Style {
+            dir: .Row
+            align: .Start
+            gap: 12.0
+            min_height: 48.0
+            padding_y: 12.0
+            press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+        })
+        if !opts.disabled { v.on_press(send(i)) }
+        v.set_str(one, native.K_ACCESSIBILITY_ROLE, "radio")
+        v.label(if options[i].detail.is_empty() { options[i].title.clone() } else { "${options[i].title}, ${options[i].detail}" })
+        v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":${opts.disabled}}")
+        // Keep the ring centered against the first line when font scaling increases line height.
+        let _ = v.begin("ring", native.V_VIEW, native.Style {
+            margin_top: 12.0 * (v.env.font_scale - 1.0)
+            width: 24.0
+            height: 24.0
+            shrink: 0.0
+            align: .Center
+            justify: .Center
+            radius: 12.0
+            border_width: 2.0
+            border_color: if on { accent } else { ink.fade(0.50) }
+        })
+        if on {
+            v.space("dot", native.Style { width: 12.0, height: 12.0, radius: 6.0, background: accent })
+        }
+        v.close()
+        let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
+        v.text("title", options[i].title, native.Style { color: ink, ..RADIO_TITLE })
+        if !options[i].detail.is_empty() {
+            v.text("detail", options[i].detail, native.Style { color: ink.fade(0.60), ..RADIO_DETAIL })
+        }
+        v.close()
+        v.close()
+    }
+}

@@ -1,0 +1,64 @@
+namespace app
+
+const CHECKBOX_LABEL: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0 }
+
+@derive(Copy, Eq)
+pub struct CheckboxOptions {
+    pub tint: native.Color = BLOOD
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn checkbox_dark<Msg>(opts: CheckboxOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Accessible checkbox row with a 48pt touch target and theme-aware styling.
+pub fn checkbox<Msg>(
+    key: str,
+    label: str,
+    on: bool,
+    opts: CheckboxOptions,
+    send: |bool| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = checkbox_dark(opts, v)
+    let ink = ink_for(dark)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Start
+        gap: 12.0
+        min_height: 48.0
+        padding_y: 12.0
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+        press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+    })
+    defer v.close()
+    if !opts.disabled { v.on_press(send(!on)) }
+    v.role(.Checkbox)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":${opts.disabled}}")
+    if v.skips() { return }
+    // Keep the box centered against the first line when font scaling increases line height.
+    let _ = v.begin("box", native.V_VIEW, native.Style {
+        margin_top: 12.0 * (v.env.font_scale - 1.0)
+        width: 24.0
+        height: 24.0
+        shrink: 0.0
+        align: .Center
+        justify: .Center
+        radius: 7.0
+        border_width: 2.0
+        border_color: if on { accent } else { ink.fade(0.50) }
+        background: if on { accent } else { native.CLEAR }
+    })
+    if on {
+        icon("mark", .Check, IconOptions { size: 14.0, color: native.WHITE, stroke_width: 2.5 }, mut v)
+    }
+    v.close()
+    v.text("label", label, native.Style { color: ink, ..CHECKBOX_LABEL })
+}

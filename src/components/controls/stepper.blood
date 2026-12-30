@@ -1,0 +1,88 @@
+namespace app
+
+const STEPPER_LABEL: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0 }
+const STEPPER_VALUE: native.Style = native.Style { min_width: 32.0, font_size: 16.0, line_height: 22.0, weight: .Semibold, tabular: true, text_align: .Center }
+
+@derive(Eq)
+pub struct StepperOptions {
+    pub step_by: i64 = 1
+    pub decrease_label: str = "Decrease"
+    pub increase_label: str = "Increase"
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn stepper_dark<Msg>(opts: StepperOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn draw_step_button<Msg>(
+    key: str,
+    what: IconName,
+    label: str,
+    enabled: bool,
+    ink: native.Color,
+    move msg: Msg,
+    mut v: native.View<Msg>,
+) {
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        width: 48.0
+        height: 48.0
+        align: .Center
+        justify: .Center
+        press_opacity: if enabled { 0.6 } else { native.UNSET }
+    })
+    defer v.close()
+    if enabled { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${!enabled}}")
+    if v.skips() { return }
+    icon("icon", what, IconOptions { size: 20.0, color: if enabled { ink } else { ink.fade(0.35) } }, mut v)
+}
+
+/// Bounded numeric stepper with 48pt decrement/increment targets and tabular value display.
+pub fn stepper<Msg>(
+    key: str,
+    label: str,
+    value: i64,
+    low: i64,
+    high: i64,
+    opts: StepperOptions,
+    send: |i64| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = stepper_dark(opts, v)
+    let ink = ink_for(dark)
+    let step_size = std.num.max(opts.step_by, 1)
+    let can_less = !opts.disabled && value > low
+    let can_more = !opts.disabled && value < high
+    let next_less = if value - step_size < low { low } else { value - step_size }
+    let next_more = if value + step_size > high { high } else { value + step_size }
+
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        gap: 12.0
+        min_height: 48.0
+        padding_y: 8.0
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+    })
+    defer v.close()
+    if v.skips() { return }
+    v.text("label", label, native.Style { color: ink, ..STEPPER_LABEL })
+    let _ = v.begin("control", native.V_VIEW, native.Style {
+        dir: .Row
+        shrink: 0.0
+        align: .Center
+        radius: 24.0
+        background: surface_high_for(dark)
+    })
+    defer v.close()
+    draw_step_button("less", .Minus, "${opts.decrease_label}, $label, $value", can_less, ink, send(next_less), mut v)
+    v.text("value", "$value", native.Style { color: ink, ..STEPPER_VALUE })
+    draw_step_button("more", .Plus, "${opts.increase_label}, $label, $value", can_more, ink, send(next_more), mut v)
+}
