@@ -1,0 +1,53 @@
+namespace app
+
+const ACCORDION_TITLE: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0, weight: .Medium }
+
+@derive(Copy, Eq)
+pub struct AccordionOptions {
+    pub disabled: bool = false
+    pub dark: Option<bool> = .None
+}
+
+priv fn accordion_dark<Msg>(opts: AccordionOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Expandable section row that shows `body` while `open` is true.
+pub fn accordion<Msg>(
+    key: str,
+    title: str,
+    open: bool,
+    move msg: Msg,
+    opts: AccordionOptions,
+    mut v: native.View<Msg>,
+    body: |mut native.View<Msg>| -> (),
+) {
+    let dark = accordion_dark(opts, v)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        opacity: if opts.disabled { 0.5 } else { native.UNSET }
+    })
+    defer v.close()
+    if v.skips() { return }
+    let head = v.begin("head", native.V_VIEW, native.Style {
+        dir: .Row
+        align: .Center
+        gap: 12.0
+        min_height: 48.0
+        padding_y: 12.0
+        press_opacity: if opts.disabled { native.UNSET } else { 0.6 }
+    })
+    if !opts.disabled { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(title)
+    v.set_json(head, native.K_ACCESSIBILITY_STATE, "{\"expanded\":$open,\"disabled\":${opts.disabled}}")
+    v.text("title", title, native.Style { color: ink, ..ACCORDION_TITLE })
+    icon("icon", if open { .ChevronUp } else { .ChevronDown }, IconOptions { size: 20.0, color: ink.fade(0.60) }, mut v)
+    v.close()
+    if open {
+        v.col("body", native.Style { gap: 12.0, padding_bottom: 16.0 }, body)
+    }
+}

@@ -1,0 +1,51 @@
+namespace app
+
+const GROUP_TITLE: native.Style = native.Style { padding_x: 16.0, font_size: 13.0, line_height: 18.0, weight: .Medium }
+
+@derive(Copy, Eq)
+pub struct GroupOptions {
+    pub bordered: bool = true
+    pub dark: Option<bool> = .None
+}
+
+priv fn group_dark<Msg>(opts: GroupOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Settings-style grouped box with an optional header above; separate rows inside with `divider`.
+pub fn group<Msg>(
+    key: str,
+    title: str,
+    opts: GroupOptions,
+    mut v: native.View<Msg>,
+    body: |mut native.View<Msg>| -> (),
+) {
+    let dark = group_dark(opts, v)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 8.0 })
+    defer v.close()
+    if v.skips() { return }
+    if !title.is_empty() {
+        let heading = v.begin("title", native.V_TEXT, native.Style { color: ink.fade(0.60), ..GROUP_TITLE })
+        if v.env.platform is .Ios { v.set_bool(heading, native.K_ACCESSIBLE, true) }
+        v.role(.Header)
+        v.raw("text", title)
+        v.close()
+    }
+    v.col("box", native.Style {
+        background: surface_low_for(dark)
+        border_width: if opts.bordered { 1.0 } else { native.UNSET }
+        border_color: if opts.bordered { ink.fade(0.10) } else { native.CLEAR }
+        radius: 16.0
+        padding_x: 16.0
+    }, body)
+}
+
+/// Thin 1pt horizontal separator between rows inside a `group`.
+pub fn divider<Msg>(key: str, opts: GroupOptions, mut v: native.View<Msg>) {
+    let dark = group_dark(opts, v)
+    v.space(key, native.Style { height: 1.0, background: ink_for(dark).fade(0.10) })
+}

@@ -1,0 +1,55 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct TabsTestState {
+    open: u64 = 0
+    opts: TabsOptions = TabsOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum TabsTestMsg {
+    Pick(u64)
+}
+
+priv fn draw_tabs_test(s: TabsTestState, mut v: native.View<TabsTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        tabs("view", ["Overview", "Details", "Logs"], s.open, s.opts, { i => TabsTestMsg.Pick(i) }, mut v)
+    }
+}
+
+priv fn on_tabs_test(mut s: TabsTestState, move msg: TabsTestMsg, mut cmds: native.Cmds<TabsTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Pick(idx) => { s.open = idx }
+    }
+}
+
+test "tabs switches active index, exposes tablist semantics, and adapts to theme" {
+    let t = native.Test.open_in<TabsTestState, TabsTestMsg>(
+        TabsTestState {},
+        native.Env { dark: false },
+        draw_tabs_test,
+        on_tabs_test,
+    )
+    assert t.prop("root/view", "accessibilityRole") == "tablist"
+    assert t.prop("root/view/0", "accessibilityRole") == "tab"
+    assert t.prop("root/view/0", "accessibilityState") == "{\"selected\":true}"
+    assert t.prop("root/view/0", "borderBottomWidth") == "3.0"
+    assert t.prop("root/view/0", "borderColor") == "#${BLOOD.argb}"
+    assert t.prop("root/view/1", "accessibilityState") == "{\"selected\":false}"
+    assert t.prop("root/view/1", "borderBottomWidth") == "1.0"
+
+    t.tap("root/view/2")
+    assert t.app.state.open == 2
+    assert t.prop("root/view/2", "accessibilityState") == "{\"selected\":true}"
+    assert t.prop("root/view/2", "borderBottomWidth") == "3.0"
+    assert t.prop("root/view/0", "accessibilityState") == "{\"selected\":false}"
+
+    let dark = native.Test.open_in<TabsTestState, TabsTestMsg>(
+        TabsTestState { open: 1, opts: TabsOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_tabs_test,
+        on_tabs_test,
+    )
+    assert dark.prop("root/view/1/title", "color") == "#${INK_DARK.argb}"
+}

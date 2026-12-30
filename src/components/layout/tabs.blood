@@ -1,0 +1,66 @@
+namespace app
+
+const TABS_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 20.0, weight: .Semibold, text_align: .Center }
+
+@derive(Copy, Eq)
+pub struct TabsOptions {
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn tabs_dark<Msg>(opts: TabsOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Content-level underlined tab strip where `open` is the 0-based active tab index.
+pub fn tabs<Msg>(
+    key: str,
+    titles: Vec<str>,
+    open: u64,
+    opts: TabsOptions,
+    send: |u64| -> Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = tabs_dark(opts, v)
+    let ink = ink_for(dark)
+    let muted = ink.fade(0.60)
+    let line_idle = ink.fade(0.12)
+    let accent = if opts.tint.argb != 0 {
+        opts.tint
+    } else if dark {
+        BLOOD_BRIGHT
+    } else {
+        BLOOD
+    }
+
+    let row = v.begin(key, native.V_VIEW, native.Style { dir: .Row, wrap: true })
+    defer v.close()
+    v.set_str(row, native.K_ACCESSIBILITY_ROLE, "tablist")
+    if v.skips() { return }
+    for i in 0..titles.len() {
+        let on = i == open
+        // Compensate bottom padding for the thicker active indicator so labels stay vertically aligned.
+        let line: f32 = if on { 3.0 } else { 1.0 }
+        let tab = v.begin("$i", native.V_VIEW, native.Style {
+            grow: 1.0
+            align: .Center
+            justify: .Center
+            min_height: 48.0
+            padding_x: 12.0
+            padding_top: 12.0
+            padding_bottom: 13.0 - line
+            border_bottom: line
+            border_color: if on { accent } else { line_idle }
+            press_opacity: 0.6
+        })
+        v.on_press(send(i))
+        v.set_str(tab, native.K_ACCESSIBILITY_ROLE, "tab")
+        v.label(titles[i])
+        v.set_json(tab, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on}")
+        v.text("title", titles[i], native.Style { color: if on { ink } else { muted }, ..TABS_LABEL })
+        v.close()
+    }
+}

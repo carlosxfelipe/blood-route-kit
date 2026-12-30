@@ -1,0 +1,57 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct GroupTestState {
+    opts: GroupOptions = GroupOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum GroupTestMsg {
+    Tap
+}
+
+priv fn draw_group_test(s: GroupTestState, mut v: native.View<GroupTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        group("settings", "Preferences", s.opts, mut v) { v =>
+            item("first", "Sync", "", GroupTestMsg.Tap, ItemOptions { padding_x: 0.0, dark: s.opts.dark }, mut v)
+            divider("sep", s.opts, mut v)
+            item_text("second", "Region", "US", ItemOptions { padding_x: 0.0, dark: s.opts.dark }, mut v)
+        }
+        group("plain", "", GroupOptions { bordered: false, dark: s.opts.dark }, mut v) { v =>
+            item_text("only", "Build", "100", ItemOptions { padding_x: 0.0, dark: s.opts.dark }, mut v)
+        }
+    }
+}
+
+priv fn on_group_test(mut s: GroupTestState, move msg: GroupTestMsg, mut cmds: native.Cmds<GroupTestMsg>) {
+    let _ = s
+    let _ = msg
+    let _ = cmds
+}
+
+test "group renders optional header, box surface, border, and divider across themes" {
+    let light = native.Test.open_in<GroupTestState, GroupTestMsg>(
+        GroupTestState {},
+        native.Env { dark: false },
+        draw_group_test,
+        on_group_test,
+    )
+    assert light.text("root/settings/title/text") == "Preferences"
+    assert light.prop("root/settings/title", "accessibilityRole") == "header"
+    assert light.prop("root/settings/box", "backgroundColor") == "#${native.WHITE.argb}"
+    assert light.prop("root/settings/box", "borderWidth") == "1.0"
+    assert light.prop("root/settings/box/sep", "height") == "1.0"
+
+    assert !light.has("root/plain/title")
+    assert light.prop("root/plain/box", "borderWidth") == ""
+
+    let dark = native.Test.open_in<GroupTestState, GroupTestMsg>(
+        GroupTestState { opts: GroupOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_group_test,
+        on_group_test,
+    )
+    assert dark.prop("root/settings/box", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    assert dark.prop("root/settings/title", "color") == "#${INK_DARK.fade(0.60).argb}"
+    assert dark.prop("root/settings/box/sep", "backgroundColor") == "#${INK_DARK.fade(0.10).argb}"
+}

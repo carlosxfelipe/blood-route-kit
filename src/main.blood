@@ -25,6 +25,9 @@ pub struct State {
     explore_search: str = ""
     explore_select: Option<u64> = .None
     explore_select_open: bool = false
+    explore_accordion: bool = false
+    explore_tabs: u64 = 0
+    explore_dialog: bool = false
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
     explore_chip: u64 = 0
@@ -56,6 +59,11 @@ pub enum Msg {
     OpenExploreSelect
     CloseExploreSelect
     PickExploreSelect(u64)
+    ToggleExploreAccordion
+    SelectExploreTab(u64)
+    OpenExploreDialog
+    CloseExploreDialog
+    ConfirmExploreDialog
     SetExploreAlerts(bool)
     ExploreCardTap
     SelectExploreChip(u64)
@@ -142,6 +150,27 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_select = .Some(index)
             s.explore_select_open = false
             cmds.haptic(.Select)
+        }
+        .ToggleExploreAccordion => {
+            s.explore_accordion = !s.explore_accordion
+            cmds.haptic(.Light)
+        }
+        .SelectExploreTab(index) => {
+            if s.explore_tabs == index { return }
+            s.explore_tabs = index
+            cmds.haptic(.Select)
+        }
+        .OpenExploreDialog => {
+            s.explore_dialog = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreDialog => {
+            s.explore_dialog = false
+        }
+        .ConfirmExploreDialog => {
+            s.explore_dialog = false
+            s.explore_toast = "Confirmed"
+            cmds.haptic(.Success)
         }
         .SetExploreAlerts(on) => {
             if s.explore_alerts == on { return }
@@ -275,6 +304,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_select_open {
                     explore_select_sheet_overlay(s, dark, mut v)
                 }
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_dialog {
+                    explore_dialog_overlay(dark, mut v)
+                }
                 // Optional Rubro showcase overlays: mounted in `shell` on Android/Web so `.Sheet` covers `tab_bar`.
                 rubro_screen_overlays(s.rubro, s.tab is .Explore, { move ev => Msg.Rubro(move ev) }, mut v)
             }
@@ -283,6 +315,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
                 explore_select_sheet_overlay(s, dark, mut v)
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
+                explore_dialog_overlay(dark, mut v)
             }
         }
     }

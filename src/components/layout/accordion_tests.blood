@@ -1,0 +1,59 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct AccordionTestState {
+    open: bool = false
+    opts: AccordionOptions = AccordionOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum AccordionTestMsg {
+    Toggle
+}
+
+priv fn draw_accordion_test(s: AccordionTestState, mut v: native.View<AccordionTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        accordion("faq", "Offline support", s.open, AccordionTestMsg.Toggle, s.opts, mut v) { v =>
+            card_text("answer", "Queued locally until connected.", CardOptions { dark: s.opts.dark }, mut v)
+        }
+        accordion("locked", "Locked section", false, AccordionTestMsg.Toggle, AccordionOptions { disabled: true, dark: s.opts.dark }, mut v) { _ => }
+    }
+}
+
+priv fn on_accordion_test(mut s: AccordionTestState, move msg: AccordionTestMsg, mut cmds: native.Cmds<AccordionTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Toggle => { s.open = !s.open }
+    }
+}
+
+test "accordion expands and collapses on tap, updates chevron, and respects disabled and theme" {
+    let t = native.Test.open_in<AccordionTestState, AccordionTestMsg>(
+        AccordionTestState {},
+        native.Env { dark: false },
+        draw_accordion_test,
+        on_accordion_test,
+    )
+    assert t.text("root/faq/head/title") == "Offline support"
+    assert t.prop("root/faq/head", "accessibilityState") == "{\"expanded\":false,\"disabled\":false}"
+    assert t.prop("root/faq/head/icon/p", "d") == IconName.ChevronDown.path_data()
+    assert !t.has("root/faq/body")
+
+    t.tap("root/faq/head")
+    assert t.app.state.open
+    assert t.prop("root/faq/head", "accessibilityState") == "{\"expanded\":true,\"disabled\":false}"
+    assert t.prop("root/faq/head/icon/p", "d") == IconName.ChevronUp.path_data()
+    assert t.text("root/faq/body/answer") == "Queued locally until connected."
+
+    assert t.prop("root/locked", "opacity") == "0.5"
+    t.tap("root/locked/head")
+    assert t.app.state.open
+
+    let dark = native.Test.open_in<AccordionTestState, AccordionTestMsg>(
+        AccordionTestState { opts: AccordionOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_accordion_test,
+        on_accordion_test,
+    )
+    assert dark.prop("root/faq/head/title", "color") == "#${INK_DARK.argb}"
+}

@@ -247,6 +247,32 @@ test "explore screen showcases all app components" {
     assert t.text("$scroll/items_card/appearance/end/value") == "System"
     assert t.text("$scroll/items_card/version/end/value") == "1.0.0"
 
+    assert t.text("$scroll/group_title") == "Group & Divider"
+    assert !t.has("$scroll/group_box/title")
+    assert t.text("$scroll/group_box/box/retries/end/value") == "3"
+
+    assert t.text("$scroll/accordion_title") == "Accordion"
+    assert !t.has("$scroll/accordion_card/faq/body")
+    t.tap("$scroll/accordion_card/faq/head")
+    assert t.app.state.explore_accordion
+    assert t.has("$scroll/accordion_card/faq/body/answer")
+
+    assert t.text("$scroll/tabs_title") == "Tabs"
+    assert t.prop("$scroll/tabs_card/strip/0", "accessibilityState") == "{\"selected\":true}"
+    t.tap("$scroll/tabs_card/strip/2")
+    assert t.app.state.explore_tabs == 2
+    assert t.text("$scroll/tabs_card/panel/content") == "All Blood & Blood Native checks passing."
+
+    assert t.text("$scroll/dialog_title") == "Dialog"
+    t.tap("$scroll/dialog_card/footer/open")
+    assert t.app.state.explore_dialog
+    assert t.has("app/tabs/explore/explore/explore_dialog")
+    t.tap("app/tabs/explore/explore/explore_dialog/middle/box/buttons/confirm")
+    assert !t.app.state.explore_dialog
+    assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Confirmed"
+    t.tap("app/tabs/explore/explore/main/explore_toast")
+    assert !t.has("app/tabs/explore/explore/main/explore_toast")
+
     assert t.prop("$scroll/icons_card/actions/favorite", "accessibilityLabel") == "Toggle alerts"
     t.tap("$scroll/icons_card/actions/favorite")
     assert !t.app.state.explore_alerts

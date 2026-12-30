@@ -1,0 +1,90 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct DialogTestState {
+    open: bool = false
+    confirmed: bool = false
+    opts: DialogOptions = DialogOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum DialogTestMsg {
+    Open
+    Close
+    Confirm
+}
+
+priv fn draw_dialog_test(s: DialogTestState, mut v: native.View<DialogTestMsg>) {
+    v.stack("stack") { v =>
+        v.screen("page", native.Screen { header: false }) { v =>
+            v.button("open", "Delete", DialogTestMsg.Open, native.Style {})
+        }
+        if s.open && !(v.env.platform is .Web) {
+            dialog("confirm", "Delete route?", "This action cannot be undone.", DialogTestMsg.Close, s.opts, mut v) { v =>
+                button("yes", "Delete", DialogTestMsg.Confirm, ButtonOptions { full_width: true }, mut v)
+                button("no", "Cancel", DialogTestMsg.Close, ButtonOptions { variant: .Tonal, full_width: true }, mut v)
+            }
+        }
+    }
+    if s.open && v.env.platform is .Web {
+        dialog("confirm", "Delete route?", "This action cannot be undone.", DialogTestMsg.Close, s.opts, mut v) { v =>
+            button("yes", "Delete", DialogTestMsg.Confirm, ButtonOptions { full_width: true }, mut v)
+            button("no", "Cancel", DialogTestMsg.Close, ButtonOptions { variant: .Tonal, full_width: true }, mut v)
+        }
+    }
+}
+
+priv fn on_dialog_test(mut s: DialogTestState, move msg: DialogTestMsg, mut cmds: native.Cmds<DialogTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Open => { s.open = true }
+        .Close => { s.open = false }
+        .Confirm => {
+            s.confirmed = true
+            s.open = false
+        }
+    }
+}
+
+test "dialog opens over page, confirms or cancels, and adapts to light, dark, android back, and web" {
+    let t = native.Test.open_in<DialogTestState, DialogTestMsg>(
+        DialogTestState {},
+        native.Env { dark: false },
+        draw_dialog_test,
+        on_dialog_test,
+    )
+    assert !t.has("stack/confirm")
+    t.tap("stack/page/open")
+    assert t.app.state.open
+    assert t.text("stack/confirm/middle/box/words/title/text") == "Delete route?"
+    assert t.text("stack/confirm/middle/box/words/text") == "This action cannot be undone."
+    assert t.prop("stack/confirm/middle/box", "backgroundColor") == "#${native.WHITE.argb}"
+
+    t.tap("stack/confirm/middle/box/buttons/no")
+    assert !t.app.state.open
+    assert !t.app.state.confirmed
+
+    t.tap("stack/page/open")
+    t.tap("stack/confirm/middle/box/buttons/yes")
+    assert !t.app.state.open
+    assert t.app.state.confirmed
+
+    let android = native.Test.open_in<DialogTestState, DialogTestMsg>(
+        DialogTestState { open: true },
+        native.Env { platform: .Android },
+        draw_dialog_test,
+        on_dialog_test,
+    )
+    android.back()
+    assert !android.app.state.open
+
+    let web = native.Test.open_in<DialogTestState, DialogTestMsg>(
+        DialogTestState { open: true, opts: DialogOptions { dark: .Some(true) } },
+        native.Env { platform: .Web },
+        draw_dialog_test,
+        on_dialog_test,
+    )
+    assert web.prop("confirm/middle/box", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
+    web.tap("confirm/middle/box/buttons/no")
+    assert !web.app.state.open
+}
