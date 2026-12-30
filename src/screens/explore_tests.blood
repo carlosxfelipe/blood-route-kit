@@ -299,6 +299,8 @@ test "explore screen showcases all app components" {
     assert t.text("$scroll/code_card/otp_error/error/text") == "Code expired"
     assert t.prop("$scroll/code_card/otp_disabled", "opacity") == "0.6"
     assert t.text("$scroll/editable_card/route_error/note/error/text") == "Name already in use"
+    t.type_text("$scroll/editable_card/route_error/line/input", "Sunset Trail 2")
+    assert !t.has("$scroll/editable_card/route_error/note")
     assert t.prop("$scroll/editable_card/route_disabled", "opacity") == "0.6"
     t.tap("$scroll/rating_card/score/stars/5")
     assert t.app.state.explore_rating == 5

@@ -32,6 +32,7 @@ test "editable edits inline, shows undo button, commits on blur, and supports er
         on_editable_test,
     )
     assert t.prop("root/title/line/input", "accessibilityLabel") == "Title"
+    assert t.prop("root/title/line/edit_icon/svg/p", "d") == IconName.Edit.path_data()
     assert !t.has("root/title/line/undo")
 
     t.focus("root/title/line/input")

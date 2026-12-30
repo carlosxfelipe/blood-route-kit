@@ -10,6 +10,7 @@ pub struct Edit {
 @derive(Eq)
 pub struct EditableOptions {
     pub error: str = ""
+    pub show_icon: bool = true
     pub disabled: bool = false
     pub dark: Option<bool> = .None
 }
@@ -102,6 +103,11 @@ pub fn editable<Msg: std.Storable>(
             if draft != edit.text {
                 icon_button("undo", .Close, "Undo, $label", send(Edit { text: edit.text.clone() }), IconOptions { size: 18.0, color: muted }, mut v)
             }
+        } else if !live && opts.show_icon {
+            let hint_ic = v.begin("edit_icon", native.V_VIEW, native.Style { padding_right: 12.0 })
+            v.set_str(hint_ic, v.name("pointerEvents"), "none")
+            icon("svg", .Edit, IconOptions { size: 16.0, color: muted }, mut v)
+            v.close()
         }
     }
     v.close()

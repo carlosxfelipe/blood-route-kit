@@ -757,10 +757,18 @@ priv fn draw_explore_code(s: State, ink: native.Color, dark: bool, mut v: native
 priv fn draw_explore_editable(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("editable_title", "Editable", ink, mut v)
     card("editable_card", CardOptions { padding_y: 8.0, padding_x: 8.0, gap: 6.0, dark: .Some(dark) }, mut v) { v =>
-        let title_err = if s.explore_edit.text.trim().is_empty() { "Route name cannot be empty" } else { "" }
+        v.col("hint_pad", native.Style { padding_x: 12.0, padding_top: 4.0 }) { v =>
+            card_text("hint", "Tap a title to edit inline; clear it to test validation & undo.", CardOptions { dark: .Some(dark) }, mut v)
+        }
+        let title_err = if s.explore_edit_wrong { "Route name cannot be empty" } else { "" }
         editable("route_title", "Route name", s.explore_edit, EditableOptions { error: title_err, dark: .Some(dark) }, { move next => Msg.SetExploreEdit(move next) }, mut v)
         divider("div_a", DividerOptions { dark: .Some(dark) }, mut v)
-        editable("route_error", "Required label", Edit { text: "" }, EditableOptions { error: "Name already in use", dark: .Some(dark) }, { move _ => Msg.ExploreTap }, mut v)
+        let taken_shown = match s.explore_edit_taken.draft {
+            .Some(d) => d.trim().clone()
+            .None => s.explore_edit_taken.text.trim().clone()
+        }
+        let taken_err = if taken_shown == "Sunset Trail" { "Name already in use" } else { "" }
+        editable("route_error", "Unique route name", s.explore_edit_taken, EditableOptions { error: taken_err, dark: .Some(dark) }, { move next => Msg.SetExploreEditTaken(move next) }, mut v)
         divider("div_b", DividerOptions { dark: .Some(dark) }, mut v)
         editable("route_disabled", "Locked label", Edit { text: "Read-only title" }, EditableOptions { disabled: true, dark: .Some(dark) }, { move _ => Msg.ExploreTap }, mut v)
     }

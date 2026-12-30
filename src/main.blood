@@ -49,6 +49,8 @@ pub struct State {
     explore_notes: str = ""
     explore_code: str = ""
     explore_edit: Edit = Edit { text: "Coastal Loop" }
+    explore_edit_wrong: bool = false
+    explore_edit_taken: Edit = Edit { text: "Sunset Trail" }
     explore_rating: u64 = 3
     explore_slide: Slide = Slide { value: 45 }
     explore_cal_month: Day = Day { year: 2026, month: 12, day: 1 }
@@ -112,6 +114,7 @@ pub enum Msg {
     SetExploreNotes(str)
     SetExploreCode(str)
     SetExploreEdit(Edit)
+    SetExploreEditTaken(Edit)
     SetExploreRating(u64)
     SetExploreSlide(Slide)
     TurnExploreCalendar(Day)
@@ -340,7 +343,15 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_code = move text
         }
         .SetExploreEdit(edit) => {
-            s.explore_edit = move edit
+            s.explore_edit_wrong = edit.draft is .None && edit.text == ""
+            s.explore_edit = if s.explore_edit_wrong {
+                Edit { text: s.explore_edit.text.clone(), draft: .Some("") }
+            } else {
+                move edit
+            }
+        }
+        .SetExploreEditTaken(edit) => {
+            s.explore_edit_taken = move edit
         }
         .SetExploreRating(stars) => {
             s.explore_rating = stars
