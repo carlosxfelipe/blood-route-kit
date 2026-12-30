@@ -61,4 +61,15 @@ test "sortable reorders via accessible grip taps, respects borderless default, a
     )
     assert dark.prop("root/list/Second", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"
     assert dark.prop("root/list/Second", "borderWidth") == "1.0"
+
+    let web = native.Test.open_in<SortableTestState, SortableTestMsg>(
+        SortableTestState {},
+        native.Env { platform: .Web, dark: false },
+        draw_sortable_test,
+        on_sortable_test,
+    )
+    assert !web.sketch().contains("RCTView")
+    web.tap("root/list/First/grip")
+    web.tap("root/list/Second/grip")
+    assert web.app.state.items == ["Second", "First", "Third"]
 }

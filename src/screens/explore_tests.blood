@@ -317,6 +317,8 @@ test "explore screen showcases all app components" {
 
     t.tap("$scroll/city")
     assert t.app.state.explore_city_open
+    t.type_text("app/tabs/explore/explore/explore_combobox_sheet/page/find/input", "fort")
+    assert t.text("app/tabs/explore/explore/explore_combobox_sheet/page/options/6/title") == "Fortaleza"
     t.type_text("app/tabs/explore/explore/explore_combobox_sheet/page/find/input", "sao")
     t.tap("app/tabs/explore/explore/explore_combobox_sheet/page/options/0")
     assert !t.app.state.explore_city_open

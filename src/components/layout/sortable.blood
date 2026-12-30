@@ -165,6 +165,16 @@ priv fn Sort.dropped(s: Sort, rows: Vec<SortRow>, from: u64, to: u64) -> Sort {
     }
 }
 
+priv fn sort_begin<Msg>(web: bool, key: str, s: native.Style, mut v: native.View<Msg>) {
+    if web {
+        let _ = v.begin(key, native.V_VIEW, s)
+    } else {
+        let view = v.name("RCTView")
+        let idx = v.begin(key, view, s)
+        v.tree.nodes[idx.to_u64()].flags |= native.F_FOREIGN
+    }
+}
+
 /// Accessible drag-and-tap reorderable list styled with app theme card surfaces.
 pub fn sortable<Msg: std.Storable>(
     key: str,
@@ -176,6 +186,7 @@ pub fn sortable<Msg: std.Storable>(
     draw: |mut native.View<Msg>, u64| -> (),
 ) {
     let dark = sortable_dark(opts, v)
+    let web = v.env.platform is .Web
     let ink = ink_for(dark)
     let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
     let bg = surface_low_for(dark)
@@ -215,7 +226,7 @@ pub fn sortable<Msg: std.Storable>(
             native.CLEAR
         }
 
-        v.native(rows[i].key, "RCTView", "", native.Style {
+        sort_begin(web, rows[i].key, native.Style {
             dir: .Row
             align: .Center
             gap: 4.0
@@ -232,9 +243,12 @@ pub fn sortable<Msg: std.Storable>(
             shadow_blur: if mine && moving { 24.0 } else { 0.0 }
             shadow_color: if mine && moving { native.BLACK.fade(0.18) } else { native.CLEAR }
             move_y: if !moving { 0.0 } else if mine { sort.reach(rows, from) } else { v.spring("aside-${rows[i].key}", aside, native.SNAPPY) }
-        }) { v =>
-            v.on_event("onLayout") { move e => send(sort.measured(rows[i].key, e.body)) }
-            v.native("grip", "RCTView", "", native.Style {
+        }, mut v)
+        if !v.skips() {
+            if !web {
+                v.on_event("onLayout") { move e => send(sort.measured(rows[i].key, e.body)) }
+            }
+            sort_begin(web, "grip", native.Style {
                 width: 48.0
                 height: 48.0
                 shrink: 0.0
@@ -242,10 +256,13 @@ pub fn sortable<Msg: std.Storable>(
                 justify: .Center
                 radius: 10.0
                 press_opacity: 0.6
-            }) { v =>
-                v.on_event("onTouchStart") { move _ => send(Sort { held: true, ..sort.clone() }) }
-                v.on_event("onTouchEnd") { move _ => send(Sort { held: false, ..sort.clone() }) }
-                v.on_event("onTouchCancel") { move _ => send(Sort { held: false, ..sort.clone() }) }
+            }, mut v)
+            if !v.skips() {
+                if !web {
+                    v.on_event("onTouchStart") { move _ => send(Sort { held: true, ..sort.clone() }) }
+                    v.on_event("onTouchEnd") { move _ => send(Sort { held: false, ..sort.clone() }) }
+                    v.on_event("onTouchCancel") { move _ => send(Sort { held: false, ..sort.clone() }) }
+                }
                 v.on_drag { drag => send(sort.follow(rows, i, drag)) }
                 v.on_press(send(sort.press(rows, i)))
                 v.role(.Button)
@@ -258,8 +275,10 @@ pub fn sortable<Msg: std.Storable>(
                 let grip_color = if picked && !moving { accent } else { ink.fade(0.45) }
                 icon("dots", .Grip, IconOptions { size: 20.0, color: grip_color }, mut v)
             }
+            v.close()
             v.col("content", native.Style { flex: 1.0 }) { v => draw(mut v, i) }
         }
+        v.close()
     }
 
     if v.env.platform is .Android {

@@ -706,7 +706,7 @@ pub fn explore_region_sheet_overlay(s: State, dark: bool, mut v: native.View<Msg
 }
 
 priv fn explore_city_options() -> Vec<str> {
-    ["São Paulo", "Rio de Janeiro", "Belo Horizonte", "Curitiba", "Porto Alegre", "Florianópolis", "Salvador", "Recife"]
+    ["São Paulo", "Rio de Janeiro", "Belo Horizonte", "Curitiba", "Porto Alegre", "Florianópolis", "Fortaleza", "Salvador", "Recife"]
 }
 
 /// Renders the Explore searchable combobox sheet overlay.
