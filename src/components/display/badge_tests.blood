@@ -1,0 +1,92 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct BadgeTestState {
+    count: u64 = 3
+    opts: BadgeOptions = BadgeOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum BadgeTestMsg {
+    Noop
+}
+
+priv fn draw_badge_test(s: BadgeTestState, mut v: native.View<BadgeTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        badge("neutral", "Draft", BadgeOptions { dark: s.opts.dark }, mut v)
+        badge("success", "Paid", BadgeOptions { kind: .Success, dark: s.opts.dark }, mut v)
+        badge("warning", "Pending", BadgeOptions { kind: .Warning, dark: s.opts.dark }, mut v)
+        badge("danger", "Failed", BadgeOptions { kind: .Danger, dark: s.opts.dark }, mut v)
+        badge_count("count", s.count, "${s.count} unread", s.opts, mut v)
+    }
+}
+
+priv fn on_badge_test(mut s: BadgeTestState, move msg: BadgeTestMsg, mut cmds: native.Cmds<BadgeTestMsg>) {
+    let _ = s
+    let _ = msg
+    let _ = cmds
+}
+
+test "badge renders semantic tones and adapts to light and dark mode" {
+    let light = native.Test.open_in<BadgeTestState, BadgeTestMsg>(
+        BadgeTestState {},
+        native.Env { dark: false },
+        draw_badge_test,
+        on_badge_test,
+    )
+    let dark = native.Test.open_in<BadgeTestState, BadgeTestMsg>(
+        BadgeTestState {},
+        native.Env { dark: true },
+        draw_badge_test,
+        on_badge_test,
+    )
+
+    assert light.text("root/neutral/pill/text") == "Draft"
+    assert light.prop("root/neutral/pill", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert light.prop("root/neutral/pill/text", "color") == "#${INK_LIGHT.argb}"
+    assert light.prop("root/success/pill", "backgroundColor") == "#${SUCCESS_BG_LIGHT.argb}"
+    assert light.prop("root/success/pill/text", "color") == "#${SUCCESS_LIGHT.argb}"
+    assert light.prop("root/warning/pill", "backgroundColor") == "#${WARNING_BG_LIGHT.argb}"
+    assert light.prop("root/warning/pill/text", "color") == "#${WARNING_LIGHT.argb}"
+    assert light.prop("root/danger/pill/text", "color") == "#${ERROR_LIGHT.argb}"
+
+    assert dark.prop("root/neutral/pill", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert dark.prop("root/neutral/pill/text", "color") == "#${INK_DARK.argb}"
+    assert dark.prop("root/success/pill", "backgroundColor") == "#${SUCCESS_BG_DARK.argb}"
+    assert dark.prop("root/success/pill/text", "color") == "#${SUCCESS_DARK.argb}"
+    assert dark.prop("root/danger/pill/text", "color") == "#${ERROR_DARK.argb}"
+
+    let forced_dark = native.Test.open_in<BadgeTestState, BadgeTestMsg>(
+        BadgeTestState { opts: BadgeOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_badge_test,
+        on_badge_test,
+    )
+    assert forced_dark.prop("root/neutral/pill", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+}
+
+test "badge_count hides at zero, caps above 99, and exposes accessibility label" {
+    let zero = native.Test.open<BadgeTestState, BadgeTestMsg>(
+        BadgeTestState { count: 0 },
+        draw_badge_test,
+        on_badge_test,
+    )
+    assert !zero.has("root/count")
+
+    let three = native.Test.open<BadgeTestState, BadgeTestMsg>(
+        BadgeTestState { count: 3 },
+        draw_badge_test,
+        on_badge_test,
+    )
+    assert three.text("root/count/pill/text") == "3"
+    assert three.prop("root/count/pill", "accessibilityLabel") == "3 unread"
+    assert three.prop("root/count/pill", "backgroundColor") == "#${BLOOD.argb}"
+
+    let capped = native.Test.open<BadgeTestState, BadgeTestMsg>(
+        BadgeTestState { count: 142, opts: BadgeOptions { tint: CHAMBER_ACCENT } },
+        draw_badge_test,
+        on_badge_test,
+    )
+    assert capped.text("root/count/pill/text") == "99+"
+    assert capped.prop("root/count/pill", "backgroundColor") == "#${CHAMBER_ACCENT.argb}"
+}

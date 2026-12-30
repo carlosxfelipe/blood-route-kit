@@ -1,0 +1,58 @@
+namespace app
+
+const BADGE_TEXT: native.Style = native.Style { font_size: 13.0, line_height: 18.0, weight: .Semibold }
+
+@derive(Copy, Eq)
+pub struct BadgeOptions {
+    pub kind: Tone = .Neutral
+    pub tint: native.Color = BLOOD
+    pub dark: Option<bool> = .None
+}
+
+priv fn badge_dark<Msg>(opts: BadgeOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Non-interactive semantic status pill (for interactive pills, use `chip`).
+pub fn badge<Msg>(key: str, text: str, opts: BadgeOptions, mut v: native.View<Msg>) {
+    let dark = badge_dark(opts, v)
+    let c = tone(opts.kind, dark)
+    // Only the inner pill carries background color so parent sizing doesn't stretch it.
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Start })
+    defer v.close()
+    let _ = v.begin("pill", native.V_VIEW, native.Style {
+        padding_x: 10.0
+        padding_y: 4.0
+        radius: 13.0
+        background: c.back
+    })
+    defer v.close()
+    v.text("text", text, native.Style { color: c.ink, ..BADGE_TEXT })
+}
+
+/// Unread/item counter pill. Shows "99+" above 99, renders nothing at 0, and exposes `label` to screen readers.
+pub fn badge_count<Msg>(key: str, count: u64, label: str, opts: BadgeOptions, mut v: native.View<Msg>) {
+    if count == 0 { return }
+    let bg = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Start })
+    defer v.close()
+    let _ = v.begin("pill", native.V_VIEW, native.Style {
+        align: .Center
+        min_width: 24.0
+        padding_x: 7.0
+        padding_y: 3.0
+        radius: 12.0
+        background: bg
+    })
+    defer v.close()
+    v.label(label)
+    if v.skips() { return }
+    v.text("text", if count > 99 { "99+" } else { "$count" }, native.Style {
+        color: native.WHITE
+        tabular: true
+        ..BADGE_TEXT
+    })
+}

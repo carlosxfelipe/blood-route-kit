@@ -1,0 +1,65 @@
+namespace app
+
+const BANNER_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold }
+const BANNER_TEXT: native.Style = native.Style { font_size: 15.0, line_height: 21.0 }
+
+@derive(Copy, Eq)
+pub struct BannerOptions {
+    pub kind: Tone = .Neutral
+    pub icon: Option<IconName> = .None
+    pub dark: Option<bool> = .None
+}
+
+priv fn banner_dark<Msg>(opts: BannerOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+priv fn banner_icon(opts: BannerOptions) -> IconName {
+    match opts.icon {
+        .Some(ic) => ic
+        .None => match opts.kind {
+            .Neutral => .Info
+            .Success => .CircleCheck
+            .Warning => .TriangleAlert
+            .Danger => .CircleAlert
+        }
+    }
+}
+
+/// Persistent inline status message with a semantic icon and optional action `body` (use `{ _ => }` when empty).
+pub fn banner<Msg>(
+    key: str,
+    title: str,
+    text: str,
+    opts: BannerOptions,
+    mut v: native.View<Msg>,
+    body: |mut native.View<Msg>| -> (),
+) {
+    let dark = banner_dark(opts, v)
+    let c = tone(opts.kind, dark)
+    let ink = ink_for(dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        dir: .Row
+        gap: 12.0
+        padding: 16.0
+        radius: 16.0
+        background: c.back
+    })
+    defer v.close()
+    // Keep the icon centered against the first line when font scaling increases line height.
+    let _ = v.begin("sign", native.V_VIEW, native.Style { margin_top: 12.0 * (v.env.font_scale - 1.0) })
+    icon("icon", banner_icon(opts), IconOptions { size: 24.0, color: c.ink }, mut v)
+    v.close()
+    let _ = v.begin("words", native.V_VIEW, native.Style { flex: 1.0, gap: 12.0, align: .Start })
+    defer v.close()
+    let _ = v.begin("texts", native.V_VIEW, native.Style { gap: 4.0 })
+    v.text("title", title, native.Style { color: c.ink, ..BANNER_TITLE })
+    if !text.is_empty() {
+        v.text("text", text, native.Style { color: ink, ..BANNER_TEXT })
+    }
+    v.close()
+    body(mut v)
+}

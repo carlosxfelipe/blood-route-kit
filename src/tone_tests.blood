@@ -1,0 +1,35 @@
+namespace app
+
+test "tone resolves app theme and semantic colors for light and dark mode" {
+    let neutral_light = tone(.Neutral, false)
+    let neutral_dark = tone(.Neutral, true)
+    assert neutral_light.ink == INK_LIGHT
+    assert neutral_light.back == SURFACE_HIGH_LIGHT
+    assert neutral_dark.ink == INK_DARK
+    assert neutral_dark.back == SURFACE_HIGH_DARK
+    assert neutral_light != neutral_dark
+
+    let success_light = tone(.Success, false)
+    let success_dark = tone(.Success, true)
+    assert success_light.ink == SUCCESS_LIGHT
+    assert success_light.back == SUCCESS_BG_LIGHT
+    assert success_dark.ink == SUCCESS_DARK
+    assert success_dark.back == SUCCESS_BG_DARK
+    assert success_light != success_dark
+
+    let warning_light = tone(.Warning, false)
+    let warning_dark = tone(.Warning, true)
+    assert warning_light.ink == WARNING_LIGHT
+    assert warning_light.back == WARNING_BG_LIGHT
+    assert warning_dark.ink == WARNING_DARK
+    assert warning_dark.back == WARNING_BG_DARK
+    assert warning_light != warning_dark
+
+    let danger_light = tone(.Danger, false)
+    let danger_dark = tone(.Danger, true)
+    assert danger_light.ink == ERROR_LIGHT
+    assert danger_light.back == native.WHITE.mix(ERROR_LIGHT, 0.1)
+    assert danger_dark.ink == ERROR_DARK
+    assert danger_dark.back == SURFACE_LOW_DARK.mix(ERROR_DARK, 0.1)
+    assert danger_light != danger_dark
+}

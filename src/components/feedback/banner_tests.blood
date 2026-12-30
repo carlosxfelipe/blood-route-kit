@@ -1,0 +1,70 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct BannerTestState {
+    retried: bool = false
+    opts: BannerOptions = BannerOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum BannerTestMsg {
+    Retry
+}
+
+priv fn draw_banner_test(s: BannerTestState, mut v: native.View<BannerTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        banner("neutral", "Notice", "", BannerOptions { dark: s.opts.dark }, mut v) { _ => }
+        banner("warning", "Offline", "Changes wait until reconnect.", BannerOptions { kind: .Warning, dark: s.opts.dark }, mut v) { v =>
+            button("retry", "Retry", BannerTestMsg.Retry, ButtonOptions { variant: .Outlined }, mut v)
+        }
+        banner("custom", "Saved", "Synced.", BannerOptions { kind: .Success, icon: .Some(.BookmarkCheck), dark: s.opts.dark }, mut v) { _ => }
+        banner("danger", "Failed", "Try again.", BannerOptions { kind: .Danger, dark: s.opts.dark }, mut v) { _ => }
+    }
+}
+
+priv fn on_banner_test(mut s: BannerTestState, move msg: BannerTestMsg, mut cmds: native.Cmds<BannerTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Retry => { s.retried = true }
+    }
+}
+
+test "banner renders semantic icons, optional text, action body, and theme colors" {
+    let light = native.Test.open_in<BannerTestState, BannerTestMsg>(
+        BannerTestState {},
+        native.Env { dark: false },
+        draw_banner_test,
+        on_banner_test,
+    )
+    assert light.text("root/neutral/words/texts/title") == "Notice"
+    assert !light.has("root/neutral/words/texts/text")
+    assert light.prop("root/neutral/sign/icon/p", "d") == IconName.Info.path_data()
+
+    assert light.text("root/warning/words/texts/title") == "Offline"
+    assert light.text("root/warning/words/texts/text") == "Changes wait until reconnect."
+    assert light.prop("root/warning", "backgroundColor") == "#${WARNING_BG_LIGHT.argb}"
+    assert light.prop("root/warning/sign/icon/p", "d") == IconName.TriangleAlert.path_data()
+    assert light.prop("root/warning/words/texts/text", "color") == "#${INK_LIGHT.argb}"
+    assert light.prop("root/custom/sign/icon/p", "d") == IconName.BookmarkCheck.path_data()
+    assert light.prop("root/danger/sign/icon/p", "d") == IconName.CircleAlert.path_data()
+
+    light.tap("root/warning/words/retry")
+    assert light.app.state.retried
+
+    let dark = native.Test.open_in<BannerTestState, BannerTestMsg>(
+        BannerTestState {},
+        native.Env { dark: true },
+        draw_banner_test,
+        on_banner_test,
+    )
+    assert dark.prop("root/warning", "backgroundColor") == "#${WARNING_BG_DARK.argb}"
+    assert dark.prop("root/warning/words/texts/text", "color") == "#${INK_DARK.argb}"
+
+    let forced_dark = native.Test.open_in<BannerTestState, BannerTestMsg>(
+        BannerTestState { opts: BannerOptions { dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_banner_test,
+        on_banner_test,
+    )
+    assert forced_dark.prop("root/neutral", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+}

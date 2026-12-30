@@ -1,0 +1,34 @@
+namespace app
+
+/// Semantic status tone. `Success` went well, `Warning` needs attention soon,
+/// `Danger` is an error, and `Neutral` is informational.
+@derive(Copy, Eq)
+pub enum Tone { Neutral, Success, Warning, Danger }
+
+/// `ink` is for text and icons on `back`, targeting at least 4.5:1 contrast.
+@derive(Copy, Eq)
+pub struct ToneColors {
+    pub ink: native.Color
+    pub back: native.Color
+}
+
+/// The semantic status colors for the given dark mode flag: `tone(.Success, dark)`.
+pub fn tone(kind: Tone, dark: bool) -> ToneColors {
+    match kind {
+        .Neutral => ToneColors { ink: ink_for(dark), back: surface_high_for(dark) }
+        .Success => if dark {
+            ToneColors { ink: SUCCESS_DARK, back: SUCCESS_BG_DARK }
+        } else {
+            ToneColors { ink: SUCCESS_LIGHT, back: SUCCESS_BG_LIGHT }
+        }
+        .Warning => if dark {
+            ToneColors { ink: WARNING_DARK, back: WARNING_BG_DARK }
+        } else {
+            ToneColors { ink: WARNING_LIGHT, back: WARNING_BG_LIGHT }
+        }
+        .Danger => {
+            let danger = error_for(dark)
+            ToneColors { ink: danger, back: surface_low_for(dark).mix(danger, 0.1) }
+        }
+    }
+}

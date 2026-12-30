@@ -120,6 +120,28 @@ priv fn draw_explore_toast(ink: native.Color, dark: bool, mut v: native.View<Msg
     }
 }
 
+priv fn draw_explore_banner(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("banner_title", "Banner", ink, mut v)
+    let theme_dark: Option<bool> = .Some(dark)
+    banner(
+        "warning_banner",
+        "Offline Mode",
+        "Changes stay queued until the connection returns.",
+        BannerOptions { kind: .Warning, dark: theme_dark },
+        mut v,
+    ) { v =>
+        button("retry", "Retry", Msg.ShowExploreToast, ButtonOptions { variant: .Outlined, height: 40.0, dark: theme_dark }, mut v)
+    }
+    v.space("banner_gap", native.Style { height: 12.0 })
+    banner(
+        "success_banner",
+        "Sync Ready",
+        "All local components use your app theme palette.",
+        BannerOptions { kind: .Success, dark: theme_dark },
+        mut v,
+    ) { _ => }
+}
+
 priv fn draw_explore_skeleton(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("skeleton_title", "Skeleton", ink, mut v)
     card("skeleton_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
@@ -142,6 +164,23 @@ priv fn draw_explore_skeleton(s: State, ink: native.Color, dark: bool, mut v: na
                     }
                 }
             }
+        }
+    }
+}
+
+priv fn draw_explore_empty(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("empty_title", "Empty State", ink, mut v)
+    card("empty_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
+        let theme_dark: Option<bool> = .Some(dark)
+        empty(
+            "state",
+            .Search,
+            "No routes found",
+            "Try a different filter or create a new route.",
+            EmptyOptions { dark: theme_dark },
+            mut v,
+        ) { v =>
+            button("refresh", "Refresh", Msg.ShowExploreToast, ButtonOptions { variant: .Tonal, height: 40.0, dark: theme_dark }, mut v)
         }
     }
 }
@@ -221,6 +260,21 @@ priv fn draw_explore_avatars(ink: native.Color, dark: bool, mut v: native.View<M
     }
 }
 
+priv fn draw_explore_badges(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+    section_title("badges_title", "Badges", ink, mut v)
+    card("badges_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
+        let theme_dark: Option<bool> = .Some(dark)
+        v.row("row", native.Style { wrap: true, gap: 8.0, align: .Center }) { v =>
+            badge("neutral", "Draft", BadgeOptions { dark: theme_dark }, mut v)
+            badge("success", "Paid", BadgeOptions { kind: .Success, dark: theme_dark }, mut v)
+            badge("warning", "Pending", BadgeOptions { kind: .Warning, dark: theme_dark }, mut v)
+            badge("danger", "Failed", BadgeOptions { kind: .Danger, dark: theme_dark }, mut v)
+            badge_count("count", 3, "3 unread", BadgeOptions { dark: theme_dark }, mut v)
+            badge_count("overflow", 120, "120 unread", BadgeOptions { dark: theme_dark }, mut v)
+        }
+    }
+}
+
 priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("icons_title", "Icons", ink, mut v)
     card("icons_card", CardOptions { dark: .Some(dark) }, mut v) { v =>
@@ -294,6 +348,10 @@ priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, mut v: nativ
                 ("trash", IconName.Trash)
                 ("calendar", IconName.Calendar)
                 ("clock", IconName.Clock)
+                ("info", IconName.Info)
+                ("circle_check", IconName.CircleCheck)
+                ("triangle_alert", IconName.TriangleAlert)
+                ("circle_alert", IconName.CircleAlert)
             ] {
                 v.col(k, native.Style { width: tile_w, height: tile_h, radius: 12.0, justify: .Center, align: .Center, background: high }) { v =>
                     icon("svg", ic, IconOptions { size: 20.0, color: icon_ink }, mut v)
@@ -357,8 +415,14 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
                 v.space("gap_toast", native.Style { height: 24.0 })
                 draw_explore_toast(ink, dark, mut v)
 
+                v.space("gap_banner", native.Style { height: 24.0 })
+                draw_explore_banner(ink, dark, mut v)
+
                 v.space("gap_skeleton", native.Style { height: 24.0 })
                 draw_explore_skeleton(s, ink, dark, mut v)
+
+                v.space("gap_empty", native.Style { height: 24.0 })
+                draw_explore_empty(ink, dark, mut v)
 
                 v.space("gap_cards", native.Style { height: 24.0 })
                 draw_explore_cards(s, ink, dark, mut v)
@@ -371,6 +435,9 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
 
                 v.space("gap_avatars", native.Style { height: 24.0 })
                 draw_explore_avatars(ink, dark, mut v)
+
+                v.space("gap_badges", native.Style { height: 24.0 })
+                draw_explore_badges(ink, dark, mut v)
 
                 v.space("gap_icons", native.Style { height: 24.0 })
                 draw_explore_icons(s, ink, dark, mut v)
