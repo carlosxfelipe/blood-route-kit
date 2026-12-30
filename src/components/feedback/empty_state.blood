@@ -1,0 +1,67 @@
+namespace app
+
+const EMPTY_STATE_TITLE: native.Style = native.Style { font_size: 16.0, line_height: 24.0, weight: .Semibold, text_align: .Center }
+const EMPTY_STATE_TEXT: native.Style = native.Style { font_size: 14.0, line_height: 20.0, text_align: .Center }
+
+@derive(Copy, Eq)
+pub struct EmptyStateOptions {
+    pub icon_color: native.Color = native.CLEAR
+    pub dark: Option<bool> = .None
+}
+
+priv fn empty_state_dark<Msg>(opts: EmptyStateOptions, v: native.View<Msg>) -> bool {
+    match opts.dark {
+        .Some(d) => d
+        .None => v.env.dark
+    }
+}
+
+/// Centered empty-state feedback view with primary-tinted icon circle, heading, optional message, and action `body` (use `{ _ => }` when empty).
+pub fn empty_state<Msg>(
+    key: str,
+    what: IconName,
+    title: str,
+    text: str,
+    opts: EmptyStateOptions,
+    mut v: native.View<Msg>,
+    body: |mut native.View<Msg>| -> (),
+) {
+    let dark = empty_state_dark(opts, v)
+    let ink = ink_for(dark)
+    let soft = ink.fade(0.60)
+    let accent = if opts.icon_color.argb != 0 {
+        opts.icon_color
+    } else if dark {
+        BLOOD_BRIGHT
+    } else {
+        BLOOD
+    }
+    let _ = v.begin(key, native.V_VIEW, native.Style {
+        align: .Center
+        justify: .Center
+        gap: 16.0
+        padding: 24.0
+    })
+    defer v.close()
+    let _ = v.begin("circle", native.V_VIEW, native.Style {
+        width: 64.0
+        height: 64.0
+        radius: 32.0
+        align: .Center
+        justify: .Center
+        background: surface_high_for(dark)
+    })
+    icon("icon", what, IconOptions { size: 30.0, color: accent }, mut v)
+    v.close()
+    let _ = v.begin("words", native.V_VIEW, native.Style { align: .Center, gap: 6.0 })
+    let heading = v.begin("title", native.V_TEXT, native.Style { color: ink, ..EMPTY_STATE_TITLE })
+    if v.env.platform is .Ios { v.set_bool(heading, native.K_ACCESSIBLE, true) }
+    v.role(.Header)
+    v.raw("text", title)
+    v.close()
+    if !text.is_empty() {
+        v.text("text", text, native.Style { color: soft, ..EMPTY_STATE_TEXT })
+    }
+    v.close()
+    v.row("action", native.Style { align_self: .Stretch, justify: .Center, align: .Center, wrap: true, gap: 8.0 }, body)
+}

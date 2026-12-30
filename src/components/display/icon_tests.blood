@@ -41,7 +41,7 @@ test "icon renders vector SVG with size, viewBox, and color" {
         IconName.ChevronRight, IconName.ChevronLeft, IconName.ChevronUp, IconName.ChevronDown,
         IconName.HeartOff, IconName.StarOff, IconName.Camera, IconName.CameraOff, IconName.Calendar, IconName.Clock,
         IconName.Download, IconName.Upload, IconName.Eye, IconName.EyeOff, IconName.Mail, IconName.MailOpen,
-        IconName.Info, IconName.CircleCheck, IconName.TriangleAlert, IconName.CircleAlert
+        IconName.Info, IconName.CircleCheck, IconName.TriangleAlert, IconName.CircleAlert, IconName.Inbox
     ] {
         let extra = native.Test.open<IconTestState, IconTestMsg>(IconTestState { name }, draw_icon_test, on_icon_test)
         assert extra.prop("root/ic/p", "d") == name.path_data()

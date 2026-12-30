@@ -1,0 +1,69 @@
+namespace app
+
+@derive(Copy, Eq)
+priv struct EmptyStateTestState {
+    reloaded: bool = false
+    opts: EmptyStateOptions = EmptyStateOptions {}
+}
+
+@derive(Copy, Eq)
+priv enum EmptyStateTestMsg {
+    Reload
+}
+
+priv fn draw_empty_state_test(s: EmptyStateTestState, mut v: native.View<EmptyStateTestMsg>) {
+    v.col("root", native.Style { flex: 1.0 }) { v =>
+        empty_state("plain", .Search, "No results", "", s.opts, mut v) { _ => }
+        empty_state("action", .Inbox, "No items yet", "Use Empty State for empty lists or offline views.", s.opts, mut v) { v =>
+            button("reload", "Create item", EmptyStateTestMsg.Reload, ButtonOptions { variant: .Tonal, left_icon: .Some(.Plus) }, mut v)
+        }
+    }
+}
+
+priv fn on_empty_state_test(mut s: EmptyStateTestState, move msg: EmptyStateTestMsg, mut cmds: native.Cmds<EmptyStateTestMsg>) {
+    let _ = cmds
+    match move msg {
+        .Reload => { s.reloaded = true }
+    }
+}
+
+test "empty_state renders primary-tinted icon, header, optional message, action body, and theme colors" {
+    let light = native.Test.open_in<EmptyStateTestState, EmptyStateTestMsg>(
+        EmptyStateTestState {},
+        native.Env { dark: false },
+        draw_empty_state_test,
+        on_empty_state_test,
+    )
+    assert light.prop("root/plain/circle", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert light.prop("root/plain/circle/icon", "color") == "#${BLOOD.argb}"
+    assert light.prop("root/plain/circle/icon/p", "d") == IconName.Search.path_data()
+    assert light.text("root/plain/words/title") == "No results"
+    assert light.prop("root/plain/words/title", "accessibilityRole") == "header"
+    assert light.prop("root/plain/words/title", "color") == "#${INK_LIGHT.argb}"
+    assert !light.has("root/plain/words/text")
+
+    assert light.prop("root/action/circle/icon/p", "d") == IconName.Inbox.path_data()
+    assert light.text("root/action/words/text") == "Use Empty State for empty lists or offline views."
+    assert light.prop("root/action/action", "justifyContent") == "center"
+    light.tap("root/action/action/reload")
+    assert light.app.state.reloaded
+
+    let dark = native.Test.open_in<EmptyStateTestState, EmptyStateTestMsg>(
+        EmptyStateTestState {},
+        native.Env { dark: true },
+        draw_empty_state_test,
+        on_empty_state_test,
+    )
+    assert dark.prop("root/plain/circle", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert dark.prop("root/plain/circle/icon", "color") == "#${BLOOD_BRIGHT.argb}"
+    assert dark.prop("root/plain/words/title", "color") == "#${INK_DARK.argb}"
+
+    let custom = native.Test.open_in<EmptyStateTestState, EmptyStateTestMsg>(
+        EmptyStateTestState { opts: EmptyStateOptions { icon_color: CHAMBER_ACCENT, dark: .Some(true) } },
+        native.Env { dark: false },
+        draw_empty_state_test,
+        on_empty_state_test,
+    )
+    assert custom.prop("root/plain/circle", "backgroundColor") == "#${SURFACE_HIGH_DARK.argb}"
+    assert custom.prop("root/plain/circle/icon", "color") == "#${CHAMBER_ACCENT.argb}"
+}

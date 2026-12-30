@@ -168,19 +168,19 @@ priv fn draw_explore_skeleton(s: State, ink: native.Color, dark: bool, mut v: na
     }
 }
 
-priv fn draw_explore_empty(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
+priv fn draw_explore_empty_state(ink: native.Color, dark: bool, mut v: native.View<Msg>) {
     section_title("empty_title", "Empty State", ink, mut v)
     card("empty_card", CardOptions { padding: 0.0, gap: 0.0, dark: .Some(dark) }, mut v) { v =>
         let theme_dark: Option<bool> = .Some(dark)
-        empty(
+        empty_state(
             "state",
-            .Search,
-            "No routes found",
-            "Try a different filter or create a new route.",
-            EmptyOptions { dark: theme_dark },
+            .Inbox,
+            "No items yet",
+            "Use Empty State for empty lists, search results, or offline views.",
+            EmptyStateOptions { dark: theme_dark },
             mut v,
         ) { v =>
-            button("refresh", "Refresh", Msg.ShowExploreToast, ButtonOptions { variant: .Tonal, height: 40.0, dark: theme_dark }, mut v)
+            button("action", "Create item", Msg.ShowExploreToast, ButtonOptions { variant: .Tonal, left_icon: .Some(.Plus), height: 40.0, dark: theme_dark }, mut v)
         }
     }
 }
@@ -352,6 +352,7 @@ priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, mut v: nativ
                 ("circle_check", IconName.CircleCheck)
                 ("triangle_alert", IconName.TriangleAlert)
                 ("circle_alert", IconName.CircleAlert)
+                ("inbox", IconName.Inbox)
             ] {
                 v.col(k, native.Style { width: tile_w, height: tile_h, radius: 12.0, justify: .Center, align: .Center, background: high }) { v =>
                     icon("svg", ic, IconOptions { size: 20.0, color: icon_ink }, mut v)
@@ -422,7 +423,7 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
                 draw_explore_skeleton(s, ink, dark, mut v)
 
                 v.space("gap_empty", native.Style { height: 24.0 })
-                draw_explore_empty(ink, dark, mut v)
+                draw_explore_empty_state(ink, dark, mut v)
 
                 v.space("gap_cards", native.Style { height: 24.0 })
                 draw_explore_cards(s, ink, dark, mut v)

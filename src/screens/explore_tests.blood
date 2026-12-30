@@ -182,6 +182,7 @@ test "explore screen showcases all app components" {
     assert t.prop("$scroll/icons_card/grid/circle_check/svg/p", "d") == IconName.CircleCheck.path_data()
     assert t.prop("$scroll/icons_card/grid/triangle_alert/svg/p", "d") == IconName.TriangleAlert.path_data()
     assert t.prop("$scroll/icons_card/grid/circle_alert/svg/p", "d") == IconName.CircleAlert.path_data()
+    assert t.prop("$scroll/icons_card/grid/inbox/svg/p", "d") == IconName.Inbox.path_data()
     assert t.text("$scroll/avatars_card/row/cf/initials") == "CF"
     assert t.prop("$scroll/avatars_card/row/icon_profile/icon/p", "d") == IconName.Profile.path_data()
 
@@ -278,9 +279,11 @@ test "explore screen showcases all app components" {
     assert !t.has("$scroll/skeleton_card/preview")
 
     assert t.text("$scroll/empty_title") == "Empty State"
-    assert t.text("$scroll/empty_card/state/words/title") == "No routes found"
-    assert t.prop("$scroll/empty_card/state/circle/icon/p", "d") == IconName.Search.path_data()
-    t.tap("$scroll/empty_card/state/refresh")
+    assert t.text("$scroll/empty_card/state/words/title") == "No items yet"
+    assert t.prop("$scroll/empty_card/state/circle/icon/p", "d") == IconName.Inbox.path_data()
+    assert t.prop("$scroll/empty_card/state/circle/icon", "color") == "#${BLOOD.argb}"
+    assert t.prop("$scroll/empty_card/state/action", "justifyContent") == "center"
+    t.tap("$scroll/empty_card/state/action/action")
     assert t.text("app/tabs/explore/explore/main/explore_toast/text") == "Action saved"
     t.tap("app/tabs/explore/explore/main/explore_toast")
     assert !t.has("app/tabs/explore/explore/main/explore_toast")
