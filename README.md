@@ -145,15 +145,6 @@ You can deploy the generated `dist/` folder directly to any static host (such as
 
 For `.blood` syntax highlighting, language server support, and file icons, install the **[Blood](https://github.com/LegacyCodeHQ/vscode-blood)** extension (`legacycodehq.blood`) in VS Code or Antigravity IDE.
 
-## Notes
-
-- **Architecture (`src/`):** App state/loop in `src/main.blood`, theme tokens in `src/theme.blood`, screens in `src/screens/`, app-themed and custom components in `src/components/`, untouched [Rubro](https://github.com/caionunespn/rubro) components in `src/ui/`, and co-located tests in `*_tests.blood`.
-- **Navigation:** Native `v.tabs` (`UITabBarController` + SF Symbols) on iOS and custom `tab_bar` fallback on Android/Web; **Explore** pushes the dedicated **Rubro UI** screen (`src/screens/rubro.blood`) inside `v.stack`.
-- **Theme & Controls:** `ThemeMode` (`Light`, `Dark`, `System`) drives app colors, `v.status_bar`, and `v.env.dark` for Rubro; `switch` uses native `v.switch` on iOS/Web and an animated fallback on Android.
-- **Icons & Feedback:** Vector 24×24 SVG icons via `src/components/display/icon.blood` (`react-native-svg` / `<svg>`); tactile feedback via `cmds.haptic(...)` (`expo-haptics`).
-- **Web hover:** `blood-native` Web only exposes press states (`press_opacity`, `press_scale`, `press_background`), without `:hover` hooks.
-- **Conventions:** See `AGENTS.md` for Blood, Blood Native, and Rubro UI guidelines.
-
 ## License
 
 This project is licensed under the [MIT License](LICENSE).

@@ -1,13 +1,13 @@
 # AGENTS.md
 
-This app is written in [Blood](https://blood-lang.org), a young compiled language, and drawn as real iOS and Android views by [Blood Native](https://github.com/erkamyaman/blood-native). It runs inside an Expo app. It is not React: there are no components, no hooks, no JSX and no DOM. All app code is in `src/*.blood`.
+This app is written in [Blood](https://blood-lang.org), a young compiled language, and drawn as real iOS and Android views by [Blood Native](https://github.com/erkamyaman/blood-native). It runs inside an Expo app. It is not React: there are no components, no hooks, no JSX and no DOM. All app code lives under `src/`.
 
 Read before a bigger change: the [guide](https://github.com/erkamyaman/blood-native/blob/main/docs/GUIDE.md) for views, screens, requests and tests, and `blood guide` for the language. The library's source is in `.blood-native/native/`, and `blood show native.Style` prints one definition from it.
 
 ## Commands
 
 ```sh
-npm test           # the tests in src/*_tests.blood, takes a second or two
+npm test           # the tests in src/**/*_tests.blood, takes a second or two
 blood check        # types and ownership only, even faster
 npm start          # Metro, for Expo Go or your own build
 npm run web        # the app in a browser on port 4800
@@ -103,7 +103,7 @@ priv fn page(s: State, mut v: native.View<Msg>) {
 
 ## Style
 
-Flexbox as in React Native: numbers are points, and a view is a column unless it is a `v.row`. Style is a value, so share it as a `const`. `v.env.dark` is dark mode, and `v.ink()` and `v.paper()` are the text and page colors you get when you set none. `press_opacity`, `press_scale` and `press_background` show a press. Long lists are `v.list`, whose rows share one height.
+Flexbox as in React Native: numbers are points, and a view is a column unless it is a `v.row`. Style is a value, so share it as a `const`. `v.env.dark` is dark mode, and `v.ink()` and `v.paper()` are the text and page colors you get when you set none. `press_opacity`, `press_scale` and `press_background` show a press (`blood-native` Web does not expose `:hover` hooks). Long lists are `v.list`, whose rows share one height.
 
 ## Tests
 
@@ -125,3 +125,9 @@ test "the total counts notes" {
 - **Overlay placement (`rubro.toast` and `rubro.sheet`):** Draw `rubro.toast` last inside `v.screen`, outside any `v.scroll` / `v.scroll_with`. Draw `rubro.sheet` inside `v.stack`, after the `v.screen` it covers, and clear open overlay state when closing the parent screen.
 - **Skeletons in tests (`rubro.skeleton`):** `rubro.skeleton` uses an undamped pulsing spring (`damping: 0.0`). Never call `t.settle()` while skeletons are mounted; use `t.wait(...)`, `t.frame()`, or toggle skeletons off before settling.
 - **Generic `<Msg>` helpers with `rubro.card_header` and `rubro.theme`:** Compute `let t = rubro.theme(v.env.dark)` inside the scope/closure that uses it instead of capturing `t` across nested closures, and wrap `rubro.card_header` in a child container (`v.col("header_wrap", native.Style {}) { h => ... }`) if followed by another `mut v` call in a generic helper.
+
+## App Architecture
+
+- **Source layout (`src/`):** App state/loop in `src/main.blood`, theme tokens in `src/theme.blood`, screens in `src/screens/`, app components in `src/components/`, and co-located tests in `*_tests.blood`.
+- **Navigation & controls:** Native `v.tabs` (`UITabBarController` + SF Symbols) on iOS and custom `tab_bar` fallback on Android/Web; **Explore** pushes **Rubro UI** (`src/screens/rubro.blood`) inside `v.stack`. `ThemeMode` drives app colors and `v.status_bar`; `switch` uses native `v.switch` on iOS/Web and an animated fallback on Android.
+- **Icons & feedback:** Vector 24×24 SVG icons via `src/components/display/icon.blood` (`react-native-svg` / `<svg>`); tactile feedback via `cmds.haptic(...)` (`expo-haptics`).
