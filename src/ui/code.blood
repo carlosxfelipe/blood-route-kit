@@ -1,0 +1,76 @@
+namespace app.rubro
+
+// What a screen reader says after the label: "Code, 6 digits". Change it for an app in another language.
+const CODE_DIGITS: str = "digits"
+
+/// The code of a text message, with one box for each of its `length` digits. The
+/// phone offers the code from the message, and a pasted one may have spaces or a
+/// dash: `send` gets only the digits, at most `length`.
+///
+/// It is one input under the boxes, so a screen reader meets one and not six. To
+/// focus it, use `cmds.focus` with the path of the code and `/line/input`.
+pub fn code<Msg: std.Storable>(mut v: native.View<Msg>, key: str, label: str, value: str, length: u64, state: InputState, send: |move str| -> Msg) {
+    let t = theme(v.env.dark)
+    let off = state is .Disabled
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 8.0 })
+    defer v.close()
+    if v.skips() { return }
+    v.text("label", label, native.Style { font_size: 15.0, line_height: 21.0, weight: .Medium, color: t.ink })
+    let line = v.begin("line", native.V_VIEW, native.Style { max_width: 64.0 * length.to_f32() - 8.0 })
+    // Digits go from left to right in every language.
+    v.set_str(line, v.name("direction"), "ltr")
+    let live = v.focused("input")
+    let shown = only_digits(value, length)
+    let digits = shown.len()
+    let boxes = v.begin("boxes", native.V_VIEW, native.Style { dir: .Row, gap: 8.0 })
+    v.set_str(boxes, v.name("importantForAccessibility"), "no-hide-descendants")
+    v.set_bool(boxes, v.name("accessibilityElementsHidden"), true)
+    for i in 0..length {
+        let here = live && (i == digits || (i + 1 == length && digits == length))
+        let _ = v.begin("$i", native.V_VIEW, native.Style {
+            flex: 1.0
+            min_height: 56.0
+            align: .Center
+            justify: .Center
+            radius: 14.0
+            background: if off { t.page } else { t.card }
+            border_width: if here { 2.0 } else { 1.0 }
+            border_color: if off { t.line } else if state is .Error(_) { t.danger } else if here { t.ink } else { t.soft.mix(t.card, 0.25) }
+        })
+        if i < digits { v.text("digit", shown[i..i + 1], native.Style { font_size: 22.0, line_height: 28.0, weight: .Semibold, tabular: true, color: if off { t.soft } else { t.ink } }) }
+        v.close()
+    }
+    v.close()
+    // It takes the finger, the keyboard and the paste, and the boxes show its text.
+    // Its own text has the color of the boxes and is all but clear, so nobody sees it.
+    let ghost = t.card.fade(0.01)
+    v.field("input", value, native.Field { keyboard: .Number, autocorrect: false, editable: !off, tint: ghost }, native.Style { position: .Absolute, left: 0.0, right: 0.0, top: 0.0, bottom: 0.0, font_size: 16.0, color: ghost }, { move text =>
+        let kept = only_digits(text, length)
+        send(move kept)
+    })
+    let input = (v.tree.nodes.len() - 1).to_u32()
+    v.set_bool(input, v.name("caretHidden"), true)
+    if v.env.platform is .Ios {
+        v.set_str(input, native.K_TEXT_CONTENT_TYPE, "oneTimeCode")
+    } else {
+        v.set_str(input, native.K_AUTO_COMPLETE, if v.env.platform is .Android { "sms-otp" } else { "one-time-code" })
+    }
+    let name = "$label, $length $CODE_DIGITS"
+    v.set_str(input, native.K_ACCESSIBILITY_LABEL, name)
+    v.set_json(input, native.K_ACCESSIBILITY_STATE, "{\"disabled\":$off}")
+    let wrong = match state { .Error(text) => text.clone(), _ => "" }
+    // TalkBack reads the digits instead of the label, so the label goes into the hint.
+    let hint = if v.env.platform is .Android && value != "" { if wrong == "" { name } else { "$name, $wrong" } } else { wrong.clone() }
+    if hint != "" { v.set_str(input, native.K_ACCESSIBILITY_HINT, hint) }
+    v.close()
+    if wrong != "" { note_error(mut v, "error", wrong) }
+}
+
+priv fn only_digits(text: str, most: u64) -> str {
+    let kept = ""
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b >= 48 && b <= 57 && kept.len() < most { kept.push(text[i..i + 1]) }
+    }
+    kept
+}

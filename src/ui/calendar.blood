@@ -1,0 +1,147 @@
+namespace app.rubro
+
+// The texts of the calendar. Change them, `day_text` and `month_text` for an app in
+// another language, and WEEK_START to 1 where a week starts on Monday.
+const WEEK_START: u64 = 0
+const WEEKDAYS: [str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const WEEKDAYS_SHORT: [str; 7] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+const MONTHS: [str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const MONTH_BEFORE: str = "Previous month"
+const MONTH_AFTER: str = "Next month"
+const TODAY: str = "Today"
+
+/// A day without a time. Months and days start at 1.
+@derive(Copy, Eq, std.Json)
+pub struct Day {
+    pub year: i64
+    pub month: i64
+    pub day: i64
+}
+
+/// The day of a clock: `rubro.Day.of(v.clock())` in `draw`, and `cmds.clock()` in `on`.
+pub fn Day.of(clock: native.Clock) -> Day { Day { year: clock.year, month: clock.month, day: clock.day } }
+
+/// A day as people read it, such as "Tuesday, December 29, 2026".
+pub fn day_text(d: Day) -> str { "${WEEKDAYS[d.weekday()]}, ${MONTHS[(d.month - 1).to_u64()]} ${d.day}, ${d.year}" }
+
+priv fn month_text(d: Day) -> str { "${MONTHS[(d.month - 1).to_u64()]} ${d.year}" }
+
+/// What a calendar shows. Any day of a month shows that month. Days before `first`
+/// and after `last` cannot be chosen, and their months cannot be opened.
+@derive(Copy, Eq)
+pub struct CalendarPage {
+    pub month: Day
+    pub picked: Option<Day> = .None
+    pub first: Day
+    pub last: Day
+}
+
+/// Choose one day of a month. `open` says if a day between the first and the last
+/// can be chosen: `{ _ => true }`, or `{ d => d.weekday() != 0 }` without Sundays.
+/// `turn` shows another month and `pick` gets the pressed day.
+///
+/// It fits on a page or in a `sheet`, which a `select` with `rubro.day_text` opens.
+pub fn calendar<Msg>(mut v: native.View<Msg>, key: str, page: CalendarPage, open: |Day| -> bool, turn: |Day| -> Msg, pick: |Day| -> Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 4.0 })
+    defer v.close()
+    if v.skips() { return }
+    let month = Day { day: 1, ..page.month }
+    let before = month.months(-1)
+    let after = month.months(1)
+    let _ = v.begin("head", native.V_VIEW, native.Style { dir: .Row, align: .Center })
+    calendar_arrow(mut v, "before", false, "$MONTH_BEFORE, ${month_text(before)}", page.first.order() < month.order(), turn(before))
+    let title = v.begin("title", native.V_TEXT, native.Style { flex: 1.0, font_size: 17.0, line_height: 23.0, weight: .Semibold, text_align: .Center, color: t.ink })
+    if v.env.platform is .Ios { v.set_bool(title, native.K_ACCESSIBLE, true) }
+    if v.env.platform is .Android { v.set_str(title, v.name("accessibilityLiveRegion"), "polite") }
+    v.role(.Header)
+    v.raw("text", month_text(month))
+    v.close()
+    calendar_arrow(mut v, "after", true, "$MONTH_AFTER, ${month_text(after)}", page.last.order() >= after.order(), turn(after))
+    v.close()
+    // Every day says its weekday, so a screen reader skips the short ones.
+    let names = v.begin("names", native.V_VIEW, native.Style { dir: .Row })
+    v.set_str(names, v.name("importantForAccessibility"), "no-hide-descendants")
+    v.set_bool(names, v.name("accessibilityElementsHidden"), true)
+    for i in 0..7 { v.text("$i", WEEKDAYS_SHORT[(i + WEEK_START) % 7], native.Style { flex: 1.0, font_size: 13.0, line_height: 18.0, weight: .Medium, text_align: .Center, color: t.soft }) }
+    v.close()
+    let today = Day.of(v.clock())
+    let blank = (month.weekday() + 7 - WEEK_START) % 7
+    let days = month.length()
+    for week in 0..(blank + days + 6) / 7 {
+        let _ = v.begin("w$week", native.V_VIEW, native.Style { dir: .Row })
+        for i in week * 7..week * 7 + 7 {
+            if i < blank || i >= blank + days {
+                v.space("b$i", native.Style { flex: 1.0 })
+                continue
+            }
+            let day = Day { day: (i - blank + 1).to_i64(), ..month }
+            let works = day.order() >= page.first.order() && day.order() <= page.last.order() && open(day)
+            calendar_day(mut v, day, page.picked == .Some(day), day == today, works, pick(day))
+        }
+        v.close()
+    }
+}
+
+priv fn calendar_day<Msg>(mut v: native.View<Msg>, day: Day, on: bool, today: bool, works: bool, move msg: Msg) {
+    let t = theme(v.env.dark)
+    let cell = v.begin("d${day.day}", native.V_VIEW, native.Style { flex: 1.0, min_height: 48.0, align: .Center, justify: .Center, press_opacity: 0.6 })
+    defer v.close()
+    if works { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(if today { "$TODAY, ${day_text(day)}" } else { day_text(day) })
+    v.set_json(cell, native.K_ACCESSIBILITY_STATE, "{\"selected\":$on,\"disabled\":${!works}}")
+    if v.skips() { return }
+    let paint = if !on { native.CLEAR } else if works { t.accent } else { t.soft }
+    let _ = v.begin("disc", native.V_VIEW, native.Style { min_width: 40.0, min_height: 40.0, align: .Center, justify: .Center, radius: 20.0, background: paint, border_width: if today { 1.5 } else { 0.0 }, border_color: if on { paint } else { t.soft } })
+    // A line through a closed day, so it does not depend on the color.
+    v.text("text", "${day.day}", native.Style {
+        font_size: 16.0
+        line_height: 22.0
+        weight: if on || today { .Bold } else { .Regular }
+        tabular: true
+        line: if works { .None } else { .Through }
+        color: if on { if works { t.on_accent } else { t.card } } else if works { t.ink } else { t.soft }
+    })
+    v.close()
+}
+
+// The drawing holds both ‹ and ›, and the box shows only one half. In a
+// right-to-left language the start is on the right, so the arrow turns too.
+priv fn calendar_arrow<Msg>(mut v: native.View<Msg>, key: str, ahead: bool, label: str, works: bool, move msg: Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { width: 48.0, height: 48.0, align: .Center, justify: .Center, press_opacity: 0.6 })
+    defer v.close()
+    if works { v.on_press(move msg) }
+    v.role(.Button)
+    v.label(label)
+    v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${!works}}")
+    if v.skips() { return }
+    let _ = v.begin("half", native.V_VIEW, native.Style { dir: .Row, width: 10.0, height: 18.0, justify: if ahead { .End } else { .Start }, overflow: .Hidden })
+    let _ = v.svg_begin("arrows", native.Svg { width: 20.0, height: 18.0 }, native.Style { shrink: 0.0 })
+    v.path("lines", "M8 2L1.5 9L8 16M12 2L18.5 9L12 16", native.Shape { stroke: .Solid(if works { t.ink } else { t.soft.fade(0.5) }), stroke_width: 2.0, stroke_cap: .Round, stroke_join: .Round })
+    v.close()
+    v.close()
+}
+
+priv fn Day.order(d: Day) -> i64 { d.year * 10_000 + d.month * 100 + d.day }
+
+/// The place of the day in its week: 0 is Sunday and 6 is Saturday.
+pub fn Day.weekday(d: Day) -> u64 {
+    // Sakamoto's method. January and February count as part of the year before.
+    let shift: [i64; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+    let y = if d.month < 3 { d.year - 1 } else { d.year }
+    ((y + y / 4 - y / 100 + y / 400 + shift[(d.month - 1).to_u64()] + d.day) % 7).to_u64()
+}
+
+// How many days its month has.
+fn Day.length(d: Day) -> u64 {
+    if d.month == 2 { return if d.year % 4 == 0 && (d.year % 100 != 0 || d.year % 400 == 0) { 29 } else { 28 } }
+    if d.month == 4 || d.month == 6 || d.month == 9 || d.month == 11 { 30 } else { 31 }
+}
+
+/// The first day of the month that many months later, or before it if negative.
+pub fn Day.months(d: Day, by: i64) -> Day {
+    let n = d.year * 12 + d.month - 1 + by
+    Day { year: n / 12, month: n % 12 + 1, day: 1 }
+}

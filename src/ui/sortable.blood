@@ -1,0 +1,235 @@
+namespace app.rubro
+
+const SORT_GAP: f32 = 8.0
+const SORT_ROW: f32 = 58.0
+
+// The texts for a screen reader. Change them for an app in another language, and keep
+// the words in braces.
+const SORT_GRIP: str = "Move"
+const SORT_PICKED: str = "{name}, picked up. Press the grip of another row to put it there, or its own to leave it."
+const SORT_PLACE: str = "Put {name} at position {at}"
+const SORT_DROPPED: str = "{name}, dropped. Position {at} of {all}."
+const SORT_BACK: str = "{name} is back at position {at}."
+
+/// One row of a `sortable`. `key` stays the same when the row moves, and `name` is
+/// what a screen reader calls it.
+pub struct SortRow {
+    pub key: str
+    pub name: str
+}
+
+/// How tall a row was drawn.
+@derive(Eq, std.Json)
+pub struct SortSize {
+    pub key: str
+    pub height: f32
+}
+
+/// Where a row was, and where it was dropped, from 0.
+@derive(Copy, Eq, std.Json)
+pub struct SortDrop {
+    pub from: u64
+    pub to: u64
+}
+
+/// What a `sortable` holds. Keep one in your state: `rubro.Sort {}`.
+@derive(Eq, std.Json)
+pub struct Sort {
+    /// The key of the row that was picked up, or nothing.
+    pub row: str = ""
+    /// If a finger is on a grip, and the page must not scroll.
+    pub held: bool = false
+    /// If the row follows the finger, and how far it went.
+    pub moving: bool = false
+    pub far: f32 = 0.0
+    /// The move of a row that was just dropped. `settle` takes it.
+    pub drop: Option<SortDrop> = .None
+    /// What happened last, in words. TalkBack reads it. For VoiceOver, give it to `cmds.announce`
+    /// in your `on`, if your Blood Native has it.
+    pub said: str = ""
+    pub sizes: Vec<SortSize> = []
+}
+
+/// A list to put in order. A finger drags a row by its grip. Without a drag, a tap on a
+/// grip picks its row up, and a tap on another grip puts it there. A screen reader does
+/// the same.
+///
+/// `sort` is in your state, and `send` gets the next one, which `settle` puts there and
+/// into your list: `.Sorted(sort) => { s.sort = sort.settle(mut s.tasks) }`. `draw`
+/// draws the inside of the row at a place:
+/// `rubro.sortable(mut v, "tasks", rows(s), s.sort, { move sort => .Sorted(move sort) }) { v, i => rubro.card_title(mut v, "title", s.tasks[i].title) }`.
+pub fn sortable<Msg: std.Storable>(mut v: native.View<Msg>, key: str, rows: Vec<SortRow>, sort: Sort, send: |move Sort| -> Msg, draw: |mut native.View<Msg>, u64| -> ()) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: SORT_GAP })
+    defer v.close()
+    if sort.held || sort.moving { still(mut v) }
+    if v.skips() { return }
+    let from = sort.place(rows)
+    let picked = from < rows.len()
+    let moving = picked && sort.moving
+    let to = if moving { sort.lands(rows, from) } else { from }
+    for i in 0..rows.len() {
+        let mine = picked && i == from
+        let step = if moving { sort.tall(rows[from].key) + SORT_GAP } else { 0.0 }
+        let aside = if moving && i > from && i <= to { -step } else if moving && i < from && i >= to { step } else { 0.0 }
+        v.native(rows[i].key, "RCTView", "", native.Style {
+            dir: .Row
+            align: .Center
+            gap: 4.0
+            min_height: SORT_ROW
+            padding_left: 4.0
+            padding_right: 12.0
+            padding_y: 4.0
+            radius: 14.0
+            background: t.card
+            border_width: 1.0
+            border_color: if mine { t.accent } else { t.line }
+            z: if mine && moving { 1.0 } else { 0.0 }
+            shadow_y: if mine && moving { 8.0 } else { 0.0 }
+            shadow_blur: if mine && moving { 24.0 } else { 0.0 }
+            shadow_color: if mine && moving { native.BLACK.fade(0.18) } else { native.CLEAR }
+            // Only while a row moves: on the drop, the rows are already where they belong.
+            move_y: if !moving { 0.0 } else if mine { sort.reach(rows, from) } else { v.spring("aside-${rows[i].key}", aside, native.SNAPPY) }
+        }) { v =>
+            v.on_event("onLayout") { move e => send(sort.measured(rows[i].key, e.body)) }
+            v.native("grip", "RCTView", "", native.Style { width: 48.0, height: 48.0, shrink: 0.0, align: .Center, justify: .Center, radius: 10.0, press_opacity: 0.6 }) { v =>
+                // A drag on a page that scrolls would scroll it. These come before the first move.
+                v.on_event("onTouchStart") { move _ => send(Sort { held: true, ..sort.clone() }) }
+                v.on_event("onTouchEnd") { move _ => send(Sort { held: false, ..sort.clone() }) }
+                v.on_event("onTouchCancel") { move _ => send(Sort { held: false, ..sort.clone() }) }
+                v.on_drag { drag => send(sort.follow(rows, i, drag)) }
+                v.on_press(send(sort.press(rows, i)))
+                v.role(.Button)
+                v.label(if picked && !mine { sort_say(SORT_PLACE, rows, from, i) } else { "$SORT_GRIP ${rows[i].name}" })
+                v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"selected\":$mine}")
+                grip_dots(mut v, if picked && !moving { t.accent } else { t.soft })
+            }
+            v.col("content", native.Style { flex: 1.0 }) { v => draw(mut v, i) }
+        }
+    }
+    // TalkBack reads what changes in it, so it is there before the first text.
+    if v.env.platform is .Android {
+        let said = v.begin("said", native.V_VIEW, native.Style { position: .Absolute, left: 0.0, bottom: 0.0, width: 1.0, height: 1.0 })
+        v.label(sort.said)
+        v.set_str(said, v.name("accessibilityLiveRegion"), "polite")
+        // Without these two, Android does not tell of the first text.
+        v.set_str(said, v.name("importantForAccessibility"), "yes")
+        v.set_bool(said, native.K_COLLAPSABLE, false)
+        v.close()
+    }
+}
+
+/// Moves one thing of a list from one place to another, as `sortable` did on the page.
+pub fn move_row<T>(mut items: Vec<T>, from: u64, to: u64) {
+    if to >= items.len() { return }
+    let item = items.remove(from) catch { NotFound { .. } => return }
+    let _ = items.insert(to, move item) catch { NotFound { .. } => return }
+}
+
+/// Moves a row that was dropped in your list too, and gives back what to keep.
+pub fn Sort.settle<T>(s: Sort, mut items: Vec<T>) -> Sort {
+    if s.drop is .Some(drop) { move_row(mut items, drop.from, drop.to) }
+    Sort { drop: .None, ..s.clone() }
+}
+
+// Six dots.
+priv fn grip_dots<Msg>(mut v: native.View<Msg>, color: native.Color) {
+    let _ = v.svg_begin("dots", native.Svg { width: 20.0, height: 20.0, vb_width: 20.0, vb_height: 20.0 }, native.Style { shrink: 0.0 })
+    v.path("lines", "M7 4V4.01M7 10V10.01M7 16V16.01M13 4V4.01M13 10V10.01M13 16V16.01", native.Shape { fill: .None, stroke: .Solid(color), stroke_width: 2.5, stroke_cap: .Round })
+    v.close()
+}
+
+// Stops every page around the list from scrolling.
+priv fn still<Msg>(mut v: native.View<Msg>) {
+    let at = v.parent()
+    while at != native.NONE {
+        let node = v.tree.nodes[at.to_u64()]
+        let scrolls = node.flags & native.F_SCROLL != 0
+        let up = node.parent
+        if scrolls { v.set_bool(at, native.K_SCROLL_ENABLED, false) }
+        at = up
+    }
+}
+
+priv fn sort_say(text: str, rows: Vec<SortRow>, row: u64, at: u64) -> str {
+    text.replace("{at}", "${at + 1}").replace("{all}", "${rows.len()}").replace("{name}", rows[row].name)
+}
+
+// Where the picked row is, or past the end if there is none.
+priv fn Sort.place(s: Sort, rows: Vec<SortRow>) -> u64 {
+    if s.row == "" { return rows.len() }
+    for i in 0..rows.len() { if rows[i].key == s.row { return i } }
+    rows.len()
+}
+
+priv fn Sort.tall(s: Sort, key: str) -> f32 {
+    for size in s.sizes { if size.key == key { return size.height } }
+    SORT_ROW
+}
+
+@derive(std.Json)
+priv struct SortLayout { layout: SortBox }
+
+@derive(std.Json)
+priv struct SortBox { height: f32 }
+
+priv fn Sort.measured(s: Sort, key: str, body: str) -> Sort {
+    let seen = std.json.decode<SortLayout>(body) catch { _ => return s.clone() }
+    let sizes = s.sizes.clone()
+    sizes.retain { size => size.key != key }
+    sizes.push(SortSize { key: key.clone(), height: seen.layout.height })
+    Sort { sizes, ..s.clone() }
+}
+
+// How far the row is drawn from its place: not further than the ends of the list.
+priv fn Sort.reach(s: Sort, rows: Vec<SortRow>, from: u64) -> f32 {
+    let up: f32 = 0.0
+    let down: f32 = 0.0
+    for i in 0..rows.len() {
+        if i < from { up += s.tall(rows[i].key) + SORT_GAP } else if i > from { down += s.tall(rows[i].key) + SORT_GAP }
+    }
+    std.num.clamp(s.far, -up, down)
+}
+
+// The row lands past each one whose middle its own middle passed.
+priv fn Sort.lands(s: Sort, rows: Vec<SortRow>, from: u64) -> u64 {
+    let mine = s.tall(rows[from].key)
+    let to = from
+    let gone: f32 = 0.0
+    while s.far > 0.0 && to + 1 < rows.len() {
+        let next = s.tall(rows[to + 1].key)
+        if s.far <= gone + SORT_GAP + (mine + next) / 2.0 { return to }
+        gone += next + SORT_GAP
+        to += 1
+    }
+    while s.far < 0.0 && to > 0 {
+        let next = s.tall(rows[to - 1].key)
+        if -s.far <= gone + SORT_GAP + (mine + next) / 2.0 { return to }
+        gone += next + SORT_GAP
+        to -= 1
+    }
+    to
+}
+
+priv fn Sort.follow(s: Sort, rows: Vec<SortRow>, i: u64, drag: native.Drag) -> Sort {
+    let next = Sort { row: rows[i].key.clone(), moving: true, far: drag.y, ..s.clone() }
+    match drag.phase {
+        .Start | .Move => next
+        .Lift => s.dropped(rows, i, next.lands(rows, i))
+        .Cancel => s.dropped(rows, i, i)
+    }
+}
+
+fn Sort.press(s: Sort, rows: Vec<SortRow>, i: u64) -> Sort {
+    let from = s.place(rows)
+    if from < rows.len() { return s.dropped(rows, from, i) }
+    Sort { row: rows[i].key.clone(), said: sort_say(SORT_PICKED, rows, i, i), sizes: s.sizes.clone() }
+}
+
+priv fn Sort.dropped(s: Sort, rows: Vec<SortRow>, from: u64, to: u64) -> Sort {
+    Sort {
+        drop: if from == to { .None } else { .Some(SortDrop { from, to }) }
+        said: sort_say(if from == to { SORT_BACK } else { SORT_DROPPED }, rows, from, to)
+        sizes: s.sizes.clone()
+    }
+}

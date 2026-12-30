@@ -1,0 +1,45 @@
+namespace app.rubro
+
+// What a screen reader says for the count: "12 of 200 characters". Change it for an app in another language.
+const TEXTAREA_OF: str = "of"
+const TEXTAREA_UNIT: str = "characters"
+
+/// A text input for more than one line, which grows with its text. `most` is how
+/// many characters fit, and 0 leaves out the count.
+///
+/// A longer text is not cut, as nobody sees what a paste has lost: the count turns
+/// red. Before you send it, ask `rubro.text_count(s.about) <= 200`. To focus it, use
+/// `cmds.focus` with the path of the textarea and `/input`.
+pub fn textarea<Msg>(mut v: native.View<Msg>, key: str, label: str, value: str, most: u64, note: FieldNote, move input: native.Field, send: |move str| -> Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 6.0 })
+    defer v.close()
+    if v.skips() { return }
+    let count = text_count(value)
+    let says = if most == 0 { "" } else { "$count $TEXTAREA_OF $most $TEXTAREA_UNIT" }
+    v.text("label", label, native.Style { color: t.ink, ..NAME })
+    field_input(mut v, label, value, note, says, 120.0, native.Field { multiline: true, ..input }, send)
+    if most == 0 {
+        field_note(mut v, note)
+        return
+    }
+    let over = count > most
+    let _ = v.begin("foot", native.V_VIEW, native.Style { dir: .Row, gap: 12.0, justify: .Between })
+    let _ = v.begin("note", native.V_VIEW, native.Style { flex: 1.0 })
+    field_note(mut v, note)
+    v.close()
+    let end = v.begin("count", native.V_VIEW, native.Style { shrink: 0.0 })
+    v.label(says)
+    // TalkBack says the count at once only when it is over: at every letter it would talk over the typing.
+    if over && v.env.platform is .Android { v.set_str(end, v.name("accessibilityLiveRegion"), "polite") }
+    v.text("text", "$count/$most", native.Style { font_size: 14.0, line_height: 20.0, tabular: true, weight: if over { .Bold } else { .Regular }, color: if over { t.danger } else { t.soft } })
+    v.close()
+    v.close()
+}
+
+/// How many characters a text has, as `textarea` counts them.
+pub fn text_count(text: str) -> u64 {
+    let n: u64 = 0
+    for _ in text.chars() { n += 1 }
+    n
+}

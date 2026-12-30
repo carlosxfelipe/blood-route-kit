@@ -1,0 +1,91 @@
+namespace app.rubro
+
+const SLIDER_KNOB: f32 = 28.0
+const SLIDER_BUTTON: f32 = 48.0
+
+// What a screen reader says for the two buttons. Change them for an app in another language.
+const SLIDER_LESS: str = "Decrease"
+const SLIDER_MORE: str = "Increase"
+
+/// What a slider holds. Keep one in your state: `rubro.Slide { value: 40 }`.
+@derive(Copy, Eq, std.Json)
+pub struct Slide {
+    pub value: i64 = 0
+    /// Where a finger took hold of it.
+    pub from: i64 = 0
+}
+
+/// The values of a slider, and how wide it is drawn. The two buttons go by `step`,
+/// so choose one that gets from end to end in about 20 presses.
+@derive(Copy, Eq)
+pub struct SliderScale {
+    pub low: i64 = 0
+    pub high: i64 = 100
+    pub step: i64 = 5
+    pub width: f32
+    pub disabled: bool = false
+}
+
+/// A value that is easier to find by hand than to type, such as a volume. `shown`
+/// is the value in words, such as "40%":
+/// `rubro.slider(mut v, "volume", "Volume", "${s.volume.value}%", s.volume, rubro.SliderScale { width: v.env.width - 40.0 }, { to => .Volume(to) })`.
+///
+/// It can be dragged anywhere on its line. The two buttons do the same for people
+/// who cannot drag, and for screen readers.
+pub fn slider<Msg: std.Storable>(mut v: native.View<Msg>, key: str, label: str, shown: str, slide: Slide, scale: SliderScale, send: |Slide| -> Msg) {
+    let t = theme(v.env.dark)
+    let color = if scale.disabled { t.soft } else { t.ink }
+    let _ = v.begin(key, native.V_VIEW, native.Style { width: scale.width })
+    defer v.close()
+    if v.skips() { return }
+    let _ = v.begin("words", native.V_VIEW, native.Style { dir: .Row, justify: .Between, gap: 12.0 })
+    v.text("label", label, native.Style { flex: 1.0, font_size: 15.0, line_height: 21.0, weight: .Medium, color })
+    let number = v.tree.nodes.len().to_u32()
+    v.text("value", shown, native.Style { font_size: 15.0, line_height: 21.0, tabular: true, color })
+    v.close()
+    // Or TalkBack does not say what a press has changed.
+    if v.env.platform is .Android { v.set_str(number, v.name("accessibilityLiveRegion"), "polite") }
+    // A finger moves to the right in every language, so the line goes from left to right.
+    let line = v.begin("line", native.V_VIEW, native.Style { dir: .Row, align: .Center })
+    v.set_str(line, v.name("direction"), "ltr")
+    icon_button_with(mut v, "less", .Minus, "$SLIDER_LESS, $label, $shown", scale.disabled || slide.value <= scale.low, send(scale.go(slide.value, -scale.step)))
+    let room = std.num.max(scale.width - 2.0 * SLIDER_BUTTON - SLIDER_KNOB, 1.0)
+    let at = scale.share(slide.value) * room
+    let track = v.begin("track", native.V_VIEW, native.Style { width: room + SLIDER_KNOB, height: 48.0, justify: .Center })
+    // Android would make one view of it and its parent, and the finger would find neither.
+    v.set_bool(track, native.K_COLLAPSABLE, false)
+    if !scale.disabled { v.on_drag { drag => send(scale.follow(slide, drag, room)) } }
+    v.space("rest", native.Style { height: 4.0, radius: 2.0, margin_x: SLIDER_KNOB / 2.0, background: t.soft.mix(t.card, 0.25) })
+    v.space("done", native.Style { position: .Absolute, left: SLIDER_KNOB / 2.0, top: 21.0, width: at, height: 6.0, radius: 3.0, background: if scale.disabled { t.soft } else { t.accent } })
+    v.space("knob", native.Style { position: .Absolute, left: 0.0, top: 10.0, width: SLIDER_KNOB, height: SLIDER_KNOB, radius: SLIDER_KNOB / 2.0, border_width: 3.0, border_color: t.card, background: if scale.disabled { t.soft } else { t.accent }, move_x: at })
+    v.close()
+    icon_button_with(mut v, "more", .Plus, "$SLIDER_MORE, $label, $shown", scale.disabled || slide.value >= scale.high, send(scale.go(slide.value, scale.step)))
+    v.close()
+}
+
+fn SliderScale.share(s: SliderScale, value: i64) -> f32 {
+    if s.high <= s.low { return 0.0 }
+    (std.num.clamp(value, s.low, s.high) - s.low).to_f32() / (s.high - s.low).to_f32()
+}
+
+// The next value on the scale. The last step can be shorter.
+priv fn SliderScale.near(s: SliderScale, value: f32) -> i64 {
+    let step = std.num.max(s.step, 1)
+    let steps = ((value - s.low.to_f32()) / step.to_f32() + 0.5).to_i64()
+    std.num.clamp(s.low + steps * step, s.low, std.num.max(s.low, s.high))
+}
+
+fn SliderScale.go(s: SliderScale, value: i64, by: i64) -> Slide {
+    let to = std.num.clamp(value + by, s.low, std.num.max(s.low, s.high))
+    Slide { value: to, from: to }
+}
+
+fn SliderScale.follow(s: SliderScale, slide: Slide, drag: native.Drag, room: f32) -> Slide {
+    let from = if drag.phase is .Start { slide.value } else { slide.from }
+    // The page took the finger to scroll, so nothing was chosen.
+    if drag.phase is .Cancel { return Slide { value: from, from } }
+    let far = std.num.clamp(from.to_f32() + drag.x / room * (s.high - s.low).to_f32(), s.low.to_f32(), std.num.max(s.low, s.high).to_f32())
+    // The end of the scale can be off its steps, and has to be in reach.
+    let value = if far >= s.high.to_f32() { s.high } else { s.near(far) }
+    Slide { value, from }
+}

@@ -1,0 +1,35 @@
+namespace app.rubro
+
+/// One action of a `menu`. `danger` is for what cannot be undone, and its title has
+/// to say so too, such as "Delete".
+pub struct MenuItem {
+    pub title: str
+    pub icon: Option<Icon> = .None
+    pub danger: bool = false
+    pub disabled: bool = false
+}
+
+/// What can be done with one thing, such as a line of a list. Open it with an
+/// `icon_button` of `.More`. Draw it in a `v.stack`, after the screen it covers, for
+/// as long as it is open. `send` gets the place of the pressed action, from 0: close
+/// the menu in the same step of your `on`.
+pub fn menu<Msg: std.Clone + std.Storable>(mut v: native.View<Msg>, key: str, title: str, items: Vec<MenuItem>, move close: Msg, send: |u64| -> Msg) {
+    sheet(mut v, key, title, move close) { v =>
+        let t = theme(v.env.dark)
+        let list = v.begin("items", native.V_VIEW, native.Style {})
+        v.set_str(list, native.K_ACCESSIBILITY_ROLE, "menu")
+        for i in 0..items.len() {
+            let off = items[i].disabled
+            let color = if off { t.soft } else if items[i].danger { t.danger } else { t.ink }
+            let one = v.begin("$i", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 14.0, min_height: 48.0, padding_y: 12.0, border_bottom: if i + 1 < items.len() { 1.0 } else { 0.0 }, border_color: t.line, press_opacity: 0.6 })
+            if !off { v.on_press(send(i)) }
+            v.set_str(one, native.K_ACCESSIBILITY_ROLE, "menuitem")
+            v.label(items[i].title)
+            v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"disabled\":$off}")
+            if items[i].icon is .Some(what) { icon(mut v, "icon", what, 22.0, if off { t.soft.fade(0.5) } else { color }) }
+            v.text("title", items[i].title, native.Style { flex: 1.0, font_size: 17.0, line_height: 24.0, color })
+            v.close()
+        }
+        v.close()
+    }
+}

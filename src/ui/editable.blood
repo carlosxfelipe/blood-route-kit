@@ -1,0 +1,71 @@
+namespace app.rubro
+
+// What a screen reader says for the button that goes back to the old text. Change it for an app in another language.
+const EDITABLE_UNDO: str = "Undo"
+
+/// What an `editable` holds. Keep one in your state: `rubro.Edit { text: "Side A" }`.
+@derive(Eq, std.Json)
+pub struct Edit {
+    pub text: str = ""
+    /// What was typed so far. The keyboard's done key and leaving the input make it the `text`.
+    pub draft: Option<str> = .None
+}
+
+/// A text that is edited where it stands, such as the title of a task. It looks like a
+/// text until it is pressed. The keyboard's done key or leaving it makes what was typed
+/// the new `text`, without the spaces around it, and a button goes back to the old one.
+///
+/// `error` says what is wrong with a text that you did not take, and is empty if
+/// nothing is: `rubro.editable(mut v, "title", "Title", s.title, s.error, { move title => .Title(move title) })`.
+/// To not take a text, give it back as the `draft`, with the old `text`. To focus it,
+/// use `cmds.focus` with the path of the editable and `/line/input`.
+pub fn editable<Msg: std.Storable>(mut v: native.View<Msg>, key: str, label: str, edit: Edit, error: str, send: |move Edit| -> Msg) {
+    let t = theme(v.env.dark)
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 6.0 })
+    defer v.close()
+    if v.skips() { return }
+    let note: FieldNote = if error.is_empty() { .None } else { .Error(error.clone()) }
+    let shown = match edit.draft { .Some(draft) => draft.clone(), .None => edit.text.clone() }
+    let _ = v.begin("line", native.V_VIEW, native.Style { dir: .Row, align: .Center })
+    let live = v.focused("input")
+    // Behind the input, whose text would jump on Android when an edge of its own comes.
+    // No border at all until there is one to show: Android draws a clear one in black.
+    let rest = v.begin("rim", native.V_VIEW, native.Style {
+        position: .Absolute
+        left: 0.0
+        right: 0.0
+        top: 0.0
+        bottom: 0.0
+        radius: 10.0
+        background: if live { t.card } else { native.CLEAR }
+        border_width: if live || !error.is_empty() { 1.0 } else { 0.0 }
+        border_color: if error.is_empty() { t.ink } else { t.danger }
+    })
+    v.set_str(rest, v.name("pointerEvents"), "none")
+    v.close()
+    v.field("input", shown, native.Field { return_key: .Done, tint: t.accent }, native.Style {
+        flex: 1.0
+        min_height: 48.0
+        padding_x: 12.0
+        padding_y: 12.0
+        font_size: 16.0
+        color: t.ink
+    }) { move draft => send(Edit { text: edit.text.clone(), draft: .Some(move draft) }) }
+    // On one line, Android shows the end of a long text and hides its start. The key still submits.
+    if v.env.platform is .Android { v.set_bool((v.tree.nodes.len() - 1).to_u32(), native.K_MULTILINE, true) }
+    // In a browser, the rim would cover the text and take the click.
+    if v.env.platform is .Web { v.set_num((v.tree.nodes.len() - 1).to_u32(), v.name("zIndex"), 1.0) }
+    if edit.draft is .Some(draft) { v.on_submit(send(edit_done(draft))) }
+    field_says(mut v, label, note, "", true, shown != "")
+    if edit.draft is .Some(draft) {
+        // The input does not say when it is left. This is there from then on, and sends once.
+        if !live { v.after("left", 0.0, send(edit_done(draft))) }
+        if draft != edit.text { icon_button(mut v, "undo", .Close, "$EDITABLE_UNDO, $label", send(Edit { text: edit.text.clone() })) }
+    }
+    v.close()
+    if !error.is_empty() {
+        v.col("note", native.Style { padding_x: 12.0 }) { v => note_error(mut v, "error", error) }
+    }
+}
+
+priv fn edit_done(draft: str) -> Edit { Edit { text: draft.trim().clone() } }

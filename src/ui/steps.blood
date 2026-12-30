@@ -1,0 +1,33 @@
+namespace app.rubro
+
+// "Step 2 of 4". Change it for an app in another language.
+const STEPS_WORD: str = "Step"
+const STEPS_OF: str = "of"
+
+/// How far somebody is in a few pages that follow each other, such as signing up or
+/// paying. `now` is the place of the open page, from 0:
+/// `rubro.steps(mut v, "steps", ["Address", "Payment", "Review"], s.step)`.
+/// It only shows: go on and back with buttons.
+pub fn steps<Msg>(mut v: native.View<Msg>, key: str, titles: Vec<str>, now: u64) {
+    if titles.is_empty() { return }
+    let t = theme(v.env.dark)
+    let at = std.num.min(now, titles.len() - 1)
+    let place = "$STEPS_WORD ${at + 1} $STEPS_OF ${titles.len()}"
+    let _ = v.begin(key, native.V_VIEW, native.Style { gap: 10.0 })
+    defer v.close()
+    v.label("$place, ${titles[at]}")
+    // TalkBack reads the new place when it changes on the same page.
+    if v.env.platform is .Android { v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite") }
+    if v.skips() { return }
+    let _ = v.begin("words", native.V_VIEW, native.Style { gap: 2.0 })
+    v.text("place", place, native.Style { font_size: 15.0, line_height: 21.0, tabular: true, color: t.soft })
+    v.text("title", titles[at], native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold, color: t.ink })
+    v.close()
+    let _ = v.begin("bar", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 6.0, height: 6.0 })
+    // The ones to come are thinner, so the place does not depend on the color.
+    for i in 0..titles.len() {
+        let done = i <= at
+        v.space("$i", native.Style { flex: 1.0, height: if done { 6.0 } else { 2.0 }, radius: 3.0, background: if done { t.accent } else { t.soft } })
+    }
+    v.close()
+}

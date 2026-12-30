@@ -1,0 +1,76 @@
+namespace app.rubro
+
+// How many options are drawn at once. More make the list slow to open, and nobody
+// reads them: a few letters find the right one.
+const COMBOBOX_MOST: u64 = 60
+
+// The texts of the list. Change them for an app in another language.
+const COMBOBOX_FIND: str = "Search"
+const COMBOBOX_NONE: str = "Nothing found"
+const COMBOBOX_REST: str = "Search to see the others"
+
+/// The list of a `select` with a search above it, for more options than anybody
+/// wants to scroll through, such as cities. Draw it in a `v.stack`, after the screen
+/// it covers, for as long as it is open. `find` is the text of the search, which
+/// `typed` changes. Capital letters and accents make no difference.
+///
+/// `send` gets the place of the pressed option in `options`, from 0: close the list
+/// and empty `find` in the same step of your `on`.
+pub fn combobox<Msg: std.Clone + std.Storable>(mut v: native.View<Msg>, key: str, title: str, options: Vec<str>, picked: Option<u64>, find: str, move close: Msg, typed: |move str| -> Msg, send: |u64| -> Msg) {
+    sheet(mut v, key, title, move close) { v =>
+        let t = theme(v.env.dark)
+        search(mut v, "find", COMBOBOX_FIND, find, typed)
+        let want = plain_letters(find)
+        let found = 0u64
+        let list = v.begin("options", native.V_VIEW, native.Style {})
+        v.set_str(list, native.K_ACCESSIBILITY_ROLE, "radiogroup")
+        for i in 0..options.len() {
+            if want != "" && !plain_letters(options[i]).contains(want) { continue }
+            found += 1
+            if found > COMBOBOX_MOST { break }
+            let on = picked == .Some(i)
+            let one = v.begin("$i", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0, min_height: 48.0, padding_y: 12.0, border_bottom: 1.0, border_color: t.line, press_opacity: 0.6 })
+            v.on_press(send(i))
+            v.set_str(one, native.K_ACCESSIBILITY_ROLE, "radio")
+            v.label(options[i])
+            v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on}")
+            v.text("title", options[i], native.Style { flex: 1.0, font_size: 17.0, line_height: 24.0, weight: if on { .Semibold } else { .Regular }, color: t.ink })
+            if on { icon(mut v, "check", .Check, 22.0, t.accent) }
+            v.close()
+        }
+        v.close()
+        if found == 0 || found > COMBOBOX_MOST {
+            let end = v.begin("end", native.V_VIEW, native.Style {})
+            let says = if found == 0 { COMBOBOX_NONE } else { COMBOBOX_REST }
+            v.label(says)
+            if v.env.platform is .Android { v.set_str(end, v.name("accessibilityLiveRegion"), "polite") }
+            note(mut v, "text", says)
+            v.close()
+        }
+    }
+}
+
+// The letters of the languages of Europe that have an accent, and what people type for them.
+const ACCENTS: [[str; 2]; 18] = [
+    ["a", "àáâãäåāăą"], ["ae", "æ"], ["c", "çćĉċč"], ["d", "ďđð"], ["e", "èéêëēĕėęě"], ["g", "ĝğġģ"]
+    ["i", "ìíîïĩīĭįı"], ["l", "ĺļľł"], ["n", "ñńņň"], ["o", "òóôõöøōŏő"], ["oe", "œ"], ["r", "ŕŗř"]
+    ["s", "śŝşšș"], ["ss", "ß"], ["t", "ţťț"], ["u", "ùúûüũūŭůűų"], ["y", "ýÿ"], ["z", "źżž"]
+]
+
+// "São Paulo" is "sao paulo", so both find it.
+priv fn plain_letters(text: str) -> str {
+    let plain = ""
+    for c in std.text.lower(text).chars() {
+        // An accent can also be a character of its own.
+        if c >= 0x300 && c <= 0x36F { continue }
+        if c < 0x80 { std.text.push_scalar(mut plain, c) } else { plain.push(plain_letter(std.text.from_scalar(c))) }
+    }
+    plain
+}
+
+priv fn plain_letter(letter: str) -> str {
+    for pair in ACCENTS {
+        if pair[1].contains(letter) { return pair[0].clone() }
+    }
+    letter.clone()
+}

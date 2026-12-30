@@ -1,0 +1,39 @@
+namespace app.rubro
+
+const STARS: u64 = 5
+
+// What a screen reader says for each star: "3 of 5 stars". Change it for an app in another language.
+const STARS_OF: str = "of"
+const STARS_UNIT: str = "stars"
+
+/// Give one to five stars. `stars` is 0 before there is an answer:
+/// `rubro.rating(mut v, "stars", "How was it?", s.stars, .Ready, { n => .Stars(n) })`.
+/// A screen reader meets one choice of five, as in `radio`.
+pub fn rating<Msg>(mut v: native.View<Msg>, key: str, label: str, stars: u64, state: InputState, send: |u64| -> Msg) {
+    let t = theme(v.env.dark)
+    let off = state is .Disabled
+    let _ = v.begin(key, native.V_VIEW, native.Style {})
+    defer v.close()
+    if v.skips() { return }
+    v.text("label", label, native.Style { font_size: 15.0, line_height: 21.0, weight: .Medium, color: t.ink })
+    if state is .Error(text) { note_error(mut v, "error", text) }
+    // The margin puts the first star under the label: around it is room for the finger.
+    let row = v.begin("stars", native.V_VIEW, native.Style { dir: .Row, wrap: true, margin_x: -8.0 })
+    v.set_str(row, native.K_ACCESSIBILITY_ROLE, "radiogroup")
+    for n in 1..STARS + 1 {
+        let full = n <= stars
+        let star = v.begin("$n", native.V_VIEW, native.Style { width: 48.0, height: 48.0, align: .Center, justify: .Center, press_opacity: 0.6 })
+        if !off { v.on_press(send(n)) }
+        v.set_str(star, native.K_ACCESSIBILITY_ROLE, "radio")
+        v.label("$n $STARS_OF $STARS $STARS_UNIT")
+        v.set_json(star, native.K_ACCESSIBILITY_STATE, "{\"checked\":${n == stars},\"disabled\":$off}")
+        // Or TalkBack does not say what a press has changed.
+        if n == stars && v.env.platform is .Android { v.set_str(star, v.name("accessibilityLiveRegion"), "polite") }
+        let color = if off { t.soft } else if full { t.accent } else { t.soft }
+        let _ = v.svg_begin("star", native.Svg { width: 32.0, height: 32.0, vb_width: 24.0, vb_height: 24.0 }, native.Style {})
+        v.path("shape", icon_lines(.Star), native.Shape { fill: if full { .Solid(color) } else { .None }, stroke: .Solid(color), stroke_width: 1.8, stroke_join: .Round })
+        v.close()
+        v.close()
+    }
+    v.close()
+}
