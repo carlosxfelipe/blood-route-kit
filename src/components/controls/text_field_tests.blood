@@ -78,10 +78,11 @@ test "text_field floats label on focus and value, and shows hint only when focus
 
 test "text_field shows error state, disabled state, and app theme colors" {
     let err = open_tf_case("", TextFieldOptions { label: "Email", error: "Invalid email" }, native.Env { dark: false })
-    assert err.text("root/field/error") == "Invalid email"
+    assert err.prop("root/field/error_wrap/error/icon/p", "d") == IconName.CircleAlert.path_data()
+    assert err.text("root/field/error_wrap/error/text") == "Invalid email"
     assert err.prop("root/field/container", "borderWidth") == "1.5"
     assert err.prop("root/field/container", "borderColor") == "#${ERROR_LIGHT.argb}"
-    assert err.prop("root/field/error", "color") == "#${ERROR_LIGHT.argb}"
+    assert err.prop("root/field/error_wrap/error/text", "color") == "#${ERROR_LIGHT.argb}"
 
     let dark = open_tf_case("", TextFieldOptions { label: "Email", error: "Invalid email" }, native.Env { dark: true })
     assert dark.prop("root/field/container", "backgroundColor") == "#${SURFACE_LOW_DARK.argb}"

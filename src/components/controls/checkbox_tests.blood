@@ -84,6 +84,6 @@ test "checkbox toggles on tap, respects disabled state, and adapts to light and 
     )
     assert err.prop("root/terms", "accessibilityHint") == "Accept to continue"
     assert err.prop("root/terms/box", "borderColor") == "#${ERROR_LIGHT.argb}"
-    assert err.text("root/terms/texts/error/mark") == "!"
+    assert err.prop("root/terms/texts/error/icon/p", "d") == IconName.CircleAlert.path_data()
     assert err.text("root/terms/texts/error/text") == "Accept to continue"
 }

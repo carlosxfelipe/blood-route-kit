@@ -78,7 +78,7 @@ test "radio selects options, exposes radiogroup semantics, and respects theme an
         draw_radio_test,
         on_radio_test,
     )
-    assert err.text("root/plan/error/mark") == "!"
+    assert err.prop("root/plan/error/icon/p", "d") == IconName.CircleAlert.path_data()
     assert err.text("root/plan/error/text") == "Pick a plan"
     assert err.prop("root/plan/error", "accessibilityLiveRegion") == "polite"
     assert err.prop("root/plan/0/ring", "borderColor") == "#${ERROR_LIGHT.argb}"

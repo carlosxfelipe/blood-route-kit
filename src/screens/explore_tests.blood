@@ -278,9 +278,10 @@ test "explore screen showcases all app components" {
     assert t.app.state.explore_password == "secret"
     assert t.app.state.explore_password_visible
     assert t.prop("$scroll/password/container/input", "secureTextEntry") == "false"
-    assert t.text("$scroll/email_error/error") == "Enter a valid email address"
+    assert t.prop("$scroll/email_error/error_wrap/error/icon/p", "d") == IconName.CircleAlert.path_data()
+    assert t.text("$scroll/email_error/error_wrap/error/text") == "Enter a valid email address"
     t.type_text("$scroll/email_error/container/input", "carlos@blood.dev")
-    assert !t.has("$scroll/email_error/error")
+    assert !t.has("$scroll/email_error/error_wrap")
     assert t.prop("$scroll/notes/container/input", "multiline") == "true"
     assert t.prop("$scroll/handle_disabled/container/input", "editable") == "false"
     assert t.prop("$scroll/search_disabled/input", "accessibilityState") == "{\"disabled\":true}"

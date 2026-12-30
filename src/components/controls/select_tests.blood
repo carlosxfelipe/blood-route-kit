@@ -106,6 +106,6 @@ test "select displays hint or value, opens select_sheet, and picks an option" {
     )
     assert err.prop("stack/page/quality", "accessibilityHint") == "Select one"
     assert err.prop("stack/page/quality/box", "borderColor") == "#${ERROR_LIGHT.argb}"
-    assert err.text("stack/page/quality/error/mark") == "!"
+    assert err.prop("stack/page/quality/error/icon/p", "d") == IconName.CircleAlert.path_data()
     assert err.text("stack/page/quality/error/text") == "Select one"
 }
