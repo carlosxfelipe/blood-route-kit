@@ -2,11 +2,21 @@ namespace app
 
 const DIALOG_TITLE: native.Style = native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold }
 const DIALOG_TEXT: native.Style = native.Style { font_size: 14.0, line_height: 20.0 }
+const DIALOG_WORDS_STYLE: native.Style = native.Style { grow: 0.0, shrink: 1.0, gap: 8.0 }
+const DIALOG_SCROLL_OPTS: native.ScrollOptions = native.ScrollOptions { bounce: false }
 
-@derive(Copy, Eq)
+/// Configuration options for `dialog`.
+/// - `max_width`: maximum dialog card width.
+/// - `horizontal_buttons`: lays out action buttons in a row when `true`, or stacked column when `false`.
+/// - `show_close`: shows a circular close button (`IconName.Close`) next to the title when `true`.
+/// - `close_label`: accessibility label for the circular close button when `show_close` is `true`.
+/// - `dark`: overrides theme polarity (`.None` inherits `v.env.dark`).
+@derive(Eq)
 pub struct DialogOptions {
     pub max_width: f32 = 360.0
     pub horizontal_buttons: bool = true
+    pub show_close: bool = false
+    pub close_label: str = "Close"
     pub dark: Option<bool> = .None
 }
 
@@ -17,11 +27,22 @@ priv fn dialog_dark<Msg>(opts: DialogOptions, v: native.View<Msg>) -> bool {
     }
 }
 
+priv fn draw_dialog_title<Msg>(title: str, style: native.Style, mut v: native.View<Msg>) {
+    v.rich("title", style) { v =>
+        v.role(.Header)
+        v.raw("text", title)
+    }
+}
+
 priv fn draw_dialog_box<Msg>(
     title: str,
     text: str,
     dark: bool,
-    opts: DialogOptions,
+    max_width: f32,
+    horizontal_buttons: bool,
+    show_close: bool,
+    close_label: str,
+    move close: Msg,
     mut v: native.View<Msg>,
     buttons: |mut native.View<Msg>| -> (),
 ) {
@@ -37,7 +58,7 @@ priv fn draw_dialog_box<Msg>(
     defer v.close()
     let _ = v.begin("box", native.V_VIEW, native.Style {
         width_pct: 100.0
-        max_width: opts.max_width
+        max_width: max_width
         shrink: 1.0
         padding: 24.0
         gap: 20.0
@@ -49,20 +70,51 @@ priv fn draw_dialog_box<Msg>(
     defer v.close()
     let shadow = native.BLACK.fade(if dark { 0.45 } else { 0.16 })
     v.set_json(v.parent(), native.K_BOX_SHADOW, "[{\"offsetX\":0,\"offsetY\":12,\"blurRadius\":32,\"spreadDistance\":0,\"color\":${shadow.argb}}]")
-    v.scroll_with("words", native.Style { grow: 0.0, shrink: 1.0, gap: 8.0 }, native.ScrollOptions { bounce: false }) { v =>
-        let local_ink = ink_for(v.env.dark)
-        v.rich("title", native.Style { color: local_ink, ..DIALOG_TITLE }) { v =>
-            v.role(.Header)
-            v.raw("text", title)
-        }
+    if show_close {
+        let _ = v.begin("header", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 12.0 })
+        draw_dialog_title(title, native.Style { flex: 1.0, color: ink, ..DIALOG_TITLE }, mut v)
+        let _ = v.begin("close", native.V_VIEW, native.Style {
+            justify: .Center
+            align: .Center
+            min_width: 48.0
+            min_height: 48.0
+            margin_y: -6.0
+            margin_right: -6.0
+            press_opacity: 0.7
+        })
+        v.on_press(move close)
+        v.role(.Button)
+        v.label(close_label)
+        let _ = v.begin("pill", native.V_VIEW, native.Style {
+            width: 36.0
+            height: 36.0
+            radius: 18.0
+            justify: .Center
+            align: .Center
+            background: surface_high_for(dark)
+        })
+        icon("icon", .Close, IconOptions { size: 18.0, color: ink }, mut v)
+        v.close()
+        v.close()
+        v.close()
         if !text.is_empty() {
-            v.text("text", text, native.Style { color: local_ink.fade(0.60), ..DIALOG_TEXT })
+            v.scroll_with("words", DIALOG_WORDS_STYLE, DIALOG_SCROLL_OPTS) { v =>
+                v.text("text", text, native.Style { color: ink_for(v.env.dark).fade(0.60), ..DIALOG_TEXT })
+            }
+        }
+    } else {
+        v.scroll_with("words", DIALOG_WORDS_STYLE, DIALOG_SCROLL_OPTS) { v =>
+            let local_ink = ink_for(v.env.dark)
+            draw_dialog_title(title, native.Style { color: local_ink, ..DIALOG_TITLE }, mut v)
+            if !text.is_empty() {
+                v.text("text", text, native.Style { color: local_ink.fade(0.60), ..DIALOG_TEXT })
+            }
         }
     }
     v.col("buttons", native.Style {
-        dir: if opts.horizontal_buttons { .Row } else { .Column }
-        justify: if opts.horizontal_buttons { .End } else { .Auto }
-        wrap: opts.horizontal_buttons
+        dir: if horizontal_buttons { .Row } else { .Column }
+        justify: if horizontal_buttons { .End } else { .Auto }
+        wrap: horizontal_buttons
         gap: 10.0
     }, buttons)
 }
@@ -79,6 +131,10 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
 ) {
     let dark = dialog_dark(opts, v)
     let dim = native.BLACK.fade(if dark { 0.60 } else { 0.40 })
+    let max_width = opts.max_width
+    let horizontal_buttons = opts.horizontal_buttons
+    let show_close = opts.show_close
+    let close_label = opts.close_label.clone()
     if v.env.platform is .Web {
         let shown = v.spring_from("${key}_in", 0.0, 1.0, native.SNAPPY)
         let outer_dark = v.env.dark
@@ -93,7 +149,7 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
             opacity: shown
         })
         v.env.dark = dark
-        draw_dialog_box(title, text, dark, opts, mut v, buttons)
+        draw_dialog_box(title, text, dark, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
         v.env.dark = outer_dark
         v.close()
         return
@@ -105,6 +161,6 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
         v.on_back(close.clone())
         v.set_name(screen, native.K_STACK_PRESENTATION, native.S_TRANSPARENT_MODAL)
         v.set_name(screen, native.K_STACK_ANIMATION, native.S_FADE)
-        draw_dialog_box(title, text, dark, opts, mut v, buttons)
+        draw_dialog_box(title, text, dark, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
     }
 }

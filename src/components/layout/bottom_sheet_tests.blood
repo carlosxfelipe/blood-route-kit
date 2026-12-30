@@ -69,9 +69,15 @@ test "bottom_sheet opens and closes via button, swipe_back, and Android back" {
 }
 
 test "bottom_sheet respects BottomSheetOptions and app theme colors in light and dark mode" {
-    let custom = open_bottom_sheet_case(true, BottomSheetOptions { half: false, grabber: false, close_label: "Done" }, native.Env {})
+    let custom = open_bottom_sheet_case(true, BottomSheetOptions { half: false, grabber: false, show_close: false, close_label: "Done" }, native.Env {})
     assert custom.prop("nav/details", "sheetGrabberVisible") == "false"
-    assert custom.prop("nav/details/header/close", "accessibilityLabel") == "Done"
+    assert custom.text("nav/details/header/title") == "Sheet Title"
+    assert !custom.has("nav/details/header/close")
+    custom.swipe_back("nav/details")
+    assert !custom.has("nav/details")
+
+    let labeled = open_bottom_sheet_case(true, BottomSheetOptions { close_label: "Done" }, native.Env {})
+    assert labeled.prop("nav/details/header/close", "accessibilityLabel") == "Done"
 
     let light = open_bottom_sheet_case(true, BottomSheetOptions {}, native.Env { dark: false })
     let dark = open_bottom_sheet_case(true, BottomSheetOptions {}, native.Env { dark: true })

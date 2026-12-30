@@ -34,7 +34,12 @@ test "stepper increments and decrements within bounds and adapts to theme and di
     )
     assert t.text("root/tickets/label") == "Tickets"
     assert t.text("root/tickets/control/value") == "2"
+    assert t.prop("root/tickets", "minHeight") == "48.0"
+    assert t.prop("root/tickets/control", "height") == "40.0"
+    assert t.prop("root/tickets/control", "borderRadius") == "20.0"
     assert t.prop("root/tickets/control", "backgroundColor") == "#${SURFACE_HIGH_LIGHT.argb}"
+    assert t.prop("root/tickets/control/less", "width") == "40.0"
+    assert t.prop("root/tickets/control/less", "height") == "48.0"
     assert t.prop("root/tickets/control/less", "accessibilityLabel") == "Decrease, Tickets, 2"
     assert t.prop("root/tickets/control/more", "accessibilityLabel") == "Increase, Tickets, 2"
 

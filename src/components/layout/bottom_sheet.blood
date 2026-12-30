@@ -5,12 +5,14 @@ const BOTTOM_SHEET_HEADING: native.Style = native.Style { flex: 1.0, font_size: 
 /// Configuration options for `bottom_sheet`.
 /// - `half`: opens at half height (`[0.5, 1]` iOS, `[0.5, 0.93]` Android, `50%` Web) when `true`, or full height when `false`.
 /// - `grabber`: shows the top drag handle on iOS/Android and a visual pill on Web.
+/// - `show_close`: shows the circular close button (`IconName.Close`) in the header when `true`.
 /// - `close_label`: accessibility label for the circular close button (`IconName.Close`).
 /// - `dark`: overrides theme polarity (`.None` inherits `v.env.dark`).
 @derive(Eq)
 pub struct BottomSheetOptions {
     pub half: bool = true
     pub grabber: bool = true
+    pub show_close: bool = true
     pub close_label: str = "Close"
     pub dark: Option<bool> = .None
 }
@@ -24,12 +26,14 @@ priv fn bottom_sheet_dark<Msg>(opts: BottomSheetOptions, v: native.View<Msg>) ->
 
 priv fn draw_bottom_sheet_header<Msg>(
     title: str,
+    show_close: bool,
     close_label: str,
     dark: bool,
     padding_top: f32,
     move close: Msg,
     mut v: native.View<Msg>,
 ) {
+    if title.is_empty() && !show_close { return }
     let ink = ink_for(dark)
     let pill_bg = surface_high_for(dark)
     let _ = v.begin("header", native.V_VIEW, native.Style {
@@ -42,12 +46,17 @@ priv fn draw_bottom_sheet_header<Msg>(
     })
     defer v.close()
 
-    let title_node = v.begin("title", native.V_TEXT, native.Style { color: ink, ..BOTTOM_SHEET_HEADING })
-    if v.env.platform is .Ios { v.set_bool(title_node, native.K_ACCESSIBLE, true) }
-    v.role(.Header)
-    v.raw("text", title)
-    v.close()
+    if !title.is_empty() {
+        let title_node = v.begin("title", native.V_TEXT, native.Style { color: ink, ..BOTTOM_SHEET_HEADING })
+        if v.env.platform is .Ios { v.set_bool(title_node, native.K_ACCESSIBLE, true) }
+        v.role(.Header)
+        v.raw("text", title)
+        v.close()
+    } else {
+        v.space("spacer", native.Style { flex: 1.0 })
+    }
 
+    if !show_close { return }
     let _ = v.begin("close", native.V_VIEW, native.Style {
         justify: .Center
         align: .Center
@@ -132,7 +141,7 @@ priv fn draw_web_bottom_sheet<Msg: std.Clone>(
             v.space("grabber", native.Style { width: 36.0, height: 4.0, radius: 2.0, background: ink_for(v.env.dark).fade(0.22) })
         }
     }
-    draw_bottom_sheet_header(title, close_label, dark, if opts.grabber { 14.0 } else { 24.0 }, close.clone(), mut v)
+    draw_bottom_sheet_header(title, opts.show_close, close_label, dark, if opts.grabber { 14.0 } else { 24.0 }, close.clone(), mut v)
     v.scroll("page", native.Style {
         flex: 1.0
         padding_x: 20.0
@@ -179,7 +188,7 @@ pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
         } else {
             v.env.bottom
         }
-        draw_bottom_sheet_header(title, close_label, dark, 28.0, close.clone(), mut v)
+        draw_bottom_sheet_header(title, opts.show_close, close_label, dark, 28.0, close.clone(), mut v)
         v.scroll("page", native.Style {
             flex: 1.0
             padding_x: 20.0

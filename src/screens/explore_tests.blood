@@ -215,6 +215,13 @@ test "explore screen showcases all app components" {
     t.tap("app/tabs/explore/explore/main/explore_toast")
     assert !t.has("app/tabs/explore/explore/main/explore_toast")
 
+    t.tap("$scroll/dialog_card/footer/open_closable")
+    assert t.app.state.explore_info_dialog
+    assert t.has("app/tabs/explore/explore/explore_info_dialog/middle/box/header/close")
+    t.tap("app/tabs/explore/explore/explore_info_dialog/middle/box/header/close")
+    assert !t.app.state.explore_info_dialog
+    assert !t.has("app/tabs/explore/explore/explore_info_dialog")
+
     t.tap("$scroll/dialog_card/footer/native_alert")
     assert t.called("alert", "ask").contains("\"Native Alert\"")
     t.reply("alert", 1, "")

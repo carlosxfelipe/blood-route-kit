@@ -28,6 +28,7 @@ pub struct State {
     explore_accordion: Option<u64> = .None
     explore_tabs: u64 = 0
     explore_dialog: bool = false
+    explore_info_dialog: bool = false
     detail_open: bool = false
     explore_alerts: bool = false
     explore_card_taps: u64 = 0
@@ -64,6 +65,8 @@ pub enum Msg {
     OpenExploreDialog
     CloseExploreDialog
     ConfirmExploreDialog
+    OpenExploreInfoDialog
+    CloseExploreInfoDialog
     OpenNativeAlert
     ConfirmNativeAlert
     CancelNativeAlert
@@ -175,6 +178,13 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_dialog = false
             s.explore_toast = "Confirmed"
             cmds.haptic(.Success)
+        }
+        .OpenExploreInfoDialog => {
+            s.explore_info_dialog = true
+            cmds.haptic(.Select)
+        }
+        .CloseExploreInfoDialog => {
+            s.explore_info_dialog = false
         }
         .OpenNativeAlert => {
             cmds.haptic(.Select)
@@ -333,6 +343,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_dialog {
                     explore_dialog_overlay(dark, mut v)
                 }
+                if v.env.platform is .Android && s.tab is .Explore && s.explore_info_dialog {
+                    explore_info_dialog_overlay(dark, mut v)
+                }
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
                 explore_bottom_sheet_overlay(dark, mut v)
@@ -342,6 +355,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
                 explore_dialog_overlay(dark, mut v)
+            }
+            if v.env.platform is .Web && s.tab is .Explore && s.explore_info_dialog {
+                explore_info_dialog_overlay(dark, mut v)
             }
         }
     }

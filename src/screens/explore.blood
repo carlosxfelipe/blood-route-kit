@@ -404,12 +404,13 @@ priv fn draw_explore_dialog(ink: native.Color, dark: bool, mut v: native.View<Ms
         card_header(
             "header",
             "Modal & Native Alert",
-            "Compare the themed modal dialog with the system alert on iOS, Android, and Web.",
+            "Compare confirmation, closable info dialog, and the system alert on iOS, Android, and Web.",
             CardOptions { dark: .Some(dark) },
             mut v,
         )
         card_footer("footer", mut v) { v =>
             button("open", "Open Dialog", Msg.OpenExploreDialog, ButtonOptions { variant: .Tonal, height: 40.0, dark: .Some(dark) }, mut v)
+            button("open_closable", "Info Dialog", Msg.OpenExploreInfoDialog, ButtonOptions { variant: .Outlined, height: 40.0, dark: .Some(dark) }, mut v)
             button("native_alert", "Native Alert", Msg.OpenNativeAlert, ButtonOptions { variant: .Outlined, height: 40.0, dark: .Some(dark) }, mut v)
         }
     }
@@ -545,6 +546,20 @@ pub fn explore_dialog_overlay(dark: bool, mut v: native.View<Msg>) {
     }
 }
 
+/// Renders the Explore closable info dialog modal overlay with `show_close: true`.
+pub fn explore_info_dialog_overlay(dark: bool, mut v: native.View<Msg>) {
+    dialog(
+        "explore_info_dialog",
+        "Release Notes",
+        "An optional header close button lets users dismiss informational dialogs without a separate cancel button.",
+        Msg.CloseExploreInfoDialog,
+        DialogOptions { show_close: true, dark: .Some(dark) },
+        mut v,
+    ) { v =>
+        button("ack", "Got it", Msg.CloseExploreInfoDialog, ButtonOptions { flex: 1.0, height: 44.0 }, mut v)
+    }
+}
+
 /// Renders the Explore internal select sheet overlay.
 pub fn explore_select_sheet_overlay(s: State, dark: bool, mut v: native.View<Msg>) {
     select_sheet(
@@ -676,6 +691,9 @@ pub fn explore(s: State, mut v: native.View<Msg>) {
         }
         if v.env.platform is .Ios && s.explore_dialog {
             explore_dialog_overlay(dark, mut v)
+        }
+        if v.env.platform is .Ios && s.explore_info_dialog {
+            explore_info_dialog_overlay(dark, mut v)
         }
         detail_screen(s, mut v)
     }

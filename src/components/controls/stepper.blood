@@ -1,7 +1,7 @@
 namespace app
 
 const STEPPER_LABEL: native.Style = native.Style { flex: 1.0, font_size: 16.0, line_height: 22.0 }
-const STEPPER_VALUE: native.Style = native.Style { min_width: 32.0, font_size: 16.0, line_height: 22.0, weight: .Semibold, tabular: true, text_align: .Center }
+const STEPPER_VALUE: native.Style = native.Style { min_width: 30.0, font_size: 16.0, line_height: 22.0, weight: .Semibold, tabular: true, text_align: .Center }
 
 @derive(Eq)
 pub struct StepperOptions {
@@ -29,7 +29,7 @@ priv fn draw_step_button<Msg>(
     mut v: native.View<Msg>,
 ) {
     let _ = v.begin(key, native.V_VIEW, native.Style {
-        width: 48.0
+        width: 40.0
         height: 48.0
         align: .Center
         justify: .Center
@@ -41,10 +41,10 @@ priv fn draw_step_button<Msg>(
     v.label(label)
     v.set_json(v.parent(), native.K_ACCESSIBILITY_STATE, "{\"disabled\":${!enabled}}")
     if v.skips() { return }
-    icon("icon", what, IconOptions { size: 20.0, color: if enabled { ink } else { ink.fade(0.35) } }, mut v)
+    icon("icon", what, IconOptions { size: 18.0, color: if enabled { ink } else { ink.fade(0.35) } }, mut v)
 }
 
-/// Bounded numeric stepper with 48pt decrement/increment targets and tabular value display.
+/// Compact 40pt numeric stepper pill with 48pt vertical touch targets and tabular value display.
 pub fn stepper<Msg>(
     key: str,
     label: str,
@@ -68,7 +68,7 @@ pub fn stepper<Msg>(
         align: .Center
         gap: 12.0
         min_height: 48.0
-        padding_y: 8.0
+        padding_y: 4.0
         opacity: if opts.disabled { 0.5 } else { native.UNSET }
     })
     defer v.close()
@@ -78,7 +78,8 @@ pub fn stepper<Msg>(
         dir: .Row
         shrink: 0.0
         align: .Center
-        radius: 24.0
+        height: 40.0
+        radius: 20.0
         background: surface_high_for(dark)
     })
     defer v.close()
