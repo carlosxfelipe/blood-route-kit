@@ -2,8 +2,6 @@ namespace app
 
 const DIALOG_TITLE: native.Style = native.Style { font_size: 20.0, line_height: 26.0, weight: .Semibold }
 const DIALOG_TEXT: native.Style = native.Style { font_size: 14.0, line_height: 20.0 }
-const DIALOG_WORDS_STYLE: native.Style = native.Style { grow: 0.0, shrink: 1.0, gap: 8.0 }
-const DIALOG_SCROLL_OPTS: native.ScrollOptions = native.ScrollOptions { bounce: false }
 
 /// Configuration options for `dialog`.
 /// - `max_width`: maximum dialog card width.
@@ -39,7 +37,7 @@ priv fn draw_dialog_title<Msg>(title: str, style: native.Style, mut v: native.Vi
 priv fn draw_dialog_box<Msg: std.Clone>(
     title: str,
     text: str,
-    theme: Theme,
+    move theme: Theme,
     max_width: f32,
     horizontal_buttons: bool,
     show_close: bool,
@@ -115,17 +113,12 @@ priv fn draw_dialog_box<Msg: std.Clone>(
         v.close()
         v.close()
         if !text.is_empty() {
-            v.scroll_with("words", DIALOG_WORDS_STYLE, DIALOG_SCROLL_OPTS) { v =>
-                v.text("text", text, native.Style { color: ink_for(v.env.dark).fade(0.60), ..DIALOG_TEXT })
-            }
+            v.text("text", text, native.Style { color: ink.fade(0.60), ..DIALOG_TEXT })
         }
     } else {
-        v.scroll_with("words", DIALOG_WORDS_STYLE, DIALOG_SCROLL_OPTS) { v =>
-            let local_ink = ink_for(v.env.dark)
-            draw_dialog_title(title, native.Style { color: local_ink, ..DIALOG_TITLE }, mut v)
-            if !text.is_empty() {
-                v.text("text", text, native.Style { color: local_ink.fade(0.60), ..DIALOG_TEXT })
-            }
+        draw_dialog_title(title, native.Style { color: ink, ..DIALOG_TITLE }, mut v)
+        if !text.is_empty() {
+            v.text("text", text, native.Style { color: ink.fade(0.60), ..DIALOG_TEXT })
         }
     }
     v.col("buttons", native.Style {
@@ -168,7 +161,7 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
             opacity: shown
         })
         v.env.dark = dark
-        draw_dialog_box(title, text, theme, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
+        draw_dialog_box(title, text, move theme, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
         v.env.dark = outer_dark
         v.close()
         return
@@ -180,6 +173,6 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
         v.on_back(close.clone())
         v.set_name(screen, native.K_STACK_PRESENTATION, native.S_TRANSPARENT_MODAL)
         v.set_name(screen, native.K_STACK_ANIMATION, native.S_FADE)
-        draw_dialog_box(title, text, theme, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
+        draw_dialog_box(title, text, move theme, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
     }
 }
