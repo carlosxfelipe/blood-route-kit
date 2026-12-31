@@ -6,6 +6,7 @@ const ACCORDION_TITLE: native.Style = native.Style { flex: 1.0, font_size: 16.0,
 pub struct AccordionOptions {
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn accordion_dark<Msg>(opts: AccordionOptions, v: native.View<Msg>) -> bool {
@@ -26,7 +27,8 @@ pub fn accordion<Msg>(
     body: |mut native.View<Msg>| -> (),
 ) {
     let dark = accordion_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let _ = v.begin(key, native.V_VIEW, native.Style {
         opacity: if opts.disabled { 0.5 } else { native.UNSET }
     })

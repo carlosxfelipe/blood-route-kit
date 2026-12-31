@@ -4,9 +4,10 @@ const TABS_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 20
 
 @derive(Eq)
 pub struct TabsOptions {
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub disabled: Vec<u64> = []
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn tabs_dark<Msg>(opts: TabsOptions, v: native.View<Msg>) -> bool {
@@ -26,15 +27,16 @@ pub fn tabs<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = tabs_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
     let line_idle = ink.fade(0.12)
     let accent = if opts.tint.argb != 0 {
         opts.tint
     } else if dark {
-        BLOOD_BRIGHT
+        theme.primary_bright
     } else {
-        BLOOD
+        theme.primary
     }
 
     let row = v.begin(key, native.V_VIEW, native.Style { dir: .Row, wrap: true })

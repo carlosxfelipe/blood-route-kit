@@ -39,6 +39,7 @@ pub struct Sort {
 pub struct SortableOptions {
     pub bordered: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn sortable_dark<Msg>(opts: SortableOptions, v: native.View<Msg>) -> bool {
@@ -186,10 +187,11 @@ pub fn sortable<Msg: std.Storable>(
     draw: |mut native.View<Msg>, u64| -> (),
 ) {
     let dark = sortable_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     let web = v.env.platform is .Web
-    let ink = ink_for(dark)
-    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
-    let bg = surface_low_for(dark)
+    let ink = theme.ink
+    let accent = if dark { theme.primary_bright } else { theme.primary }
+    let bg = theme.surface_low
 
     let _ = v.begin(key, native.V_VIEW, native.Style { gap: SORT_GAP })
     defer v.close()

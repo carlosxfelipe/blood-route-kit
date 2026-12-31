@@ -6,6 +6,7 @@ const TOAST_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 2
 pub struct ToastOptions {
     pub duration_ms: f32 = native.UNSET
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn toast_dark<Msg>(opts: ToastOptions, v: native.View<Msg>) -> bool {
@@ -34,6 +35,7 @@ pub fn toast<Msg: std.Clone>(
     }
     if text == "" { return }
     let dark = toast_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     let shown = v.spring_from("$key in", 0.0, 1.0, native.SNAPPY)
     let wait_ms = if opts.duration_ms == native.UNSET {
         4000.0 + 50.0 * text.len().to_f32()
@@ -50,7 +52,7 @@ pub fn toast<Msg: std.Clone>(
         padding_x: 18.0
         padding_y: 12.0
         radius: 14.0
-        background: ink_for(dark)
+        background: theme.ink
         opacity: shown
         move_y: 16.0 * (1.0 - shown)
         press_opacity: 0.8
@@ -60,5 +62,5 @@ pub fn toast<Msg: std.Clone>(
     v.on_press(move gone)
     v.label(text)
     if v.skips() { return }
-    v.text("text", text, native.Style { color: paper_for(dark), ..TOAST_LABEL })
+    v.text("text", text, native.Style { color: theme.paper, ..TOAST_LABEL })
 }

@@ -1,0 +1,80 @@
+namespace app
+
+// Centralized blue color palette and theme helpers for light and dark mode.
+
+pub const BLUE: native.Color = native.rgb(0x1565C0)
+pub const BLUE_BRIGHT: native.Color = native.rgb(0x42A5F5)
+
+// Text and surface colors
+pub const BLUE_INK_LIGHT: native.Color = native.rgb(0x090F16)
+pub const BLUE_INK_DARK: native.Color = native.rgb(0xF1F4F7)
+pub const BLUE_PAPER_LIGHT: native.Color = native.rgb(0xF3F4F6)
+pub const BLUE_PAPER_DARK: native.Color = native.rgb(0x0B0D10)
+pub const BLUE_SURFACE_LOW_DARK: native.Color = native.rgb(0x14181C)
+pub const BLUE_SURFACE_HIGH_LIGHT: native.Color = native.rgb(0xE3E5E8)
+pub const BLUE_SURFACE_HIGH_DARK: native.Color = native.rgb(0x20252B)
+pub const BLUE_ERROR_LIGHT: native.Color = native.rgb(0xC62828)
+pub const BLUE_ERROR_DARK: native.Color = native.rgb(0xFF8A80)
+pub const BLUE_SUCCESS_LIGHT: native.Color = native.rgb(0x1B6B45)
+pub const BLUE_SUCCESS_BG_LIGHT: native.Color = native.rgb(0xE0F2E9)
+pub const BLUE_SUCCESS_DARK: native.Color = native.rgb(0x81DDAA)
+pub const BLUE_SUCCESS_BG_DARK: native.Color = native.rgb(0x153526)
+pub const BLUE_WARNING_LIGHT: native.Color = native.rgb(0x805600)
+pub const BLUE_WARNING_BG_LIGHT: native.Color = native.rgb(0xFFF3D6)
+pub const BLUE_WARNING_DARK: native.Color = native.rgb(0xFFD166)
+pub const BLUE_WARNING_BG_DARK: native.Color = native.rgb(0x382C10)
+
+// Button variant and state colors
+pub const BLUE_BUTTON_DISABLED_BG_LIGHT: native.Color = native.rgb(0xD6D9DD)
+pub const BLUE_BUTTON_DISABLED_BG_DARK: native.Color = native.rgb(0x22272C)
+pub const BLUE_BUTTON_TONAL_BG_LIGHT: native.Color = native.rgb(0xE3EDF9)
+pub const BLUE_BUTTON_TONAL_BG_DARK: native.Color = native.rgb(0x152538)
+pub const BLUE_BUTTON_TONAL_FG_LIGHT: native.Color = native.rgb(0x0D4D91)
+pub const BLUE_BUTTON_TONAL_FG_DARK: native.Color = native.rgb(0x90CAF9)
+
+// Android switch fallback colors (Material 3 track and outline)
+pub const BLUE_SWITCH_TRACK_OFF_LIGHT: native.Color = native.rgb(0xE3E5E8)
+pub const BLUE_SWITCH_TRACK_OFF_DARK: native.Color = native.rgb(0x292F36)
+pub const BLUE_SWITCH_OUTLINE_LIGHT: native.Color = native.rgb(0x92989E)
+pub const BLUE_SWITCH_OUTLINE_DARK: native.Color = native.rgb(0x6B727A)
+
+// Blue simulation palette
+pub const BLUE_CHAMBER_BG_LIGHT: native.Color = native.rgb(0x082B50)
+pub const BLUE_CHAMBER_BG_DARK: native.Color = native.rgb(0x041426)
+pub const BLUE_CHAMBER_GRADIENT_LIGHT: native.Color = native.rgb(0x104B82)
+pub const BLUE_CHAMBER_GRADIENT_DARK: native.Color = native.rgb(0x0A3158)
+pub const BLUE_CHAMBER_ACCENT: native.Color = native.rgb(0x42A5F5)
+pub const BLUE_AURA_OUTER_COLOR: native.Color = native.rgb(0x2196F3)
+pub const BLUE_AURA_INNER_COLOR: native.Color = native.rgb(0x42A5F5)
+pub const BLUE_CELL_BG_COLOR: native.Color = native.rgb(0x1976D2)
+pub const BLUE_CELL_DEEP_COLOR: native.Color = native.rgb(0x0D47A1)
+pub const BLUE_CELL_HIGHLIGHT_COLOR: native.Color = native.rgb(0x90CAF9)
+pub const BLUE_CELL_DIMPLE_COLOR: native.Color = native.rgb(0x082B50)
+pub const BLUE_DROP_BG_COLOR: native.Color = native.rgb(0x29B6F6)
+pub const BLUE_DROP_DEEP_COLOR: native.Color = native.rgb(0x0277BD)
+pub const BLUE_DROP_BORDER_COLOR: native.Color = native.rgb(0x81D4FA)
+pub const BLUE_WAVE_BACK_GRADIENT: native.Color = native.rgb(0x1565C0)
+pub const BLUE_WAVE_FRONT_GRADIENT: native.Color = native.rgb(0x2196F3)
+pub const BLUE_WAVE_FRONT_BORDER: native.Color = native.rgb(0x90CAF9)
+pub const BLUE_HUD_PAUSED_DOT: native.Color = native.rgb(0x8B96A3)
+pub const BLUE_HUD_LIVE_TEXT: native.Color = native.rgb(0x90CAF9)
+
+pub fn blue_ink_for(dark: bool) -> native.Color {
+    if dark { BLUE_INK_DARK } else { BLUE_INK_LIGHT }
+}
+
+pub fn blue_paper_for(dark: bool) -> native.Color {
+    if dark { BLUE_PAPER_DARK } else { BLUE_PAPER_LIGHT }
+}
+
+pub fn blue_surface_low_for(dark: bool) -> native.Color {
+    if dark { BLUE_SURFACE_LOW_DARK } else { native.WHITE }
+}
+
+pub fn blue_surface_high_for(dark: bool) -> native.Color {
+    if dark { BLUE_SURFACE_HIGH_DARK } else { BLUE_SURFACE_HIGH_LIGHT }
+}
+
+pub fn blue_error_for(dark: bool) -> native.Color {
+    if dark { BLUE_ERROR_DARK } else { BLUE_ERROR_LIGHT }
+}

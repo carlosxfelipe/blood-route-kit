@@ -4,7 +4,12 @@ const INPUT_ERROR_TEXT: native.Style = native.Style { font_size: 13.0, line_heig
 
 /// Accessible inline error message for controls, with a `CircleAlert` icon and Android live region.
 pub fn input_error<Msg>(key: str, text: str, dark: bool, mut v: native.View<Msg>) {
-    let err_color = error_for(dark)
+    input_error_themed(key, text, theme_for(.Blood, dark), mut v)
+}
+
+/// Accessible inline error message resolved from the selected app theme.
+pub fn input_error_themed<Msg>(key: str, text: str, theme: Theme, mut v: native.View<Msg>) {
+    let err_color = theme.error
     let _ = v.begin(key, native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 6.0 })
     v.label(text)
     if v.env.platform is .Android { v.set_str(v.parent(), v.name("accessibilityLiveRegion"), "polite") }

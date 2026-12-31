@@ -21,8 +21,9 @@ pub struct SliderOptions {
     pub decrease_label: str = "Decrease"
     pub increase_label: str = "Increase"
     pub disabled: bool = false
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn slider_dark<Msg>(opts: SliderOptions, v: native.View<Msg>) -> bool {
@@ -67,13 +68,14 @@ pub fn slider<Msg: std.Storable>(
     mut v: native.View<Msg>,
 ) {
     let dark = slider_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let accent = if opts.tint.argb != 0 {
         opts.tint
     } else if dark {
-        BLOOD_BRIGHT
+        theme.primary_bright
     } else {
-        BLOOD
+        theme.primary
     }
     let off = opts.disabled
     let text_color = if off { ink.fade(0.55) } else { ink }
@@ -110,9 +112,9 @@ pub fn slider<Msg: std.Storable>(
     if !off {
         v.on_drag { drag => send(opts.follow(slide, drag, room)) }
     }
-    v.space("rest", native.Style { height: 4.0, radius: 2.0, margin_x: SLIDER_KNOB / 2.0, background: surface_high_for(dark) })
+    v.space("rest", native.Style { height: 4.0, radius: 2.0, margin_x: SLIDER_KNOB / 2.0, background: theme.surface_high })
     v.space("done", native.Style { position: .Absolute, left: SLIDER_KNOB / 2.0, top: 21.0, width: at, height: 6.0, radius: 3.0, background: fill_color })
-    v.space("knob", native.Style { position: .Absolute, left: 0.0, top: 10.0, width: SLIDER_KNOB, height: SLIDER_KNOB, radius: SLIDER_KNOB / 2.0, border_width: 3.0, border_color: surface_low_for(dark), background: fill_color, move_x: at })
+    v.space("knob", native.Style { position: .Absolute, left: 0.0, top: 10.0, width: SLIDER_KNOB, height: SLIDER_KNOB, radius: SLIDER_KNOB / 2.0, border_width: 3.0, border_color: theme.surface_low, background: fill_color, move_x: at })
     v.close()
     icon_button_with(
         "more",

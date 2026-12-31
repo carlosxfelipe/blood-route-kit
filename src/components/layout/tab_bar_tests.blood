@@ -3,7 +3,7 @@ namespace app
 priv fn draw_tab_bar_test(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
     v.col("root", native.Style { flex: 1.0 }) { v =>
-        tab_bar(s.tab, dark, mut v)
+        tab_bar(s.tab, theme_for(ThemeVariant.Blood, dark), mut v)
     }
 }
 

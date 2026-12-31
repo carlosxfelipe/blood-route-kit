@@ -51,3 +51,20 @@ test "profile appearance selector overrides app light and dark theme" {
     assert t.app.state.theme == ThemeMode.System
     assert t.text("app/tabs/profile/profile/preferences/appearance/top/value") == "System (Light)"
 }
+
+test "profile theme selector updates the resolved app palette" {
+    let t = native.Test.open<State, Msg>(State {}, draw, on)
+    t.open_tab("app/tabs/profile")
+    assert t.text("app/tabs/profile/profile/preferences/theme_variant/top/value") == "Blood"
+    t.tap("app/tabs/profile/profile/preferences/theme_variant/options/blue")
+    assert t.app.state.theme_variant == ThemeVariant.Blue
+    assert t.text("app/tabs/profile/profile/preferences/theme_variant/top/value") == "Blue"
+    assert t.prop("app/tabs/profile/profile/preferences/theme_variant/options/blue", "backgroundColor") == "#${BLUE.argb}"
+}
+
+test "Blue theme reaches Explore controls and simulation" {
+    let t = native.Test.open<State, Msg>(State { theme_variant: .Blue }, draw, on)
+    t.open_tab("app/tabs/explore")
+    assert t.prop("app/tabs/explore/explore/main/scroll/blood_sim/chamber", "backgroundColor") == "#${BLUE_CHAMBER_BG_LIGHT.argb}"
+    assert t.prop("app/tabs/explore/explore/main/scroll/variants/filled", "backgroundColor") == "#${BLUE.argb}"
+}

@@ -17,6 +17,7 @@ pub struct CardOptions {
     pub bordered: bool = false
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn card_dark<Msg>(opts: CardOptions, v: native.View<Msg>) -> bool {
@@ -28,7 +29,8 @@ priv fn card_dark<Msg>(opts: CardOptions, v: native.View<Msg>) -> bool {
 
 priv fn card_surface<Msg>(opts: CardOptions, v: native.View<Msg>) -> native.Style {
     let dark = card_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let split_pad = opts.padding_x != native.UNSET || opts.padding_y != native.UNSET
     let split_y = opts.padding_top != native.UNSET || opts.padding_bottom != native.UNSET
     let px = if opts.padding_x == native.UNSET { opts.padding } else { opts.padding_x }
@@ -38,7 +40,7 @@ priv fn card_surface<Msg>(opts: CardOptions, v: native.View<Msg>) -> native.Styl
     native.Style {
         dir: opts.dir
         justify: opts.justify
-        background: surface_low_for(dark)
+        background: theme.surface_low
         border_width: if opts.bordered { 1.0 } else { native.UNSET }
         border_color: if opts.bordered { ink.fade(0.10) } else { native.CLEAR }
         radius: opts.radius
@@ -102,11 +104,13 @@ pub fn card_footer<Msg>(key: str, mut v: native.View<Msg>, body: |mut native.Vie
 /// Primary title text inside a card.
 pub fn card_title<Msg>(key: str, text: str, opts: CardOptions, mut v: native.View<Msg>) {
     let dark = card_dark(opts, v)
-    v.text(key, text, native.Style { color: ink_for(dark), ..CARD_TITLE_STYLE })
+    let theme = resolve_theme(opts.theme, dark)
+    v.text(key, text, native.Style { color: theme.ink, ..CARD_TITLE_STYLE })
 }
 
 /// Muted secondary text inside a card.
 pub fn card_text<Msg>(key: str, text: str, opts: CardOptions, mut v: native.View<Msg>) {
     let dark = card_dark(opts, v)
-    v.text(key, text, native.Style { color: ink_for(dark).fade(0.60), ..CARD_TEXT_STYLE })
+    let theme = resolve_theme(opts.theme, dark)
+    v.text(key, text, native.Style { color: theme.ink.fade(0.60), ..CARD_TEXT_STYLE })
 }

@@ -9,26 +9,27 @@ const SWITCH_THUMB_OFF_SCALE: f32 = 16.0 / 24.0
 
 @derive(Eq)
 pub struct SwitchOptions {
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
     pub label: str = ""
 }
 
 /// Platform-adaptive switch: keeps the native UISwitch on iOS/Web and renders a Material 3 animated switch on Android.
 pub fn switch<Msg>(key: str, on: bool, opts: SwitchOptions, send: |bool| -> Msg, mut v: native.View<Msg>) {
-    if !(v.env.platform is .Android) {
-        v.switch(key, on, opts.tint, send)
-        return
-    }
-
     let dark = match opts.dark {
         .Some(d) => d
         .None => v.env.dark
     }
-    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
-    let track_off = if dark { SWITCH_TRACK_OFF_DARK } else { SWITCH_TRACK_OFF_LIGHT }
-    let outline = if dark { SWITCH_OUTLINE_DARK } else { SWITCH_OUTLINE_LIGHT }
+    let theme = resolve_theme(opts.theme, dark)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
+    if !(v.env.platform is .Android) {
+        v.switch(key, on, accent, send)
+        return
+    }
+    let track_off = theme.switch_track_off
+    let outline = theme.switch_outline
 
     let t = v.spring("${key}_t", if on { 1.0 } else { 0.0 }, native.SNAPPY)
     let track_bg = native.Color.mix(track_off, accent, t)

@@ -5,6 +5,7 @@ const SKELETON_PULSE: native.Motion = native.Motion { stiffness: 15.0, damping: 
 @derive(Copy, Eq)
 pub struct SkeletonOptions {
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn skeleton_dark<Msg>(opts: SkeletonOptions, v: native.View<Msg>) -> bool {
@@ -26,8 +27,9 @@ pub fn skeletons<Msg>(key: str, label: str, mut v: native.View<Msg>, body: |mut 
 /// Pulsing placeholder block styled with the app theme palette.
 pub fn skeleton<Msg>(key: str, shape: native.Style, opts: SkeletonOptions, mut v: native.View<Msg>) {
     let dark = skeleton_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     v.space(key, native.Style {
-        background: ink_for(dark)
+        background: theme.ink
         opacity: v.spring_from("$key pulse", 0.10, 0.18, SKELETON_PULSE)
         radius: if shape.radius == native.UNSET { 6.0 } else { shape.radius }
         ..shape

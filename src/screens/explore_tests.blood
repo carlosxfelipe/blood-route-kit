@@ -305,6 +305,9 @@ test "explore screen showcases all app components" {
     t.tap("$scroll/rating_card/score/stars/5")
     assert t.app.state.explore_rating == 5
     assert t.text("$scroll/rating_card/score_error/error/text") == "Select a rating"
+    t.tap("$scroll/rating_card/score_error/stars/4")
+    assert t.app.state.explore_required_rating == 4
+    assert !t.has("$scroll/rating_card/score_error/error")
     assert t.prop("$scroll/rating_card/score_disabled", "opacity") == "0.5"
     t.tap("$scroll/slider_card/zoom/line/more")
     assert t.app.state.explore_slide.value == 50

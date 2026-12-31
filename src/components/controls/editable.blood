@@ -13,6 +13,7 @@ pub struct EditableOptions {
     pub show_icon: bool = true
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn editable_dark<Msg>(opts: EditableOptions, v: native.View<Msg>) -> bool {
@@ -36,10 +37,11 @@ pub fn editable<Msg: std.Storable>(
     mut v: native.View<Msg>,
 ) {
     let dark = editable_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
-    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
-    let err_color = error_for(dark)
+    let accent = if dark { theme.primary_bright } else { theme.primary }
+    let err_color = theme.error
     let has_error = !opts.error.is_empty()
     let off = opts.disabled
     let shown = match edit.draft {
@@ -68,7 +70,7 @@ pub fn editable<Msg: std.Storable>(
         top: 0.0
         bottom: 0.0
         radius: 10.0
-        background: if live { surface_low_for(dark) } else { native.CLEAR }
+        background: if live { theme.surface_low } else { native.CLEAR }
         border_width: border_w
         border_color: border_c
     })
@@ -114,7 +116,7 @@ pub fn editable<Msg: std.Storable>(
 
     if has_error {
         let _ = v.begin("note", native.V_VIEW, native.Style { padding_x: 12.0 })
-        input_error("error", opts.error, dark, mut v)
+        input_error_themed("error", opts.error, theme, mut v)
         v.close()
     }
 }

@@ -3,9 +3,10 @@ namespace app
 @derive(Copy, Eq)
 pub struct ProgressBarOptions {
     pub height: f32 = 8.0
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub track_color: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn progress_bar_dark<Msg>(opts: ProgressBarOptions, v: native.View<Msg>) -> bool {
@@ -24,8 +25,10 @@ pub fn progress_bar<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = progress_bar_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     let done = if !(share > 0.0) { 0.0 } else if share > 1.0 { 1.0 } else { share }
-    let track = if opts.track_color.argb != 0 { opts.track_color } else { surface_high_for(dark) }
+    let track = if opts.track_color.argb != 0 { opts.track_color } else { theme.surface_high }
+    let tint = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
     let r = opts.height / 2.0
     let _ = v.begin(key, native.V_VIEW, native.Style {
         dir: .Row
@@ -44,7 +47,7 @@ pub fn progress_bar<Msg>(
         width_pct: 200.0
         aspect: 1.0
         shrink: 0.0
-        background: opts.tint
+        background: tint
         scale: v.spring("done", done, native.SMOOTH)
     })
 }

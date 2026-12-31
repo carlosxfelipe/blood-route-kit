@@ -9,6 +9,7 @@ pub struct AvatarOptions {
     pub background: native.Color = native.CLEAR
     pub text_color: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn avatar_first_letter(word: str) -> str {
@@ -30,8 +31,9 @@ pub fn avatar<Msg>(key: str, name: str, opts: AvatarOptions, mut v: native.View<
         .Some(d) => d
         .None => v.env.dark
     }
-    let bg = if opts.background.argb != 0 { opts.background } else { surface_high_for(dark) }
-    let fg = if opts.text_color.argb != 0 { opts.text_color } else { ink_for(dark) }
+    let theme = resolve_theme(opts.theme, dark)
+    let bg = if opts.background.argb != 0 { opts.background } else { theme.surface_high }
+    let fg = if opts.text_color.argb != 0 { opts.text_color } else { theme.ink }
     let letters = avatar_initials(name)
     let has_label = (opts.icon is .Some(_) && !name.is_empty()) || !letters.is_empty()
     let _ = v.begin(key, native.V_VIEW, native.Style {

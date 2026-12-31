@@ -35,7 +35,7 @@ priv fn blood_heartbeat_scale(tick: u64) -> f32 {
     else { 0.96 }
 }
 
-priv fn draw_blood_cell<Msg>(key: str, cell: BloodCellSpec, t: f32, surge: f32, mut v: native.View<Msg>) {
+priv fn draw_blood_cell<Msg>(key: str, cell: BloodCellSpec, t: f32, surge: f32, theme: Theme, mut v: native.View<Msg>) {
     let x = v.spring("${key}_x", cell.amp_x * std.f32.cos(t * cell.speed + cell.phase), native.SMOOTH)
     let y = v.spring("${key}_y", cell.amp_y * std.f32.sin(t * cell.speed * 1.35 + cell.phase) - surge * 8.0, native.SMOOTH)
     let rot = v.spring("${key}_rot", 28.0 * std.f32.sin(t * cell.speed * 0.8 + cell.phase), native.SMOOTH)
@@ -52,22 +52,22 @@ priv fn draw_blood_cell<Msg>(key: str, cell: BloodCellSpec, t: f32, surge: f32, 
         move_y: y
         rotate: rot
         scale: scale
-        background: CELL_BG_COLOR.fade(cell.alpha)
-        gradient_to: CELL_DEEP_COLOR.fade(cell.alpha)
+        background: theme.cell_bg.fade(cell.alpha)
+        gradient_to: theme.cell_deep.fade(cell.alpha)
         gradient_angle: 135.0
         border_width: 1.5
-        border_color: CELL_HIGHLIGHT_COLOR.fade(cell.alpha * 0.42)
+        border_color: theme.cell_highlight.fade(cell.alpha * 0.42)
     })
     v.space("dimple", native.Style {
         width: cell.size * 0.46
         height: h * 0.46
         radius: cell.size * 0.25
-        background: CELL_DIMPLE_COLOR.fade(cell.alpha * 0.75)
+        background: theme.cell_dimple.fade(cell.alpha * 0.75)
     })
     v.close()
 }
 
-priv fn draw_blood_drop<Msg>(tick: u64, surge: f32, mut v: native.View<Msg>) {
+priv fn draw_blood_drop<Msg>(tick: u64, surge: f32, theme: Theme, mut v: native.View<Msg>) {
     let phase = tick % 12
     let target_y: f32 = if phase <= 3 {
         phase.to_f32() * 2.5
@@ -112,11 +112,11 @@ priv fn draw_blood_drop<Msg>(tick: u64, surge: f32, mut v: native.View<Msg>) {
         move_y: drop_y
         scale: drop_scale
         opacity: drop_alpha
-        background: DROP_BG_COLOR
-        gradient_to: DROP_DEEP_COLOR
+        background: theme.drop_bg
+        gradient_to: theme.drop_deep
         gradient_angle: 135.0
         border_width: 1.0
-        border_color: DROP_BORDER_COLOR.fade(0.38)
+        border_color: theme.drop_border.fade(0.38)
     })
     v.space("shine", native.Style {
         position: .Absolute
@@ -145,14 +145,14 @@ priv fn draw_blood_drop<Msg>(tick: u64, surge: f32, mut v: native.View<Msg>) {
         height: 16.0
         radius: 8.0
         border_width: 2.0
-        border_color: CELL_HIGHLIGHT_COLOR.fade(ripple_alpha)
+        border_color: theme.cell_highlight.fade(ripple_alpha)
         scale: ripple_scale
         opacity: ripple_alpha
     })
     v.close()
 }
 
-priv fn draw_blood_waves<Msg>(t: f32, surge: f32, mut v: native.View<Msg>) {
+priv fn draw_blood_waves<Msg>(t: f32, surge: f32, theme: Theme, mut v: native.View<Msg>) {
     let bx = v.spring("wave_bx", 18.0 * std.f32.sin(t * 0.85), native.SMOOTH)
     let by = v.spring("wave_by", 4.0 * std.f32.cos(t * 1.1) - surge * 14.0, native.SMOOTH)
     let br = v.spring("wave_br", 2.2 * std.f32.sin(t * 0.7), native.SMOOTH)
@@ -177,8 +177,8 @@ priv fn draw_blood_waves<Msg>(t: f32, surge: f32, mut v: native.View<Msg>) {
         move_x: bx
         move_y: by
         rotate: br
-        background: CELL_DEEP_COLOR.fade(0.88)
-        gradient_to: WAVE_BACK_GRADIENT.fade(0.92)
+        background: theme.cell_deep.fade(0.88)
+        gradient_to: theme.wave_back.fade(0.92)
         gradient_angle: 90.0
     })
     v.space("wave_front", native.Style {
@@ -190,16 +190,16 @@ priv fn draw_blood_waves<Msg>(t: f32, surge: f32, mut v: native.View<Msg>) {
         move_x: fx
         move_y: fy
         rotate: fr
-        background: BLOOD
-        gradient_to: WAVE_FRONT_GRADIENT
+        background: theme.primary
+        gradient_to: theme.wave_front
         gradient_angle: 90.0
         border_width: 1.0
-        border_color: WAVE_FRONT_BORDER.fade(0.32)
+        border_color: theme.wave_front_border.fade(0.32)
     })
     v.close()
 }
 
-priv fn draw_blood_hud<Msg>(sim: BloodSim, core_scale: f32, surge: f32, mut v: native.View<Msg>) {
+priv fn draw_blood_hud<Msg>(sim: BloodSim, core_scale: f32, surge: f32, theme: Theme, mut v: native.View<Msg>) {
     let bpm_text = if sim.playing {
         "${(72.0 + surge * 90.0).to_u64()} BPM"
     } else {
@@ -216,14 +216,14 @@ priv fn draw_blood_hud<Msg>(sim: BloodSim, core_scale: f32, surge: f32, mut v: n
         height: 8.0
         radius: 4.0
         scale: if sim.playing { core_scale } else { 1.0 }
-        background: if sim.playing { CHAMBER_ACCENT } else { HUD_PAUSED_DOT }
+        background: if sim.playing { theme.chamber_accent } else { theme.hud_paused_dot }
     })
     v.lines("bpm", bpm_text, 1, native.Style { color: native.WHITE, ..BLOOD_HUD_TEXT })
     v.close()
 
     let _ = v.begin("status_pill", native.V_VIEW, native.Style { background: pill_bg, ..BLOOD_PILL })
     v.lines("status", if sim.playing { "LIVE" } else { "PAUSED" }, 1, native.Style {
-        color: if sim.playing { HUD_LIVE_TEXT } else { native.WHITE.fade(0.72) }
+        color: if sim.playing { theme.hud_live_text } else { native.WHITE.fade(0.72) }
         ..BLOOD_STATUS_TEXT
     })
     v.close()
@@ -245,7 +245,7 @@ pub fn blood_animation<Msg: std.Clone>(
     move on_toggle: Msg,
     mut v: native.View<Msg>,
 ) {
-    blood_animation_with(key, sim, dark, true, move on_tick, move on_pulse, move on_toggle, mut v)
+    blood_animation_themed(key, sim, theme_for(.Blood, dark), true, move on_tick, move on_pulse, move on_toggle, mut v)
 }
 
 /// Interactive crimson blood simulation component with explicit `active` control for off-tab timer pausing.
@@ -259,6 +259,21 @@ pub fn blood_animation_with<Msg: std.Clone>(
     move on_toggle: Msg,
     mut v: native.View<Msg>,
 ) {
+    blood_animation_themed(key, sim, theme_for(.Blood, dark), active, move on_tick, move on_pulse, move on_toggle, mut v)
+}
+
+/// Interactive simulation component using a resolved app theme.
+pub fn blood_animation_themed<Msg: std.Clone>(
+    key: str,
+    sim: BloodSim,
+    theme: Theme,
+    active: bool,
+    move on_tick: Msg,
+    move on_pulse: Msg,
+    move on_toggle: Msg,
+    mut v: native.View<Msg>,
+) {
+    let dark = theme.dark
     let _ = v.begin(key, native.V_VIEW, native.Style { gap: 12.0 })
     defer v.close()
     if sim.playing && active {
@@ -278,14 +293,14 @@ pub fn blood_animation_with<Msg: std.Clone>(
         height: 204.0
         radius: 20.0
         overflow: .Hidden
-        background: if dark { CHAMBER_BG_DARK } else { CHAMBER_BG_LIGHT }
-        gradient_to: if dark { CHAMBER_GRADIENT_DARK } else { CHAMBER_GRADIENT_LIGHT }
+        background: theme.chamber_bg
+        gradient_to: theme.chamber_gradient
         gradient_angle: 165.0
         border_width: 1.0
-        border_color: CHAMBER_ACCENT.fade(if dark { 0.22 } else { 0.30 })
+        border_color: theme.chamber_accent.fade(if dark { 0.22 } else { 0.30 })
         shadow_y: 8.0
         shadow_blur: 18.0
-        shadow_color: BLOOD.fade(0.28)
+        shadow_color: theme.primary.fade(0.28)
         press_scale: 0.985
     })
     v.role(.Button)
@@ -299,7 +314,7 @@ pub fn blood_animation_with<Msg: std.Clone>(
             radius: 74.0
             move_y: -10.0
             scale: aura_scale
-            background: AURA_OUTER_COLOR.fade(aura_alpha)
+            background: theme.aura_outer.fade(aura_alpha)
         })
         v.space("aura_inner", native.Style {
             position: .Absolute
@@ -308,24 +323,24 @@ pub fn blood_animation_with<Msg: std.Clone>(
             radius: 46.0
             move_y: -10.0
             scale: core_scale
-            background: AURA_INNER_COLOR.fade(aura_alpha + 0.10)
+            background: theme.aura_inner.fade(aura_alpha + 0.10)
         })
         v.close()
 
         let _ = v.begin("cells_stage", native.V_VIEW, BLOOD_CHAMBER_STAGE)
         for i in 0..BLOOD_CELLS.len() {
-            draw_blood_cell("cell_$i", BLOOD_CELLS[i], t, surge, mut v)
+            draw_blood_cell("cell_$i", BLOOD_CELLS[i], t, surge, theme, mut v)
         }
         v.close()
 
-        draw_blood_drop(sim.tick, surge, mut v)
-        draw_blood_waves(t, surge, mut v)
-        draw_blood_hud(sim, core_scale, surge, mut v)
+        draw_blood_drop(sim.tick, surge, theme, mut v)
+        draw_blood_waves(t, surge, theme, mut v)
+        draw_blood_hud(sim, core_scale, surge, theme, mut v)
     }
     v.close()
 
     let _ = v.begin("controls", native.V_VIEW, native.Style { dir: .Row, gap: 10.0, align: .Center })
-    button("pulse", "Pulse", move on_pulse, ButtonOptions { left_icon: .Some(.Heart), height: 42.0, dark: .Some(dark) }, mut v)
-    button("toggle", if sim.playing { "Pause" } else { "Resume" }, move on_toggle, ButtonOptions { variant: .Tonal, height: 42.0, dark: .Some(dark) }, mut v)
+    button("pulse", "Pulse", move on_pulse, ButtonOptions { left_icon: .Some(.Heart), height: 42.0, dark: .Some(dark), theme: .Some(theme) }, mut v)
+    button("toggle", if sim.playing { "Pause" } else { "Resume" }, move on_toggle, ButtonOptions { variant: .Tonal, height: 42.0, dark: .Some(dark), theme: .Some(theme) }, mut v)
     v.close()
 }

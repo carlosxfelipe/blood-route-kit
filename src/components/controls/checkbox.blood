@@ -8,10 +8,11 @@ pub enum Check { Off, On, Part }
 
 @derive(Eq)
 pub struct CheckboxOptions {
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub error: str = ""
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn checkbox_dark<Msg>(opts: CheckboxOptions, v: native.View<Msg>) -> bool {
@@ -43,8 +44,9 @@ pub fn checkbox_with<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = checkbox_dark(opts, v)
-    let ink = ink_for(dark)
-    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
     let off = opts.disabled
     let has_error = !opts.error.is_empty()
     let full = !(check is .Off)
@@ -80,7 +82,7 @@ pub fn checkbox_with<Msg>(
         justify: .Center
         radius: 7.0
         border_width: 2.0
-        border_color: if has_error && !off { error_for(dark) } else if full { accent } else { ink.fade(0.50) }
+        border_color: if has_error && !off { theme.error } else if full { accent } else { ink.fade(0.50) }
         background: if full { accent } else { native.CLEAR }
     })
     if full {
@@ -91,7 +93,7 @@ pub fn checkbox_with<Msg>(
     if has_error {
         let _ = v.begin("texts", native.V_VIEW, native.Style { flex: 1.0, gap: 2.0 })
         v.text("label", label, native.Style { color: ink, ..CHECKBOX_LABEL })
-        input_error("error", opts.error, dark, mut v)
+        input_error_themed("error", opts.error, theme, mut v)
         v.close()
     } else {
         v.text("label", label, native.Style { color: ink, ..CHECKBOX_LABEL })

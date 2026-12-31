@@ -15,6 +15,7 @@ pub struct BottomSheetOptions {
     pub show_close: bool = true
     pub close_label: str = "Close"
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn bottom_sheet_dark<Msg>(opts: BottomSheetOptions, v: native.View<Msg>) -> bool {
@@ -86,6 +87,7 @@ priv fn draw_web_bottom_sheet<Msg: std.Clone>(
     key: str,
     title: str,
     close_label: str,
+    theme: Theme,
     dark: bool,
     opts: BottomSheetOptions,
     move close: Msg,
@@ -95,7 +97,7 @@ priv fn draw_web_bottom_sheet<Msg: std.Clone>(
     let shown = v.spring_from("${key}_in", 0.0, 1.0, native.SNAPPY)
     let sheet_top = if opts.half { v.env.height * 0.5 } else { v.env.top + 8.0 }
     let slide_y = (v.env.height - sheet_top) * (1.0 - shown)
-    let ink = ink_for(dark)
+    let ink = theme.ink
     let outer_dark = v.env.dark
     let _ = v.begin(key, native.V_VIEW, native.Style {
         position: .Absolute
@@ -132,7 +134,7 @@ priv fn draw_web_bottom_sheet<Msg: std.Clone>(
         radius_top_left: 28.0
         radius_top_right: 28.0
         overflow: .Hidden
-        background: surface_low_for(dark)
+        background: theme.surface_low
         move_y: slide_y
     })
     v.env.dark = dark
@@ -170,16 +172,17 @@ pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
     body: |mut native.View<Msg>| -> (),
 ) {
     let dark = bottom_sheet_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     let close_label = opts.close_label.clone()
     if v.env.platform is .Web {
-        draw_web_bottom_sheet(key, title, close_label, dark, opts, move close, mut v, body)
+        draw_web_bottom_sheet(key, title, close_label, theme, dark, opts, move close, mut v, body)
         return
     }
     v.screen(key, native.Screen {
         presentation: .Sheet
         half: opts.half
         grabber: opts.grabber
-        background: surface_low_for(dark)
+        background: theme.surface_low
     }) { v =>
         v.env.dark = dark
         v.on_back(close.clone())

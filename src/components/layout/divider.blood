@@ -4,6 +4,7 @@ namespace app
 pub struct DividerOptions {
     pub inset: f32 = 0.0
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn divider_dark<Msg>(opts: DividerOptions, v: native.View<Msg>) -> bool {
@@ -16,5 +17,6 @@ priv fn divider_dark<Msg>(opts: DividerOptions, v: native.View<Msg>) -> bool {
 /// Thin 1pt horizontal separator between rows inside a `card` or list.
 pub fn divider<Msg>(key: str, opts: DividerOptions, mut v: native.View<Msg>) {
     let dark = divider_dark(opts, v)
-    v.space(key, native.Style { height: 1.0, margin_x: opts.inset, background: ink_for(dark).fade(0.10) })
+    let theme = resolve_theme(opts.theme, dark)
+    v.space(key, native.Style { height: 1.0, margin_x: opts.inset, background: theme.ink.fade(0.10) })
 }

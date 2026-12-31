@@ -52,6 +52,7 @@ pub struct State {
     explore_edit_wrong: bool = false
     explore_edit_taken: Edit = Edit { text: "Sunset Trail" }
     explore_rating: u64 = 3
+    explore_required_rating: u64 = 0
     explore_slide: Slide = Slide { value: 45 }
     explore_cal_month: Day = Day { year: 2026, month: 12, day: 1 }
     explore_cal_picked: Option<Day> = .None
@@ -65,6 +66,7 @@ pub struct State {
     blood: BloodSim = BloodSim {}
     notifications: bool = true
     theme: ThemeMode = .System
+    theme_variant: ThemeVariant = .Blood
 }
 
 @derive(Eq)
@@ -116,6 +118,7 @@ pub enum Msg {
     SetExploreEdit(Edit)
     SetExploreEditTaken(Edit)
     SetExploreRating(u64)
+    SetExploreRequiredRating(u64)
     SetExploreSlide(Slide)
     TurnExploreCalendar(Day)
     PickExploreCalendar(Day)
@@ -136,6 +139,7 @@ pub enum Msg {
     ToggleNotifications
     SetNotifications(bool)
     SetTheme(ThemeMode)
+    SetThemeVariant(ThemeVariant)
 }
 
 pub fn dark_of(s: State, v: native.View<Msg>) -> bool {
@@ -357,6 +361,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.explore_rating = stars
             cmds.haptic(.Select)
         }
+        .SetExploreRequiredRating(stars) => {
+            s.explore_required_rating = stars
+            cmds.haptic(.Select)
+        }
         .SetExploreSlide(slide) => {
             s.explore_slide = slide
         }
@@ -442,13 +450,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
             s.theme = theme
             cmds.haptic(.Select)
         }
+        .SetThemeVariant(theme) => {
+            if s.theme_variant == theme { return }
+            s.theme_variant = theme
+            cmds.haptic(.Select)
+        }
     }
 }
 
 pub fn draw(s: State, mut v: native.View<Msg>) {
     let dark = dark_of(s, v)
     v.env.dark = dark
-    let paper = paper_for(dark)
+    let theme = theme_for(s.theme_variant, dark)
+    let paper = theme.paper
     v.status_bar(match s.theme {
         .System => .Auto
         .Light => .Dark
@@ -456,15 +470,15 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
     })
     v.col("app", native.Style { flex: 1.0, background: paper }) { v =>
         if v.env.platform is .Ios {
-            v.tabs("tabs", native.Tabs { tint: BLOOD }) { v =>
+            v.tabs("tabs", native.Tabs { tint: theme.primary }) { v =>
                 v.tab("home", native.Tab { title: "Home", symbol: "house.fill" }, s.tab is .Home, Msg.Go(.Home)) { v =>
-                    home(s, mut v)
+                    home(s, theme, mut v)
                 }
                 v.tab("explore", native.Tab { title: "Explore", symbol: "safari" }, s.tab is .Explore, Msg.Go(.Explore)) { v =>
-                    explore(s, mut v)
+                    explore(s, theme, mut v)
                 }
                 v.tab("profile", native.Tab { title: "Profile", symbol: "person.fill" }, s.tab is .Profile, Msg.Go(.Profile)) { v =>
-                    profile(s, mut v)
+                    profile(s, theme, mut v)
                 }
             }
         } else {
@@ -473,57 +487,57 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                     let kb_pad = if v.env.platform is .Android && v.env.keyboard > 0.0 { v.env.keyboard } else { 0.0 }
                     v.col("content", native.Style { flex: 1.0, background: paper, padding_bottom: kb_pad }) { v =>
                         match s.tab {
-                            .Home => home(s, mut v)
-                            .Explore => explore(s, mut v)
-                            .Profile => profile(s, mut v)
+                            .Home => home(s, theme, mut v)
+                            .Explore => explore(s, theme, mut v)
+                            .Profile => profile(s, theme, mut v)
                         }
                         if kb_pad == 0.0 {
-                            tab_bar(s.tab, dark, mut v)
+                            tab_bar(s.tab, theme, mut v)
                         }
                     }
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_bottom_sheet {
-                    explore_bottom_sheet_overlay(dark, mut v)
+                    explore_bottom_sheet_overlay(dark, theme, mut v)
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_select_open {
-                    explore_select_sheet_overlay(s, dark, mut v)
+                    explore_select_sheet_overlay(s, dark, theme, mut v)
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_region_select_open {
-                    explore_region_sheet_overlay(s, dark, mut v)
+                    explore_region_sheet_overlay(s, dark, theme, mut v)
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_city_open {
-                    explore_combobox_sheet_overlay(s, dark, mut v)
+                    explore_combobox_sheet_overlay(s, dark, theme, mut v)
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_menu_open {
-                    explore_menu_sheet_overlay(dark, mut v)
+                    explore_menu_sheet_overlay(dark, theme, mut v)
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_dialog {
-                    explore_dialog_overlay(dark, mut v)
+                    explore_dialog_overlay(dark, theme, mut v)
                 }
                 if v.env.platform is .Android && s.tab is .Explore && s.explore_info_dialog {
-                    explore_info_dialog_overlay(dark, mut v)
+                    explore_info_dialog_overlay(dark, theme, mut v)
                 }
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
-                explore_bottom_sheet_overlay(dark, mut v)
+                explore_bottom_sheet_overlay(dark, theme, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
-                explore_select_sheet_overlay(s, dark, mut v)
+                explore_select_sheet_overlay(s, dark, theme, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_region_select_open {
-                explore_region_sheet_overlay(s, dark, mut v)
+                explore_region_sheet_overlay(s, dark, theme, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_city_open {
-                explore_combobox_sheet_overlay(s, dark, mut v)
+                explore_combobox_sheet_overlay(s, dark, theme, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_menu_open {
-                explore_menu_sheet_overlay(dark, mut v)
+                explore_menu_sheet_overlay(dark, theme, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
-                explore_dialog_overlay(dark, mut v)
+                explore_dialog_overlay(dark, theme, mut v)
             }
             if v.env.platform is .Web && s.tab is .Explore && s.explore_info_dialog {
-                explore_info_dialog_overlay(dark, mut v)
+                explore_info_dialog_overlay(dark, theme, mut v)
             }
         }
     }

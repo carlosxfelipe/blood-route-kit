@@ -32,3 +32,13 @@ pub fn tone(kind: Tone, dark: bool) -> ToneColors {
         }
     }
 }
+
+/// Semantic status colors from the selected app theme.
+pub fn tone_for(theme: Theme, kind: Tone) -> ToneColors {
+    match kind {
+        .Neutral => ToneColors { ink: theme.ink, back: theme.surface_high }
+        .Success => ToneColors { ink: theme.success, back: theme.success_bg }
+        .Warning => ToneColors { ink: theme.warning, back: theme.warning_bg }
+        .Danger => ToneColors { ink: theme.error, back: theme.surface_low.mix(theme.error, 0.1) }
+    }
+}

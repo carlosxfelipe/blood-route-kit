@@ -11,9 +11,10 @@ const ITEM_DETAIL: native.Style = native.Style { font_size: 14.0, line_height: 2
 pub struct ItemOptions {
     pub padding_x: f32 = 16.0
     pub padding_y: f32 = 12.0
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn item_dark<Msg>(opts: ItemOptions, v: native.View<Msg>) -> bool {
@@ -46,7 +47,8 @@ pub fn item<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = item_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let _ = v.begin(key, native.V_VIEW, native.Style {
         padding_x: opts.padding_x
         padding_y: opts.padding_y
@@ -76,7 +78,8 @@ pub fn item_value<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = item_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let _ = v.begin(key, native.V_VIEW, native.Style {
         padding_x: opts.padding_x
         padding_y: opts.padding_y
@@ -106,7 +109,8 @@ pub fn item_text<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = item_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let _ = v.begin(key, native.V_VIEW, native.Style {
         padding_x: opts.padding_x
         padding_y: opts.padding_y
@@ -133,7 +137,8 @@ pub fn item_switch<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = item_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let line = v.begin(key, native.V_VIEW, native.Style {
         padding_x: opts.padding_x
         padding_y: opts.padding_y
@@ -161,7 +166,7 @@ pub fn item_switch<Msg>(
     switch(
         "switch",
         on,
-        SwitchOptions { tint: opts.tint, disabled: opts.disabled, dark: opts.dark, label: title.clone() },
+        SwitchOptions { tint: opts.tint, disabled: opts.disabled, dark: opts.dark, theme: opts.theme, label: title.clone() },
         send,
         mut v,
     )

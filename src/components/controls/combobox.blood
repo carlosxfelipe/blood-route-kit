@@ -32,8 +32,9 @@ pub struct ComboboxOptions {
     pub empty_text: str = "Nothing found"
     pub more_text: str = "Search to see the others"
     pub max_shown: u64 = 60
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn combobox_dark<Msg>(opts: ComboboxOptions, v: native.View<Msg>) -> bool {
@@ -57,14 +58,15 @@ pub fn combobox_sheet<Msg: std.Clone + std.Storable>(
     mut v: native.View<Msg>,
 ) {
     let dark = combobox_dark(opts, v)
-    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let theme = resolve_theme(opts.theme, dark)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
     let search_ph = opts.search_placeholder.clone()
     let empty_text = opts.empty_text.clone()
     let more_text = opts.more_text.clone()
     let max_shown = std.num.max(opts.max_shown, 1)
 
     bottom_sheet(key, title, move close, BottomSheetOptions { half: false, grabber: true, dark: .Some(dark) }, mut v) { v =>
-        let ink = ink_for(dark)
+        let ink = theme.ink
         let line = ink.fade(0.10)
         search("find", search_ph.clone(), find, SearchOptions { dark: .Some(dark) }, typed, mut v)
         let want = plain_letters(find)

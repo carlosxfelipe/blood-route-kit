@@ -21,3 +21,46 @@ test "theme color helpers return distinct light and dark colors" {
     assert error_for(true) == ERROR_DARK
     assert error_for(false) != error_for(true)
 }
+
+test "blue theme palette matches the Expo blue variant" {
+    assert BLUE == native.rgb(0x1565C0)
+    assert BLUE_BRIGHT == native.rgb(0x42A5F5)
+    assert BLUE_INK_LIGHT == native.rgb(0x090F16)
+    assert BLUE_INK_DARK == native.rgb(0xF1F4F7)
+    assert BLUE_CHAMBER_BG_LIGHT == native.rgb(0x082B50)
+    assert BLUE_CHAMBER_BG_DARK == native.rgb(0x041426)
+    assert BLUE_AURA_OUTER_COLOR == native.rgb(0x2196F3)
+    assert BLUE_CELL_BG_COLOR == native.rgb(0x1976D2)
+    assert BLUE_WAVE_FRONT_GRADIENT == native.rgb(0x2196F3)
+
+    assert blue_ink_for(false) == BLUE_INK_LIGHT
+    assert blue_ink_for(true) == BLUE_INK_DARK
+    assert blue_paper_for(false) == BLUE_PAPER_LIGHT
+    assert blue_paper_for(true) == BLUE_PAPER_DARK
+    assert blue_surface_low_for(false) == native.WHITE
+    assert blue_surface_low_for(true) == BLUE_SURFACE_LOW_DARK
+    assert blue_surface_high_for(false) == BLUE_SURFACE_HIGH_LIGHT
+    assert blue_surface_high_for(true) == BLUE_SURFACE_HIGH_DARK
+    assert blue_error_for(false) == BLUE_ERROR_LIGHT
+    assert blue_error_for(true) == BLUE_ERROR_DARK
+}
+
+test "theme_for resolves all palette families from one variant and mode" {
+    let blood = theme_for(.Blood, false)
+    let blue = theme_for(.Blue, false)
+    let blue_dark = theme_for(.Blue, true)
+
+    assert blood.primary == BLOOD
+    assert blood.ink == INK_LIGHT
+    assert blood.paper == PAPER_LIGHT
+    assert blue.primary == BLUE
+    assert blue.ink == BLUE_INK_LIGHT
+    assert blue.paper == BLUE_PAPER_LIGHT
+    assert blue.button_tonal_bg == BLUE_BUTTON_TONAL_BG_LIGHT
+    assert blue.chamber_bg == BLUE_CHAMBER_BG_LIGHT
+    assert blue.cell_bg == BLUE_CELL_BG_COLOR
+    assert blue_dark.ink == BLUE_INK_DARK
+    assert blue_dark.paper == BLUE_PAPER_DARK
+    assert blue_dark.button_tonal_bg == BLUE_BUTTON_TONAL_BG_DARK
+    assert blue_dark.chamber_bg == BLUE_CHAMBER_BG_DARK
+}

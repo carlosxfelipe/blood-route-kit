@@ -57,8 +57,9 @@ pub struct CalendarOptions {
     pub first: Day
     pub last: Day
     pub week_start: u64 = 0
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn calendar_dark<Msg>(opts: CalendarOptions, v: native.View<Msg>) -> bool {
@@ -73,12 +74,12 @@ priv fn calendar_day<Msg>(
     on: bool,
     today: bool,
     works: bool,
-    dark: bool,
+    theme: Theme,
     accent: native.Color,
     move msg: Msg,
     mut v: native.View<Msg>,
 ) {
-    let ink = ink_for(dark)
+    let ink = theme.ink
     let muted = ink.fade(0.45)
     let cell = v.begin("d${day.day}", native.V_VIEW, native.Style {
         flex: 1.0
@@ -138,9 +139,10 @@ pub fn calendar<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = calendar_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
-    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
 
     let _ = v.begin(key, native.V_VIEW, native.Style { gap: 4.0 })
     defer v.close()
@@ -213,7 +215,7 @@ pub fn calendar<Msg>(
             }
             let day = Day { day: (i - blank + 1).to_i64(), ..month }
             let works = day.order() >= opts.first.order() && day.order() <= opts.last.order() && open(day)
-            calendar_day(day, opts.picked == .Some(day), day == today, works, dark, accent, pick(day), mut v)
+            calendar_day(day, opts.picked == .Some(day), day == today, works, theme, accent, pick(day), mut v)
         }
         v.close()
     }

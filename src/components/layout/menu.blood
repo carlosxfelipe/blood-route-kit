@@ -12,6 +12,7 @@ pub struct MenuItem {
 pub struct MenuOptions {
     pub half: bool = true
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn menu_dark<Msg>(opts: MenuOptions, v: native.View<Msg>) -> bool {
@@ -32,10 +33,11 @@ pub fn menu_sheet<Msg: std.Clone + std.Storable>(
     mut v: native.View<Msg>,
 ) {
     let dark = menu_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     bottom_sheet(key, title, move close, BottomSheetOptions { half: opts.half, grabber: true, dark: .Some(dark) }, mut v) { v =>
-        let ink = ink_for(dark)
+        let ink = theme.ink
         let muted = ink.fade(0.45)
-        let err_color = error_for(dark)
+        let err_color = theme.error
         let line = ink.fade(0.10)
         let list = v.begin("items", native.V_VIEW, native.Style {})
         v.set_str(list, native.K_ACCESSIBILITY_ROLE, "menu")

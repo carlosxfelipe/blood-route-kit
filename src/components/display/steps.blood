@@ -7,8 +7,9 @@ const STEPS_TITLE: native.Style = native.Style { font_size: 20.0, line_height: 2
 pub struct StepsOptions {
     pub step_word: str = "Step"
     pub of_word: str = "of"
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn steps_dark<Msg>(opts: StepsOptions, v: native.View<Msg>) -> bool {
@@ -28,14 +29,15 @@ pub fn steps<Msg>(
 ) {
     if titles.is_empty() { return }
     let dark = steps_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
     let accent = if opts.tint.argb != 0 {
         opts.tint
     } else if dark {
-        BLOOD_BRIGHT
+        theme.primary_bright
     } else {
-        BLOOD
+        theme.primary
     }
     let at = std.num.min(now, titles.len() - 1)
     let place = "${opts.step_word} ${at + 1} ${opts.of_word} ${titles.len()}"
@@ -54,7 +56,7 @@ pub fn steps<Msg>(
     v.close()
 
     let _ = v.begin("bar", native.V_VIEW, native.Style { dir: .Row, align: .Center, gap: 6.0, height: 6.0 })
-    let idle = surface_high_for(dark)
+    let idle = theme.surface_high
     for i in 0..titles.len() {
         let done = i <= at
         v.space("$i", native.Style {

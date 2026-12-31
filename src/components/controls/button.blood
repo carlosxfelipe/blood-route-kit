@@ -23,6 +23,7 @@ pub struct ButtonOptions {
     pub height: f32 = 48.0
     pub radius: f32 = 14.0
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 @derive(Copy)
@@ -32,12 +33,13 @@ priv struct ButtonPalette {
     border: native.Color
 }
 
-priv fn button_palette(variant: ButtonVariant, disabled: bool, dark: bool, ink: native.Color) -> ButtonPalette {
-    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+priv fn button_palette(variant: ButtonVariant, disabled: bool, theme: Theme) -> ButtonPalette {
+    let accent = if theme.dark { theme.primary_bright } else { theme.primary }
+    let ink = theme.ink
     if disabled {
         let bg = match variant {
-            .Filled => if dark { BUTTON_DISABLED_BG_DARK } else { BUTTON_DISABLED_BG_LIGHT }
-            .Tonal => if dark { BUTTON_DISABLED_BG_DARK } else { BUTTON_DISABLED_BG_LIGHT }
+            .Filled => theme.button_disabled_bg
+            .Tonal => theme.button_disabled_bg
             .Outlined => native.CLEAR
             .Text => native.CLEAR
         }
@@ -48,10 +50,10 @@ priv fn button_palette(variant: ButtonVariant, disabled: bool, dark: bool, ink: 
         return ButtonPalette { bg, fg: ink.fade(0.55), border }
     }
     match variant {
-        .Filled => ButtonPalette { bg: BLOOD, fg: native.WHITE, border: native.CLEAR }
+        .Filled => ButtonPalette { bg: theme.primary, fg: native.WHITE, border: native.CLEAR }
         .Tonal => ButtonPalette {
-            bg: if dark { BUTTON_TONAL_BG_DARK } else { BUTTON_TONAL_BG_LIGHT }
-            fg: if dark { BUTTON_TONAL_FG_DARK } else { BUTTON_TONAL_FG_LIGHT }
+            bg: theme.button_tonal_bg
+            fg: theme.button_tonal_fg
             border: native.CLEAR
         }
         .Outlined => ButtonPalette { bg: native.CLEAR, fg: accent, border: ink.fade(0.18) }
@@ -64,14 +66,19 @@ pub fn primary_button<Msg>(key: str, label: str, move msg: Msg, mut v: native.Vi
     v.button(key, label, move msg, PRIMARY_BUTTON)
 }
 
+/// The filled primary button using a resolved app theme.
+pub fn primary_button_themed<Msg>(key: str, label: str, move msg: Msg, theme: Theme, mut v: native.View<Msg>) {
+    v.button(key, label, move msg, native.Style { background: theme.primary, ..PRIMARY_BUTTON })
+}
+
 /// A button with Filled, Tonal, Outlined, and Text variants, icons, disabled, and loading states.
 pub fn button<Msg>(key: str, label: str, move msg: Msg, opts: ButtonOptions, mut v: native.View<Msg>) {
     let dark = match opts.dark {
         .Some(d) => d
         .None => v.env.dark
     }
-    let ink = ink_for(dark)
-    let palette = button_palette(opts.variant, opts.disabled, dark, ink)
+    let theme = resolve_theme(opts.theme, dark)
+    let palette = button_palette(opts.variant, opts.disabled, theme)
     let blocked = opts.disabled || opts.loading
     let box_style = native.Style {
         flex: opts.flex

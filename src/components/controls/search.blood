@@ -6,6 +6,7 @@ pub struct SearchOptions {
     pub disabled: bool = false
     pub radius: f32 = 14.0
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn search_dark<Msg>(opts: SearchOptions, v: native.View<Msg>) -> bool {
@@ -25,9 +26,10 @@ pub fn search<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = search_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
-    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
+    let accent = if dark { theme.primary_bright } else { theme.primary }
 
     let outer = v.begin(key, native.V_VIEW, native.Style {
         dir: .Row
@@ -35,7 +37,7 @@ pub fn search<Msg>(
         gap: 0.0
         min_height: 48.0
         radius: opts.radius
-        background: surface_low_for(dark)
+        background: theme.surface_low
         opacity: if opts.disabled { 0.6 } else { native.UNSET }
     })
     defer v.close()

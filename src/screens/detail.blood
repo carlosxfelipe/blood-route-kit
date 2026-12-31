@@ -3,11 +3,11 @@ namespace app
 const DETAIL_TEXT: native.Style = native.Style { font_size: 16.0, line_height: 22.0 }
 
 /// Minimal template for a pushed stack screen; draws while `s.detail_open` is true.
-pub fn detail_screen(s: State, mut v: native.View<Msg>) {
+pub fn detail_screen(s: State, theme: Theme, mut v: native.View<Msg>) {
     if !s.detail_open { return }
-    let dark = dark_of(s, v)
-    let ink = ink_for(dark)
-    let paper = paper_for(dark)
+    let dark = theme.dark
+    let ink = theme.ink
+    let paper = theme.paper
     let bottom_inset = if v.env.platform is .Ios { v.env.bottom } else { 0.0 }
     let body_style = native.Style {
         flex: 1.0

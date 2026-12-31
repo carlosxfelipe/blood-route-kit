@@ -7,6 +7,7 @@ const EMPTY_STATE_TEXT: native.Style = native.Style { font_size: 14.0, line_heig
 pub struct EmptyStateOptions {
     pub icon_color: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn empty_state_dark<Msg>(opts: EmptyStateOptions, v: native.View<Msg>) -> bool {
@@ -27,14 +28,15 @@ pub fn empty_state<Msg>(
     body: |mut native.View<Msg>| -> (),
 ) {
     let dark = empty_state_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let soft = ink.fade(0.60)
     let accent = if opts.icon_color.argb != 0 {
         opts.icon_color
     } else if dark {
-        BLOOD_BRIGHT
+        theme.primary_bright
     } else {
-        BLOOD
+        theme.primary
     }
     let _ = v.begin(key, native.V_VIEW, native.Style {
         align: .Center
@@ -49,7 +51,7 @@ pub fn empty_state<Msg>(
         radius: 32.0
         align: .Center
         justify: .Center
-        background: surface_high_for(dark)
+        background: theme.surface_high
     })
     icon("icon", what, IconOptions { size: 30.0, color: accent }, mut v)
     v.close()

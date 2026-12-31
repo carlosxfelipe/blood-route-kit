@@ -9,8 +9,9 @@ pub struct SelectOptions {
     pub hint: str = "Select an option"
     pub error: str = ""
     pub disabled: bool = false
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn select_dark<Msg>(opts: SelectOptions, v: native.View<Msg>) -> bool {
@@ -30,7 +31,8 @@ pub fn select<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = select_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
     let shown = if value.is_empty() { opts.hint.clone() } else { value.clone() }
     let has_error = !opts.error.is_empty()
@@ -59,15 +61,15 @@ pub fn select<Msg>(
         padding_x: 15.0
         padding_y: 11.0
         radius: 14.0
-        background: surface_low_for(dark)
+        background: theme.surface_low
         border_width: if has_error && !opts.disabled { 1.5 } else { 1.0 }
-        border_color: if has_error && !opts.disabled { error_for(dark) } else { ink.fade(0.18) }
+        border_color: if has_error && !opts.disabled { theme.error } else { ink.fade(0.18) }
     })
     v.text("value", shown, native.Style { color: if value.is_empty() { muted } else { ink }, ..SELECT_VALUE })
     icon("icon", .ChevronDown, IconOptions { size: 20.0, color: muted }, mut v)
     v.close()
     if has_error {
-        input_error("error", opts.error, dark, mut v)
+        input_error_themed("error", opts.error, theme, mut v)
     }
 }
 
@@ -83,9 +85,10 @@ pub fn select_sheet<Msg: std.Clone + std.Storable>(
     mut v: native.View<Msg>,
 ) {
     let dark = select_dark(opts, v)
-    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let theme = resolve_theme(opts.theme, dark)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
     bottom_sheet(key, title, move close, BottomSheetOptions { half: true, grabber: true, dark: .Some(dark) }, mut v) { v =>
-        let ink = ink_for(dark)
+        let ink = theme.ink
         let line = ink.fade(0.10)
         let list = v.begin("options", native.V_VIEW, native.Style {})
         v.set_str(list, native.K_ACCESSIBILITY_ROLE, "radiogroup")

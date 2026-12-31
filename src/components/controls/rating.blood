@@ -7,8 +7,9 @@ pub struct RatingOptions {
     pub max_stars: u64 = 5
     pub error: str = ""
     pub disabled: bool = false
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn rating_dark<Msg>(opts: RatingOptions, v: native.View<Msg>) -> bool {
@@ -28,14 +29,15 @@ pub fn rating<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = rating_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.45)
     let accent = if opts.tint.argb != 0 {
         opts.tint
     } else if dark {
-        BLOOD_BRIGHT
+        theme.primary_bright
     } else {
-        BLOOD
+        theme.primary
     }
     let off = opts.disabled
     let has_error = !opts.error.is_empty()
@@ -48,7 +50,7 @@ pub fn rating<Msg>(
         v.text("label", label, native.Style { color: ink, ..RATING_LABEL })
     }
     if has_error {
-        input_error("error", opts.error, dark, mut v)
+        input_error_themed("error", opts.error, theme, mut v)
     }
     // Negative horizontal margin keeps the first star aligned with the label while preserving 48pt targets.
     let row = v.begin("stars", native.V_VIEW, native.Style { dir: .Row, wrap: true, margin_x: -8.0 })
@@ -74,7 +76,7 @@ pub fn rating<Msg>(
         } else if full {
             accent
         } else if has_error {
-            error_for(dark)
+            theme.error
         } else {
             muted
         }

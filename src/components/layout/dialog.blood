@@ -18,6 +18,7 @@ pub struct DialogOptions {
     pub show_close: bool = false
     pub close_label: str = "Close"
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn dialog_dark<Msg>(opts: DialogOptions, v: native.View<Msg>) -> bool {
@@ -38,7 +39,7 @@ priv fn draw_dialog_title<Msg>(title: str, style: native.Style, mut v: native.Vi
 priv fn draw_dialog_box<Msg: std.Clone>(
     title: str,
     text: str,
-    dark: bool,
+    theme: Theme,
     max_width: f32,
     horizontal_buttons: bool,
     show_close: bool,
@@ -47,7 +48,8 @@ priv fn draw_dialog_box<Msg: std.Clone>(
     mut v: native.View<Msg>,
     buttons: |mut native.View<Msg>| -> (),
 ) {
-    let ink = ink_for(dark)
+    let dark = theme.dark
+    let ink = theme.ink
     let covered = std.num.max(v.env.bottom, v.env.keyboard)
     let _ = v.begin("middle", native.V_VIEW, native.Style {
         flex: 1.0
@@ -80,7 +82,7 @@ priv fn draw_dialog_box<Msg: std.Clone>(
         radius: 28.0
         border_width: 1.0
         border_color: ink.fade(if v.env.platform is .Web { 0.14 } else { 0.10 })
-        background: surface_low_for(dark)
+        background: theme.surface_low
     })
     defer v.close()
     let shadow = native.BLACK.fade(if dark { 0.45 } else { 0.16 })
@@ -106,7 +108,7 @@ priv fn draw_dialog_box<Msg: std.Clone>(
             radius: 18.0
             justify: .Center
             align: .Center
-            background: surface_high_for(dark)
+            background: theme.surface_high
         })
         icon("icon", .Close, IconOptions { size: 18.0, color: ink }, mut v)
         v.close()
@@ -146,6 +148,7 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
     buttons: |mut native.View<Msg>| -> (),
 ) {
     let dark = dialog_dark(opts, v)
+    let theme = resolve_theme(opts.theme, dark)
     let dim = native.BLACK.fade(if dark { 0.60 } else { 0.40 })
     let max_width = opts.max_width
     let horizontal_buttons = opts.horizontal_buttons
@@ -165,7 +168,7 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
             opacity: shown
         })
         v.env.dark = dark
-        draw_dialog_box(title, text, dark, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
+        draw_dialog_box(title, text, theme, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
         v.env.dark = outer_dark
         v.close()
         return
@@ -177,6 +180,6 @@ pub fn dialog<Msg: std.Clone + std.Storable>(
         v.on_back(close.clone())
         v.set_name(screen, native.K_STACK_PRESENTATION, native.S_TRANSPARENT_MODAL)
         v.set_name(screen, native.K_STACK_ANIMATION, native.S_FADE)
-        draw_dialog_box(title, text, dark, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
+        draw_dialog_box(title, text, theme, max_width, horizontal_buttons, show_close, close_label, close.clone(), mut v, buttons)
     }
 }

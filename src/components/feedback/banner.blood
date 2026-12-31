@@ -8,6 +8,7 @@ pub struct BannerOptions {
     pub kind: Tone = .Neutral
     pub icon: Option<IconName> = .None
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn banner_dark<Msg>(opts: BannerOptions, v: native.View<Msg>) -> bool {
@@ -39,8 +40,9 @@ pub fn banner<Msg>(
     body: |mut native.View<Msg>| -> (),
 ) {
     let dark = banner_dark(opts, v)
-    let c = tone(opts.kind, dark)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let c = tone_for(theme, opts.kind)
+    let ink = theme.ink
     let _ = v.begin(key, native.V_VIEW, native.Style {
         dir: .Row
         gap: 12.0

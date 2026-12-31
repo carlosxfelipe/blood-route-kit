@@ -30,6 +30,7 @@ pub struct TextFieldOptions {
     pub radius: f32 = 14.0
     pub label_background: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn text_field_dark<Msg>(opts: TextFieldOptions, v: native.View<Msg>) -> bool {
@@ -51,12 +52,13 @@ priv fn draw_text_field<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = text_field_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
-    let err_color = error_for(dark)
-    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
-    let bg = surface_low_for(dark)
-    let cutout_bg = if opts.label_background.argb != 0 { opts.label_background } else { paper_for(dark) }
+    let err_color = theme.error
+    let accent = if dark { theme.primary_bright } else { theme.primary }
+    let bg = theme.surface_low
+    let cutout_bg = if opts.label_background.argb != 0 { opts.label_background } else { theme.paper }
     let has_error = !opts.error.is_empty()
     let has_count = opts.show_count && opts.max_length > 0
     let count = if has_count { text_count(value) } else { 0 }
@@ -203,13 +205,13 @@ priv fn draw_text_field<Msg>(
         v.space("error_gap", native.Style { height: 4.0 })
         if !has_count {
             let _ = v.begin("error_wrap", native.V_VIEW, native.Style { padding_left: 4.0 })
-            input_error("error", opts.error, dark, mut v)
+            input_error_themed("error", opts.error, theme, mut v)
             v.close()
         } else {
             let _ = v.begin("error_wrap", native.V_VIEW, native.Style { dir: .Row, align: .Center, justify: .Between, gap: 12.0, padding_x: 4.0 })
             if has_error {
                 let _ = v.begin("err_box", native.V_VIEW, native.Style { flex: 1.0 })
-                input_error("error", opts.error, dark, mut v)
+                input_error_themed("error", opts.error, theme, mut v)
                 v.close()
             } else {
                 v.space("err_spacer", native.Style { flex: 1.0 })

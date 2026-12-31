@@ -9,6 +9,7 @@ pub struct CodeOptions {
     pub error: str = ""
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn code_dark<Msg>(opts: CodeOptions, v: native.View<Msg>) -> bool {
@@ -39,11 +40,12 @@ pub fn code<Msg: std.Storable>(
     mut v: native.View<Msg>,
 ) {
     let dark = code_dark(opts, v)
-    let ink = ink_for(dark)
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
     let muted = ink.fade(0.60)
-    let accent = if dark { BLOOD_BRIGHT } else { BLOOD }
-    let bg = surface_low_for(dark)
-    let err_color = error_for(dark)
+    let accent = if dark { theme.primary_bright } else { theme.primary }
+    let bg = theme.surface_low
+    let err_color = theme.error
     let has_error = !opts.error.is_empty()
     let off = opts.disabled
     let length = std.num.max(opts.length, 1)
@@ -67,7 +69,7 @@ pub fn code<Msg: std.Storable>(
     v.set_bool(boxes, v.name("accessibilityElementsHidden"), true)
     for i in 0..length {
         let here = !off && live && (i == digits || (i + 1 == length && digits == length))
-        let box_bg = if off { paper_for(dark) } else { bg }
+        let box_bg = if off { theme.paper } else { bg }
         let border_color = if off {
             ink.fade(0.18)
         } else if has_error {
@@ -128,6 +130,6 @@ pub fn code<Msg: std.Storable>(
     v.close()
 
     if has_error {
-        input_error("error", opts.error, dark, mut v)
+        input_error_themed("error", opts.error, theme, mut v)
     }
 }

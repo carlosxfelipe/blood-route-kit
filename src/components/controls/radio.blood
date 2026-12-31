@@ -13,10 +13,11 @@ pub struct RadioOption {
 
 @derive(Eq)
 pub struct RadioOptions {
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub error: str = ""
     pub disabled: bool = false
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn radio_dark<Msg>(opts: RadioOptions, v: native.View<Msg>) -> bool {
@@ -37,8 +38,9 @@ pub fn radio<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = radio_dark(opts, v)
-    let ink = ink_for(dark)
-    let accent = if opts.tint.argb != 0 { opts.tint } else { BLOOD }
+    let theme = resolve_theme(opts.theme, dark)
+    let ink = theme.ink
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
     let list = v.begin(key, native.V_VIEW, native.Style {
         opacity: if opts.disabled { 0.5 } else { native.UNSET }
     })
@@ -50,7 +52,7 @@ pub fn radio<Msg>(
     }
     let has_error = !opts.error.is_empty()
     if has_error {
-        input_error("error", opts.error, dark, mut v)
+        input_error_themed("error", opts.error, theme, mut v)
     }
     for i in 0..options.len() {
         let on = picked == .Some(i)
@@ -70,7 +72,7 @@ pub fn radio<Msg>(
         v.set_json(one, native.K_ACCESSIBILITY_STATE, "{\"checked\":$on,\"disabled\":$off}")
         if on && v.env.platform is .Android { v.set_str(one, v.name("accessibilityLiveRegion"), "polite") }
         let ring_color = if !off && !on && has_error {
-            error_for(dark)
+            theme.error
         } else if on {
             accent
         } else {

@@ -1,10 +1,10 @@
 namespace app
 
 /// The home screen, built from `counter` and `primary_button`, adapting spacing on short viewports.
-pub fn home(s: State, mut v: native.View<Msg>) {
-    let dark = dark_of(s, v)
-    let ink = ink_for(dark)
-    let paper = paper_for(dark)
+pub fn home(s: State, theme: Theme, mut v: native.View<Msg>) {
+    let dark = theme.dark
+    let ink = theme.ink
+    let paper = theme.paper
     let compact = v.env.height < 600.0
     let bottom_inset = if v.env.platform is .Ios { v.env.bottom } else { 0.0 }
     let page = native.Style {
@@ -33,6 +33,6 @@ pub fn home(s: State, mut v: native.View<Msg>) {
         counter("counter", s.taps, ink, mut v)
         v.text("title", "Your app, in Blood", title_style)
         v.text("hint", "Change src/main.blood and save. The screen follows and the count stays.", hint_style)
-        primary_button("tap", "Tap", Msg.Tap, mut v)
+        primary_button_themed("tap", "Tap", Msg.Tap, theme, mut v)
     }
 }

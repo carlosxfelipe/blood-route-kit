@@ -96,7 +96,7 @@ Run the full verification script (checks, lint, tests, and web export):
 
 ## Components
 
-All app components are organized by category under `src/components/`, styled with `src/theme.blood` and `src/tone.blood` (`Light`, `Dark`, `System`), and tested in co-located `*_tests.blood` suites. You can try them interactively on the **Explore** tab (`src/screens/explore.blood`):
+All app components are organized by category under `src/components/`, styled with `src/theme.blood` and `src/tone.blood`, and tested in co-located `*_tests.blood` suites. The Profile screen lets you choose **Blood** or **Blue**, independently from **Light**, **Dark**, or **System** appearance. Both palettes resolve through the shared `Theme` in `src/theme.blood`; the blue source tokens in `src/theme_blue.blood` match `expo-pulse-kit/src/theme/blue-theme.ts`. You can try the components interactively on the **Explore** tab (`src/screens/explore.blood`):
 
 - **Controls (`controls/`):** `button` (`Filled`, `Tonal`, `Outlined`, `Text`, loading & disabled states), `icon_button`, `checkbox`, `chip` / `chips`, `radio`, `search`, `select` / `select_sheet`, `stepper`, `switch` (native on iOS/Web, animated fallback on Android), and `text_field` / `text_field_password` (floating label, hint, error state, password toggle).
 - **Feedback (`feedback/`):** `banner`, `empty_state`, `progress_bar` (borderless capsule bar), `skeleton` (`skeletons`, `skeleton_text`), and `toast` (floating contrast overlay).

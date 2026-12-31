@@ -7,8 +7,9 @@ const CHIP_LABEL: native.Style = native.Style { font_size: 15.0, line_height: 20
 pub struct ChipOptions {
     pub icon: Option<IconName> = .None
     pub disabled: bool = false
-    pub tint: native.Color = BLOOD
+    pub tint: native.Color = native.CLEAR
     pub dark: Option<bool> = .None
+    pub theme: Option<Theme> = .None
 }
 
 priv fn chip_dark<Msg>(opts: ChipOptions, v: native.View<Msg>) -> bool {
@@ -33,8 +34,10 @@ pub fn chip<Msg>(
     mut v: native.View<Msg>,
 ) {
     let dark = chip_dark(opts, v)
-    let bg = if selected { opts.tint } else { surface_high_for(dark) }
-    let fg = if selected { native.WHITE } else { ink_for(dark) }
+    let theme = resolve_theme(opts.theme, dark)
+    let accent = if opts.tint.argb != 0 { opts.tint } else { theme.primary }
+    let bg = if selected { accent } else { theme.surface_high }
+    let fg = if selected { native.WHITE } else { theme.ink }
     let _ = v.begin(key, native.V_VIEW, native.Style {
         justify: .Center
         min_height: 48.0
