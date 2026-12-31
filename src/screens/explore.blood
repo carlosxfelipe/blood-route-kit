@@ -589,7 +589,7 @@ priv fn draw_explore_icons(s: State, ink: native.Color, dark: bool, theme: Theme
             let tile_w = (avail - 0.5 - gap * (cols - 1.0)) / cols
             let tile_h = std.num.min(tile_w, 50.0)
             let icon_ink = ink_for(dark)
-            let high = surface_high_for(dark)
+            let high = theme.surface_high
             for (k, ic) in [
                 ("home", IconName.Home)
                 ("explore", IconName.Explore)

@@ -38,6 +38,7 @@ pub fn ThemeVariant.key(m: ThemeVariant) -> str {
     match m {
         .Blood => "blood"
         .Blue => "blue"
+        .Purple => "purple"
     }
 }
 
@@ -45,6 +46,7 @@ pub fn ThemeVariant.label(m: ThemeVariant) -> str {
     match m {
         .Blood => "Blood"
         .Blue => "Blue"
+        .Purple => "Purple"
     }
 }
 
@@ -130,7 +132,7 @@ pub fn profile(s: State, theme: Theme, mut v: native.View<Msg>) {
                     v.lines("value", s.theme_variant.label(), 1, native.Style { color: muted, ..APPEARANCE_VALUE })
                 }
                 v.row("options", APPEARANCE_OPTIONS) { v =>
-                    for opt in [ThemeVariant.Blood, ThemeVariant.Blue] {
+                    for opt in [ThemeVariant.Blood, ThemeVariant.Blue, ThemeVariant.Purple] {
                         let selected = s.theme_variant == opt
                         v.col(opt.key(), native.Style {
                             background: if selected { theme.primary } else { surface_high }

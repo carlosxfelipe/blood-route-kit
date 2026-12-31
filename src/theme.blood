@@ -3,7 +3,7 @@ namespace app
 // Centralized color palette and theme helpers for light and dark mode.
 
 @derive(Copy, Eq, std.Json)
-pub enum ThemeVariant { Blood, Blue }
+pub enum ThemeVariant { Blood, Blue, Purple }
 
 /// Fully resolved colors for one palette and one appearance mode.
 @derive(Copy, Eq)
@@ -48,42 +48,43 @@ pub struct Theme {
 /// Resolves a complete color palette once for the selected variant and appearance.
 pub fn theme_for(variant: ThemeVariant, dark: bool) -> Theme {
     let blue = variant is .Blue
+    let purple = variant is .Purple
     Theme {
         variant,
         dark,
-        primary: if blue { BLUE } else { BLOOD },
-        primary_bright: if blue { BLUE_BRIGHT } else { BLOOD_BRIGHT },
-        ink: if blue { blue_ink_for(dark) } else { ink_for(dark) },
-        paper: if blue { blue_paper_for(dark) } else { paper_for(dark) },
-        surface_low: if dark { if blue { BLUE_SURFACE_LOW_DARK } else { SURFACE_LOW_DARK } } else { native.WHITE },
-        surface_high: if blue { blue_surface_high_for(dark) } else { surface_high_for(dark) },
-        error: if blue { blue_error_for(dark) } else { error_for(dark) },
-        success: if blue { if dark { BLUE_SUCCESS_DARK } else { BLUE_SUCCESS_LIGHT } } else { if dark { SUCCESS_DARK } else { SUCCESS_LIGHT } },
-        success_bg: if blue { if dark { BLUE_SUCCESS_BG_DARK } else { BLUE_SUCCESS_BG_LIGHT } } else { if dark { SUCCESS_BG_DARK } else { SUCCESS_BG_LIGHT } },
-        warning: if blue { if dark { BLUE_WARNING_DARK } else { BLUE_WARNING_LIGHT } } else { if dark { WARNING_DARK } else { WARNING_LIGHT } },
-        warning_bg: if blue { if dark { BLUE_WARNING_BG_DARK } else { BLUE_WARNING_BG_LIGHT } } else { if dark { WARNING_BG_DARK } else { WARNING_BG_LIGHT } },
-        button_disabled_bg: if blue { if dark { BLUE_BUTTON_DISABLED_BG_DARK } else { BLUE_BUTTON_DISABLED_BG_LIGHT } } else { if dark { BUTTON_DISABLED_BG_DARK } else { BUTTON_DISABLED_BG_LIGHT } },
-        button_tonal_bg: if blue { if dark { BLUE_BUTTON_TONAL_BG_DARK } else { BLUE_BUTTON_TONAL_BG_LIGHT } } else { if dark { BUTTON_TONAL_BG_DARK } else { BUTTON_TONAL_BG_LIGHT } },
-        button_tonal_fg: if blue { if dark { BLUE_BUTTON_TONAL_FG_DARK } else { BLUE_BUTTON_TONAL_FG_LIGHT } } else { if dark { BUTTON_TONAL_FG_DARK } else { BUTTON_TONAL_FG_LIGHT } },
-        switch_track_off: if blue { if dark { BLUE_SWITCH_TRACK_OFF_DARK } else { BLUE_SWITCH_TRACK_OFF_LIGHT } } else { if dark { SWITCH_TRACK_OFF_DARK } else { SWITCH_TRACK_OFF_LIGHT } },
-        switch_outline: if blue { if dark { BLUE_SWITCH_OUTLINE_DARK } else { BLUE_SWITCH_OUTLINE_LIGHT } } else { if dark { SWITCH_OUTLINE_DARK } else { SWITCH_OUTLINE_LIGHT } },
-        chamber_bg: if blue { if dark { BLUE_CHAMBER_BG_DARK } else { BLUE_CHAMBER_BG_LIGHT } } else { if dark { CHAMBER_BG_DARK } else { CHAMBER_BG_LIGHT } },
-        chamber_gradient: if blue { if dark { BLUE_CHAMBER_GRADIENT_DARK } else { BLUE_CHAMBER_GRADIENT_LIGHT } } else { if dark { CHAMBER_GRADIENT_DARK } else { CHAMBER_GRADIENT_LIGHT } },
-        chamber_accent: if blue { BLUE_CHAMBER_ACCENT } else { CHAMBER_ACCENT },
-        aura_outer: if blue { BLUE_AURA_OUTER_COLOR } else { AURA_OUTER_COLOR },
-        aura_inner: if blue { BLUE_AURA_INNER_COLOR } else { AURA_INNER_COLOR },
-        cell_bg: if blue { BLUE_CELL_BG_COLOR } else { CELL_BG_COLOR },
-        cell_deep: if blue { BLUE_CELL_DEEP_COLOR } else { CELL_DEEP_COLOR },
-        cell_highlight: if blue { BLUE_CELL_HIGHLIGHT_COLOR } else { CELL_HIGHLIGHT_COLOR },
-        cell_dimple: if blue { BLUE_CELL_DIMPLE_COLOR } else { CELL_DIMPLE_COLOR },
-        drop_bg: if blue { BLUE_DROP_BG_COLOR } else { DROP_BG_COLOR },
-        drop_deep: if blue { BLUE_DROP_DEEP_COLOR } else { DROP_DEEP_COLOR },
-        drop_border: if blue { BLUE_DROP_BORDER_COLOR } else { DROP_BORDER_COLOR },
-        wave_back: if blue { BLUE_WAVE_BACK_GRADIENT } else { WAVE_BACK_GRADIENT },
-        wave_front: if blue { BLUE_WAVE_FRONT_GRADIENT } else { WAVE_FRONT_GRADIENT },
-        wave_front_border: if blue { BLUE_WAVE_FRONT_BORDER } else { WAVE_FRONT_BORDER },
-        hud_paused_dot: if blue { BLUE_HUD_PAUSED_DOT } else { HUD_PAUSED_DOT },
-        hud_live_text: if blue { BLUE_HUD_LIVE_TEXT } else { HUD_LIVE_TEXT },
+        primary: if purple { PURPLE } else if blue { BLUE } else { BLOOD },
+        primary_bright: if purple { PURPLE_BRIGHT } else if blue { BLUE_BRIGHT } else { BLOOD_BRIGHT },
+        ink: if purple { purple_ink_for(dark) } else if blue { blue_ink_for(dark) } else { ink_for(dark) },
+        paper: if purple { purple_paper_for(dark) } else if blue { blue_paper_for(dark) } else { paper_for(dark) },
+        surface_low: if purple { purple_surface_low_for(dark) } else if dark { if blue { BLUE_SURFACE_LOW_DARK } else { SURFACE_LOW_DARK } } else { native.WHITE },
+        surface_high: if purple { purple_surface_high_for(dark) } else if blue { blue_surface_high_for(dark) } else { surface_high_for(dark) },
+        error: if purple { purple_error_for(dark) } else if blue { blue_error_for(dark) } else { error_for(dark) },
+        success: if purple { if dark { PURPLE_SUCCESS_DARK } else { PURPLE_SUCCESS_LIGHT } } else if blue { if dark { BLUE_SUCCESS_DARK } else { BLUE_SUCCESS_LIGHT } } else { if dark { SUCCESS_DARK } else { SUCCESS_LIGHT } },
+        success_bg: if purple { if dark { PURPLE_SUCCESS_BG_DARK } else { PURPLE_SUCCESS_BG_LIGHT } } else if blue { if dark { BLUE_SUCCESS_BG_DARK } else { BLUE_SUCCESS_BG_LIGHT } } else { if dark { SUCCESS_BG_DARK } else { SUCCESS_BG_LIGHT } },
+        warning: if purple { if dark { PURPLE_WARNING_DARK } else { PURPLE_WARNING_LIGHT } } else if blue { if dark { BLUE_WARNING_DARK } else { BLUE_WARNING_LIGHT } } else { if dark { WARNING_DARK } else { WARNING_LIGHT } },
+        warning_bg: if purple { if dark { PURPLE_WARNING_BG_DARK } else { PURPLE_WARNING_BG_LIGHT } } else if blue { if dark { BLUE_WARNING_BG_DARK } else { BLUE_WARNING_BG_LIGHT } } else { if dark { WARNING_BG_DARK } else { WARNING_BG_LIGHT } },
+        button_disabled_bg: if purple { if dark { PURPLE_BUTTON_DISABLED_BG_DARK } else { PURPLE_BUTTON_DISABLED_BG_LIGHT } } else if blue { if dark { BLUE_BUTTON_DISABLED_BG_DARK } else { BLUE_BUTTON_DISABLED_BG_LIGHT } } else { if dark { BUTTON_DISABLED_BG_DARK } else { BUTTON_DISABLED_BG_LIGHT } },
+        button_tonal_bg: if purple { if dark { PURPLE_BUTTON_TONAL_BG_DARK } else { PURPLE_BUTTON_TONAL_BG_LIGHT } } else if blue { if dark { BLUE_BUTTON_TONAL_BG_DARK } else { BLUE_BUTTON_TONAL_BG_LIGHT } } else { if dark { BUTTON_TONAL_BG_DARK } else { BUTTON_TONAL_BG_LIGHT } },
+        button_tonal_fg: if purple { if dark { PURPLE_BUTTON_TONAL_FG_DARK } else { PURPLE_BUTTON_TONAL_FG_LIGHT } } else if blue { if dark { BLUE_BUTTON_TONAL_FG_DARK } else { BLUE_BUTTON_TONAL_FG_LIGHT } } else { if dark { BUTTON_TONAL_FG_DARK } else { BUTTON_TONAL_FG_LIGHT } },
+        switch_track_off: if purple { if dark { PURPLE_SWITCH_TRACK_OFF_DARK } else { PURPLE_SWITCH_TRACK_OFF_LIGHT } } else if blue { if dark { BLUE_SWITCH_TRACK_OFF_DARK } else { BLUE_SWITCH_TRACK_OFF_LIGHT } } else { if dark { SWITCH_TRACK_OFF_DARK } else { SWITCH_TRACK_OFF_LIGHT } },
+        switch_outline: if purple { if dark { PURPLE_SWITCH_OUTLINE_DARK } else { PURPLE_SWITCH_OUTLINE_LIGHT } } else if blue { if dark { BLUE_SWITCH_OUTLINE_DARK } else { BLUE_SWITCH_OUTLINE_LIGHT } } else { if dark { SWITCH_OUTLINE_DARK } else { SWITCH_OUTLINE_LIGHT } },
+        chamber_bg: if purple { if dark { PURPLE_CHAMBER_BG_DARK } else { PURPLE_CHAMBER_BG_LIGHT } } else if blue { if dark { BLUE_CHAMBER_BG_DARK } else { BLUE_CHAMBER_BG_LIGHT } } else { if dark { CHAMBER_BG_DARK } else { CHAMBER_BG_LIGHT } },
+        chamber_gradient: if purple { if dark { PURPLE_CHAMBER_GRADIENT_DARK } else { PURPLE_CHAMBER_GRADIENT_LIGHT } } else if blue { if dark { BLUE_CHAMBER_GRADIENT_DARK } else { BLUE_CHAMBER_GRADIENT_LIGHT } } else { if dark { CHAMBER_GRADIENT_DARK } else { CHAMBER_GRADIENT_LIGHT } },
+        chamber_accent: if purple { PURPLE_CHAMBER_ACCENT } else if blue { BLUE_CHAMBER_ACCENT } else { CHAMBER_ACCENT },
+        aura_outer: if purple { PURPLE_AURA_OUTER_COLOR } else if blue { BLUE_AURA_OUTER_COLOR } else { AURA_OUTER_COLOR },
+        aura_inner: if purple { PURPLE_AURA_INNER_COLOR } else if blue { BLUE_AURA_INNER_COLOR } else { AURA_INNER_COLOR },
+        cell_bg: if purple { PURPLE_CELL_BG_COLOR } else if blue { BLUE_CELL_BG_COLOR } else { CELL_BG_COLOR },
+        cell_deep: if purple { PURPLE_CELL_DEEP_COLOR } else if blue { BLUE_CELL_DEEP_COLOR } else { CELL_DEEP_COLOR },
+        cell_highlight: if purple { PURPLE_CELL_HIGHLIGHT_COLOR } else if blue { BLUE_CELL_HIGHLIGHT_COLOR } else { CELL_HIGHLIGHT_COLOR },
+        cell_dimple: if purple { PURPLE_CELL_DIMPLE_COLOR } else if blue { BLUE_CELL_DIMPLE_COLOR } else { CELL_DIMPLE_COLOR },
+        drop_bg: if purple { PURPLE_DROP_BG_COLOR } else if blue { BLUE_DROP_BG_COLOR } else { DROP_BG_COLOR },
+        drop_deep: if purple { PURPLE_DROP_DEEP_COLOR } else if blue { BLUE_DROP_DEEP_COLOR } else { DROP_DEEP_COLOR },
+        drop_border: if purple { PURPLE_DROP_BORDER_COLOR } else if blue { BLUE_DROP_BORDER_COLOR } else { DROP_BORDER_COLOR },
+        wave_back: if purple { PURPLE_WAVE_BACK_GRADIENT } else if blue { BLUE_WAVE_BACK_GRADIENT } else { WAVE_BACK_GRADIENT },
+        wave_front: if purple { PURPLE_WAVE_FRONT_GRADIENT } else if blue { BLUE_WAVE_FRONT_GRADIENT } else { WAVE_FRONT_GRADIENT },
+        wave_front_border: if purple { PURPLE_WAVE_FRONT_BORDER } else if blue { BLUE_WAVE_FRONT_BORDER } else { WAVE_FRONT_BORDER },
+        hud_paused_dot: if purple { PURPLE_HUD_PAUSED_DOT } else if blue { BLUE_HUD_PAUSED_DOT } else { HUD_PAUSED_DOT },
+        hud_live_text: if purple { PURPLE_HUD_LIVE_TEXT } else if blue { BLUE_HUD_LIVE_TEXT } else { HUD_LIVE_TEXT },
     }
 }
 

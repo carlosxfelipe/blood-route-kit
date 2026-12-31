@@ -1,0 +1,74 @@
+namespace app
+
+// Purple color palette for light and dark appearance.
+pub const PURPLE: native.Color = native.rgb(0x7040B5)
+pub const PURPLE_BRIGHT: native.Color = native.rgb(0xB58AE8)
+
+pub const PURPLE_INK_LIGHT: native.Color = native.rgb(0x17111F)
+pub const PURPLE_INK_DARK: native.Color = native.rgb(0xF6F1FA)
+pub const PURPLE_PAPER_LIGHT: native.Color = native.rgb(0xF3F4F6)
+pub const PURPLE_PAPER_DARK: native.Color = native.rgb(0x100B0C)
+pub const PURPLE_SURFACE_LOW_DARK: native.Color = native.rgb(0x1B1721)
+pub const PURPLE_SURFACE_HIGH_LIGHT: native.Color = native.rgb(0xE9E3EF)
+pub const PURPLE_SURFACE_HIGH_DARK: native.Color = native.rgb(0x282230)
+pub const PURPLE_ERROR_LIGHT: native.Color = native.rgb(0xB3263E)
+pub const PURPLE_ERROR_DARK: native.Color = native.rgb(0xFF8FA3)
+pub const PURPLE_SUCCESS_LIGHT: native.Color = native.rgb(0x216B45)
+pub const PURPLE_SUCCESS_BG_LIGHT: native.Color = native.rgb(0xE1F2E8)
+pub const PURPLE_SUCCESS_DARK: native.Color = native.rgb(0x82D8A4)
+pub const PURPLE_SUCCESS_BG_DARK: native.Color = native.rgb(0x173526)
+pub const PURPLE_WARNING_LIGHT: native.Color = native.rgb(0x805400)
+pub const PURPLE_WARNING_BG_LIGHT: native.Color = native.rgb(0xFFF2D5)
+pub const PURPLE_WARNING_DARK: native.Color = native.rgb(0xFFD166)
+pub const PURPLE_WARNING_BG_DARK: native.Color = native.rgb(0x392D12)
+
+pub const PURPLE_BUTTON_DISABLED_BG_LIGHT: native.Color = native.rgb(0xDDD8E3)
+pub const PURPLE_BUTTON_DISABLED_BG_DARK: native.Color = native.rgb(0x29242F)
+pub const PURPLE_BUTTON_TONAL_BG_LIGHT: native.Color = native.rgb(0xEEE5F8)
+pub const PURPLE_BUTTON_TONAL_BG_DARK: native.Color = native.rgb(0x30243E)
+pub const PURPLE_BUTTON_TONAL_FG_LIGHT: native.Color = native.rgb(0x563087)
+pub const PURPLE_BUTTON_TONAL_FG_DARK: native.Color = native.rgb(0xD4B7F4)
+pub const PURPLE_SWITCH_TRACK_OFF_LIGHT: native.Color = native.rgb(0xE5DFEA)
+pub const PURPLE_SWITCH_TRACK_OFF_DARK: native.Color = native.rgb(0x302A37)
+pub const PURPLE_SWITCH_OUTLINE_LIGHT: native.Color = native.rgb(0x91869B)
+pub const PURPLE_SWITCH_OUTLINE_DARK: native.Color = native.rgb(0x776C82)
+
+pub const PURPLE_CHAMBER_BG_LIGHT: native.Color = native.rgb(0x29183F)
+pub const PURPLE_CHAMBER_BG_DARK: native.Color = native.rgb(0x160E22)
+pub const PURPLE_CHAMBER_GRADIENT_LIGHT: native.Color = native.rgb(0x503079)
+pub const PURPLE_CHAMBER_GRADIENT_DARK: native.Color = native.rgb(0x392052)
+pub const PURPLE_CHAMBER_ACCENT: native.Color = native.rgb(0xC49AF2)
+pub const PURPLE_AURA_OUTER_COLOR: native.Color = native.rgb(0xA65BE0)
+pub const PURPLE_AURA_INNER_COLOR: native.Color = native.rgb(0xCF8CFF)
+pub const PURPLE_CELL_BG_COLOR: native.Color = native.rgb(0x9252CC)
+pub const PURPLE_CELL_DEEP_COLOR: native.Color = native.rgb(0x542780)
+pub const PURPLE_CELL_HIGHLIGHT_COLOR: native.Color = native.rgb(0xE0B9FF)
+pub const PURPLE_CELL_DIMPLE_COLOR: native.Color = native.rgb(0x3D1B5E)
+pub const PURPLE_DROP_BG_COLOR: native.Color = native.rgb(0xB76CF0)
+pub const PURPLE_DROP_DEEP_COLOR: native.Color = native.rgb(0x692F9B)
+pub const PURPLE_DROP_BORDER_COLOR: native.Color = native.rgb(0xE4C6FF)
+pub const PURPLE_WAVE_BACK_GRADIENT: native.Color = native.rgb(0x7137A8)
+pub const PURPLE_WAVE_FRONT_GRADIENT: native.Color = native.rgb(0xA34ED1)
+pub const PURPLE_WAVE_FRONT_BORDER: native.Color = native.rgb(0xDCA8FF)
+pub const PURPLE_HUD_PAUSED_DOT: native.Color = native.rgb(0xA99BB7)
+pub const PURPLE_HUD_LIVE_TEXT: native.Color = native.rgb(0xE0B9FF)
+
+pub fn purple_ink_for(dark: bool) -> native.Color {
+    if dark { PURPLE_INK_DARK } else { PURPLE_INK_LIGHT }
+}
+
+pub fn purple_paper_for(dark: bool) -> native.Color {
+    if dark { PURPLE_PAPER_DARK } else { PURPLE_PAPER_LIGHT }
+}
+
+pub fn purple_surface_low_for(dark: bool) -> native.Color {
+    if dark { PURPLE_SURFACE_LOW_DARK } else { native.WHITE }
+}
+
+pub fn purple_surface_high_for(dark: bool) -> native.Color {
+    if dark { PURPLE_SURFACE_HIGH_DARK } else { PURPLE_SURFACE_HIGH_LIGHT }
+}
+
+pub fn purple_error_for(dark: bool) -> native.Color {
+    if dark { PURPLE_ERROR_DARK } else { PURPLE_ERROR_LIGHT }
+}
