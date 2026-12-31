@@ -21,7 +21,7 @@ test "profile notifications toggle via label and switch" {
     assert t.app.state.notifications
 }
 
-test "profile notifications switch uses Nitro-style fallback on Android" {
+test "profile notifications switch uses Material 3 fallback on Android" {
     let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
     let root = "app/shell/tabs_page/content"
     t.tap("$root/tabs/profile")

@@ -2,7 +2,7 @@ namespace app
 
 // `primary_button` and `button` are generic over the message type.
 
-const PRIMARY_BUTTON: native.Style = native.Style { padding_y: 17.0, radius: 16.0, background: BLOOD, color: native.WHITE, font_size: 18.0, weight: .Semibold, press_scale: 0.97 }
+const PRIMARY_BUTTON: native.Style = native.Style { padding_y: 17.0, radius: 16.0, background: BLOOD, color: native.WHITE, font_size: 18.0, weight: .Semibold, press_opacity: 0.78, press_scale: 0.97 }
 const BUTTON_INNER: native.Style = native.Style { justify: .Center, align: .Center }
 const BUTTON_CONTENT: native.Style = native.Style { gap: 8.0, justify: .Center, align: .Center }
 const BUTTON_LABEL: native.Style = native.Style { font_size: 14.0, line_height: 20.0, weight: .Semibold }

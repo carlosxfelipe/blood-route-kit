@@ -35,7 +35,7 @@ priv fn draw_dialog_title<Msg>(title: str, style: native.Style, mut v: native.Vi
     v.close()
 }
 
-priv fn draw_dialog_box<Msg>(
+priv fn draw_dialog_box<Msg: std.Clone>(
     title: str,
     text: str,
     dark: bool,
@@ -58,6 +58,19 @@ priv fn draw_dialog_box<Msg>(
         padding_bottom: covered + 24.0
     })
     defer v.close()
+    if show_close {
+        let _ = v.begin("beside", native.V_VIEW, native.Style {
+            position: .Absolute
+            left: 0.0
+            right: 0.0
+            top: 0.0
+            bottom: 0.0
+        })
+        v.on_press(close.clone())
+        v.set_bool(v.parent(), native.K_ACCESSIBLE, false)
+        v.set_str(v.parent(), v.name("importantForAccessibility"), "no")
+        v.close()
+    }
     let _ = v.begin("box", native.V_VIEW, native.Style {
         width_pct: 100.0
         max_width: max_width
@@ -122,6 +135,7 @@ priv fn draw_dialog_box<Msg>(
 }
 
 /// Centered modal confirmation dialog; mount in `v.stack` after the covered screen on iOS/Android, and at root on Web.
+/// Clicking outside dismisses only when `opts.show_close` is `true`.
 pub fn dialog<Msg: std.Clone + std.Storable>(
     key: str,
     title: str,

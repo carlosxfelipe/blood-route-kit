@@ -15,7 +15,7 @@ pub struct SwitchOptions {
     pub label: str = ""
 }
 
-/// Platform-adaptive switch: keeps the native UISwitch on iOS/Web and renders a NitroUI-style animated switch on Android.
+/// Platform-adaptive switch: keeps the native UISwitch on iOS/Web and renders a Material 3 animated switch on Android.
 pub fn switch<Msg>(key: str, on: bool, opts: SwitchOptions, send: |bool| -> Msg, mut v: native.View<Msg>) {
     if !(v.env.platform is .Android) {
         v.switch(key, on, opts.tint, send)

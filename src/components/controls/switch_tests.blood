@@ -36,7 +36,7 @@ test "switch keeps native switch on iOS" {
     assert t.app.state.on
 }
 
-test "switch renders custom Nitro-style switch on Android and toggles on tap" {
+test "switch renders custom Material 3 switch on Android and toggles on tap" {
     let t = native.Test.open_in<SwitchTestState, SwitchTestMsg>(
         SwitchTestState {},
         native.Env { platform: .Android, dark: false },

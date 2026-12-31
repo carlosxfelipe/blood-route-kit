@@ -58,6 +58,7 @@ test "dialog opens over page, confirms or cancels, and adapts to light, dark, an
     assert t.app.state.open
     assert t.text("stack/confirm/middle/box/words/title/text") == "Delete route?"
     assert t.text("stack/confirm/middle/box/words/text") == "This action cannot be undone."
+    assert !t.has("stack/confirm/middle/beside")
     assert !t.has("stack/confirm/middle/box/header/close")
     assert t.prop("stack/confirm/middle/box", "backgroundColor") == "#${native.WHITE.argb}"
     assert t.prop("stack/confirm/middle/box", "borderRadius") == "28.0"
@@ -115,4 +116,15 @@ test "dialog opens over page, confirms or cancels, and adapts to light, dark, an
     closable.tap("stack/confirm/middle/box/header/close")
     assert !closable.app.state.open
     assert !closable.app.state.confirmed
+
+    let beside = native.Test.open_in<DialogTestState, DialogTestMsg>(
+        DialogTestState { open: true, opts: DialogOptions { show_close: true } },
+        native.Env { dark: false },
+        draw_dialog_test,
+        on_dialog_test,
+    )
+    assert beside.has("stack/confirm/middle/beside")
+    beside.tap("stack/confirm/middle/beside")
+    assert !beside.app.state.open
+    assert !beside.app.state.confirmed
 }
