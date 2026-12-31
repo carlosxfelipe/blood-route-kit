@@ -481,6 +481,23 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                     profile(s, theme, mut v)
                 }
             }
+        } else if v.env.platform is .Web {
+            v.stack("shell") { v =>
+                v.screen("tabs_page", native.Screen { header: false, background: paper }) { v =>
+                    v.col("content", native.Style { flex: 1.0, background: paper }) { v =>
+                        v.col("home_page", native.Style { flex: 1.0, hidden: !(s.tab is .Home) }) { v =>
+                            home(s, theme, mut v)
+                        }
+                        v.col("explore_page", native.Style { flex: 1.0, hidden: !(s.tab is .Explore) }) { v =>
+                            explore(s, theme, mut v)
+                        }
+                        v.col("profile_page", native.Style { flex: 1.0, hidden: !(s.tab is .Profile) }) { v =>
+                            profile(s, theme, mut v)
+                        }
+                        tab_bar(s.tab, theme, mut v)
+                    }
+                }
+            }
         } else {
             v.stack("shell") { v =>
                 v.screen("tabs_page", native.Screen { header: false, background: paper }) { v =>
@@ -518,27 +535,27 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                     explore_info_dialog_overlay(dark, theme, mut v)
                 }
             }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
-                explore_bottom_sheet_overlay(dark, theme, mut v)
-            }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
-                explore_select_sheet_overlay(s, dark, theme, mut v)
-            }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_region_select_open {
-                explore_region_sheet_overlay(s, dark, theme, mut v)
-            }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_city_open {
-                explore_combobox_sheet_overlay(s, dark, theme, mut v)
-            }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_menu_open {
-                explore_menu_sheet_overlay(dark, theme, mut v)
-            }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
-                explore_dialog_overlay(dark, theme, mut v)
-            }
-            if v.env.platform is .Web && s.tab is .Explore && s.explore_info_dialog {
-                explore_info_dialog_overlay(dark, theme, mut v)
-            }
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
+            explore_bottom_sheet_overlay(dark, theme, mut v)
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
+            explore_select_sheet_overlay(s, dark, theme, mut v)
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_region_select_open {
+            explore_region_sheet_overlay(s, dark, theme, mut v)
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_city_open {
+            explore_combobox_sheet_overlay(s, dark, theme, mut v)
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_menu_open {
+            explore_menu_sheet_overlay(dark, theme, mut v)
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_dialog {
+            explore_dialog_overlay(dark, theme, mut v)
+        }
+        if v.env.platform is .Web && s.tab is .Explore && s.explore_info_dialog {
+            explore_info_dialog_overlay(dark, theme, mut v)
         }
     }
 }

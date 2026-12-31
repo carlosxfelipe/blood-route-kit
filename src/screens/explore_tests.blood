@@ -427,8 +427,9 @@ test "explore web and android bottom sheets mount above tab bar in root shell" {
     let web = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
     let root = "app/shell/tabs_page/content"
     web.tap("$root/tabs/explore")
-    assert web.text("$root/explore/main/scroll/bottom_sheet_card/header/title") == "Sheet Overlay"
-    web.tap("$root/explore/main/scroll/bottom_sheet_card/footer/open")
+    let web_explore = "$root/explore_page/explore/main/scroll"
+    assert web.text("$web_explore/bottom_sheet_card/header/title") == "Sheet Overlay"
+    web.tap("$web_explore/bottom_sheet_card/footer/open")
     assert web.app.state.explore_bottom_sheet
     assert web.has("app/explore_bottom_sheet")
     assert web.prop("app/explore_bottom_sheet", "bottom") == "0.0"

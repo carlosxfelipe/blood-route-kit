@@ -31,21 +31,34 @@ test "the tab bar moves between screens on iOS native tabs" {
     assert t.has("app/tabs/home/home")
 }
 
-test "android and web use the custom tab bar fallback" {
-    for platform in [native.Platform.Android, native.Platform.Web] {
-        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform }, draw, on)
-        let root = "app/shell/tabs_page/content"
-        assert t.has("$root/home")
-        assert t.has("$root/tabs/home/icon/p")
-        t.tap("$root/tabs/explore")
-        assert t.app.state.tab == Tab.Explore
-        assert t.has("$root/explore")
-        assert !t.has("$root/home")
-        t.tap("$root/tabs/profile")
-        assert t.has("$root/profile")
-        t.tap("$root/tabs/home")
-        assert t.has("$root/home")
-    }
+test "android uses the custom tab bar fallback" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
+    let root = "app/shell/tabs_page/content"
+    assert t.has("$root/home")
+    assert t.has("$root/tabs/home/icon/p")
+    t.tap("$root/tabs/explore")
+    assert t.app.state.tab == Tab.Explore
+    assert t.has("$root/explore")
+    assert !t.has("$root/home")
+    t.tap("$root/tabs/profile")
+    assert t.has("$root/profile")
+    t.tap("$root/tabs/home")
+    assert t.has("$root/home")
+}
+
+test "web tabs keep the Explore screen mounted between tabs" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
+    let root = "app/shell/tabs_page/content"
+    let scroll = "$root/explore_page/explore/main/scroll"
+    assert t.has(scroll)
+    assert t.has("$root/tabs/profile")
+    t.scroll_to(scroll, 900.0)
+    t.tap("$root/tabs/profile")
+    assert t.has(scroll)
+    assert t.prop("$root/explore_page", "display") == "none"
+    t.tap("$root/tabs/explore")
+    assert t.has(scroll)
+    assert t.prop("$root/explore_page", "display") != "none"
 }
 
 test "the count stays when coming back home" {
