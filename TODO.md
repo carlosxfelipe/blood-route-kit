@@ -1,3 +1,23 @@
+# Review of blood-native main · 2027-01-01
+
+Checked the local [blood-native snapshot](https://github.com/erkamyaman/blood-native/commit/d54761e) against blood-route-kit `322555c`.
+
+| Item | Status | Next step |
+| --- | --- | --- |
+| iOS tab appearance | [#128](https://github.com/erkamyaman/blood-native/pull/128) merged | Pass `Tabs.scheme` and test theme changes. |
+| iOS navigation headers | [#243](https://github.com/erkamyaman/blood-native/pull/243) merged | Configure Explore and Detail and test on both sides of iOS 26. |
+| Web autofill | Only the HTML autocomplete hint is present | Request autofill styling and value synchronization upstream. |
+| Web formSheet | Partial support | Keep the custom overlay and request missing visuals and dismissal gestures. |
+| Web alert lifetime | [#305](https://github.com/erkamyaman/blood-native/pull/305) merged | Verify the packaged fix in the app after updating. |
+| Web alert appearance | Follows the document | Request per-alert appearance support separately. |
+| iOS tab icons | Template images supported | Use PNG assets now or request inline SVG support. |
+
+**Dependency check.** Keep `main` on the npm release pinned by `package-lock.json` (currently `0.2.2`). Use local tarballs only on branches for testing upstream changes before opening a PR. After switching back to `main`, run `npm install` to restore the locked version before testing.
+
+**Toolchain.** The clone targets Blood `0.0.30` in `packages/blood-native/tools/toolchain.mjs`. The app defaults to `0.0.23` in `scripts/verify.sh`. Check the chosen release's `TESTED_BLOOD` before updating the script.
+
+---
+
 # TODO: Sync In-App Theme with Native iOS Tab Bar (Liquid Glass) on `main`
 
 ## Context
@@ -24,7 +44,7 @@ Support for `native.ColorScheme` and `Tabs.scheme` is already merged on `main` i
          .Light => .Light
          .Dark => .Dark
      }
-     v.tabs("tabs", native.Tabs { tint: BLOOD, scheme }) { v =>
+     v.tabs("tabs", native.Tabs { tint: theme.primary, scheme }) { v =>
      ```
 4. **Add a test in `src/main_tests.blood`:**
    - Verify `app/tabs` starts with `colorScheme == "inherit"` and updates to `"dark"`, `"light"`, and back to `"inherit"` when tapping `app/tabs/profile/profile/preferences/appearance/options/{dark,light,system}`.
@@ -39,7 +59,7 @@ Support for `native.ColorScheme` and `Tabs.scheme` is already merged on `main` i
 
 ## Context
 
-On iOS, translucent navigation headers with `bar: native.CLEAR` and `large_title: true` (`src/screens/explore.blood` and `src/screens/detail.blood`) show a harsh rectangular blur edge over scrolled content (such as the crimson `blood_animation` chamber) and follow the OS appearance rather than the app's in-app theme.
+Explore and Detail both use `bar: native.CLEAR` on iOS. Only Explore enables large titles. Scrolling can expose a harsh rectangular blur edge over content such as the crimson `blood_animation` chamber. Both headers still follow the OS appearance.
 
 Support for `native.ScrollEdge`, `native.BlurEffect`, and `Screen.{blur, scroll_edge, scheme}` is already merged on `main` in [`erkamyaman/blood-native`](https://github.com/erkamyaman/blood-native) (PR `#243`), and validated via local tarball on branch `fix/ios-header-blur`, but `0.2.2` on npm does not include this change yet.
 
@@ -54,9 +74,9 @@ Reference behavior from `expo-pulse-kit/src/layouts/native-stack-options.ts`:
 2. **Update the dependency in `blood-route-kit`:**
    - On `main`, run `npm install blood-native@latest`.
    - Verify `node_modules/blood-native/blood/native/nav.blood` includes `pub enum ScrollEdge`, `pub enum BlurEffect`, and `Screen.{blur, scroll_edge, scheme}`.
-3. **Update `src/main.blood`, `src/screens/explore.blood`, and `src/screens/detail.blood` (plus Blood `0.0.25` alignment if needed):**
+3. **Update `src/main.blood`, `src/screens/explore.blood`, and `src/screens/detail.blood`:**
    - Configure `scroll_edge: .Soft` on iOS 26+ (`v.env.os >= 26`), `blur: .UltraThinDark` / `.UltraThinLight` on older iOS (synced with `dark_of(s, v)`), and `scheme` mapped from `s.theme`.
-   - Include any `scripts/verify.sh` Blood `0.0.25` compatibility adjustments if the new `blood-native` release targets Blood `0.0.25`.
+   - Align `scripts/verify.sh` with the Blood version tested by the selected release.
 4. **Add tests in `src/screens/explore_tests.blood` and verify:**
    - Verify `topScrollEdgeEffect`, `blurEffect`, `userInterfaceStyle`, and `backgroundColor` across iOS 26+, iOS `< 26`, and `Light` / `Dark` / `System` theme modes.
    - Run `./scripts/verify.sh`.
@@ -71,6 +91,8 @@ Reference behavior from `expo-pulse-kit/src/layouts/native-stack-options.ts`:
 On Web, browsers (Chrome/Safari) force an opaque yellow/blue `:-webkit-autofill` background and dark text color on saved login/password `<input>` elements, and may populate values without firing an immediate input event — causing `text_field` (`src/components/controls/text_field.blood`) floating labels to sit over autofilled text.
 
 In `blood-native` `0.2.2`, the Web shell (`node_modules/blood-native/web/page.html` and `runtime.js`) already resets `.bn-input` (`outline: 0; background: none`), but does not handle `:-webkit-autofill` styling or expose DOM `<style>` / `data-*` hooks from `.blood` code.
+
+On upstream main, `packages/blood-native/web/dom.ts` sets `autocomplete` and forwards normal input events. The host has no autofill-specific event handling or CSS in `web/page.html`. The app floats labels on focus or a nonempty value, so silent autofill can still leave a label over the text.
 
 Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`:
 - Inject `:-webkit-box-shadow: 0 0 0 1000px var(--app-autofill-bg) inset !important` and `-webkit-text-fill-color` to preserve light/dark surface and ink colors.
@@ -90,26 +112,21 @@ Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`
 
 # TODO: Upstream `blood-native` Web `formSheet` Visuals
 
-- `node_modules/blood-native/web/runtime.js` currently renders `stackPresentation: "formSheet"` without a dimmed backdrop, border/shadow, grabber indicator, or drag-to-dismiss.
-- Our internal `bottom_sheet` component (`src/components/layout/bottom_sheet.blood`) handles this via a dedicated Web overlay (`scrim` + top/side border + grabber), and non-iOS platforms mount it inside the root `shell` stack in `src/main.blood` so it covers `tab_bar` on both Android and Web, while `src/ui/sheet.blood` (Rubro) still uses the upstream `formSheet` fallback.
+- Upstream `packages/blood-native/web/dom.ts` handles half height, rounded top corners, slide transitions and nonmodal interaction. The Web sheet still lacks a dimmed backdrop, border or shadow, grabber and drag-to-dismiss.
+- Keep `src/components/layout/bottom_sheet.blood` for the Web scrim, borders and grabber. In `src/main.blood`, Web mounts the overlay after the shell and Android mounts it inside the shell. Both cover the tab bar.
+- Check Rubro's `src/ui/sheet.blood` separately when the upstream fallback improves.
 
 ---
 
-# TODO: Upstream `blood-native` Web `alert.ask` (`<dialog>`) Removed on Re-render
+# TODO: Verify the merged Web `alert.ask` fix in a published package
 
-**PR opened** — [erkamyaman/blood-native#305](https://github.com/erkamyaman/blood-native/pull/305) mounts the dialog on `document.body` so it survives app renders. When the host stops during hot reload, the proposed fix removes the dialog and its listeners without sending an answer.
+**Merged** in [PR #305](https://github.com/erkamyaman/blood-native/pull/305) at `5f13e20`. Version `0.2.2` placed the dialog inside `#app`, where the next render could remove it. The Web host now mounts it on `document.body` and removes it and its listeners when the host stops.
 
-## Context
+Both tests in `packages/blood-native/tests/dialog.test.mts` passed on `d54761e` using a simulated DOM.
 
-On `npm run web` (`blood-native` `0.2.2`), tapping **Native Alert** (`cmds.ask(...)` in `src/main.blood` / `src/screens/explore.blood`) creates `<dialog class="bn-ask">` and calls `box.showModal()`, but it vanishes on the very next frame:
+## Checklist
 
-- `builtIn["alert.ask"]` in `node_modules/blood-native/web/runtime.js` appends `<dialog class="bn-ask">` directly to `#app` (`document.getElementById("app").append(box)`).
-- `#app` is `DomFabric.root`, so any subsequent frame commit (`completeRoot` -> `arrange(this.root, wanted)` — triggered immediately by button press animations or background timers such as `BloodAnimation`) removes any direct child of `#app` not present in `wanted`, deleting `<dialog class="bn-ask">`.
-
-## Checklist (once `blood-native` fixes Web `alert.ask`)
-
-1. **Verify upstream fix in `blood-native`:**
-   - Confirm `web/runtime.js` mounts `<dialog class="bn-ask">` outside `#app` (e.g. `#phone` or `document.body`) or preserves `.bn-ask` dialogs in `DomFabric.arrange`.
+1. Verify the installed npm package includes the fix in `web/runtime.js` and record the version in the app lockfile.
 2. **Test `Native Alert` on `npm run web`:**
    - Open **Explore -> Dialog -> Native Alert** in Chrome/Safari while `BloodAnimation` is running, verify `<dialog class="bn-ask">` stays visible, and confirm both **Cancel** and **Confirm** resolve `Msg.CancelNativeAlert` / `Msg.ConfirmNativeAlert`.
    - Trigger a hot reload with the alert open. Verify it closes without sending an answer and a new alert works afterward.
@@ -148,4 +165,4 @@ Using `symbol` ties the iOS tab bar to SF Symbols; `native.Tab.icon` already sup
    - Replace `symbol` on `v.tab` (`Home`, `Explore`, `Profile`) with custom icons matching `src/components/display/icon.blood`.
    - Update `iconType` / `iconImageSource` assertions in `src/main_tests.blood`.
 3. **Verify:**
-   - Run `./scripts/verify.sh` and check selected/unselected template tinting (`BLOOD`) on a physical iPhone (iOS Liquid Glass).
+   - Run `./scripts/verify.sh` and check selected/unselected template tinting (`theme.primary`) on a physical iPhone (iOS Liquid Glass).
