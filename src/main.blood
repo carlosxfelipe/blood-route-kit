@@ -264,9 +264,15 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: native.Cmds<Msg>) {
         }
         .OpenNativeAlert => {
             cmds.haptic(.Select)
-            cmds.ask(
+            let scheme: native.ColorScheme = match s.theme {
+                .System => .Auto
+                .Light => .Light
+                .Dark => .Dark
+            }
+            cmds.ask_with_scheme(
                 "Native Alert",
                 "Rendered by UIAlertController on iOS, AlertDialog on Android, and <dialog> on Web.",
+                scheme,
                 [
                     native.Choice { label: "Cancel", msg: Msg.CancelNativeAlert, cancel: true }
                     native.Choice { label: "Confirm", msg: Msg.ConfirmNativeAlert }

@@ -1,5 +1,24 @@
 namespace app
 
+test "web native alert follows Profile appearance and restores System" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
+    let root = "app/shell/tabs_page/content"
+    for mode in ["dark", "light", "system"] {
+        t.tap("$root/tabs/profile")
+        t.tap("$root/profile_page/profile/preferences/appearance/options/$mode")
+        t.tap("$root/tabs/explore")
+        t.tap("$root/explore_page/explore/main/scroll/dialog_card/footer/native_alert")
+        let args = t.called("alert", "ask")
+        if mode == "system" {
+            assert args.ends_with("]]]")
+        } else {
+            assert args.ends_with("],\"$mode\"]")
+        }
+        t.reply("alert", 0, "")
+        assert t.app.state.explore_toast == ""
+    }
+}
+
 test "explore screen demonstrates all button variations" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/explore")

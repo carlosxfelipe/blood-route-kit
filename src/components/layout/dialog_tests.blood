@@ -56,8 +56,8 @@ test "dialog opens over page, confirms or cancels, and adapts to light, dark, an
     assert !t.has("stack/confirm")
     t.tap("stack/page/open")
     assert t.app.state.open
-    assert t.text("stack/confirm/middle/box/words/title/text") == "Delete route?"
-    assert t.text("stack/confirm/middle/box/words/text") == "This action cannot be undone."
+    assert t.text("stack/confirm/middle/box/title/text") == "Delete route?"
+    assert t.text("stack/confirm/middle/box/text") == "This action cannot be undone."
     assert !t.has("stack/confirm/middle/beside")
     assert !t.has("stack/confirm/middle/box/header/close")
     assert t.prop("stack/confirm/middle/box", "backgroundColor") == "#${native.WHITE.argb}"
