@@ -1,6 +1,6 @@
 # Review of blood-native main · 2027-01-01
 
-Checked the local [blood-native snapshot](https://github.com/erkamyaman/blood-native/commit/d54761e) against blood-route-kit `322555c`.
+Initial review checked the local [blood-native snapshot](https://github.com/erkamyaman/blood-native/commit/d54761e) against blood-route-kit `322555c`. The PR #320 update below reflects a later upstream merge.
 
 | Item | Status | Next step |
 | --- | --- | --- |
@@ -9,7 +9,8 @@ Checked the local [blood-native snapshot](https://github.com/erkamyaman/blood-na
 | Web autofill | Only the HTML autocomplete hint is present | Request autofill styling and value synchronization upstream. |
 | Web formSheet | Partial support | Keep the custom overlay and request missing visuals and dismissal gestures. |
 | Web alert lifetime | [#305](https://github.com/erkamyaman/blood-native/pull/305) merged | Verify the packaged fix in the app after updating. |
-| Web alert appearance | Follows the document | Request per-alert appearance support separately. |
+| Web alert appearance | [#320](https://github.com/erkamyaman/blood-native/pull/320) merged | Integrate after a release includes `cmds.ask_with_scheme`. |
+| Web preview background | Follows the document even when the app overrides Appearance | Open a separate upstream PR for the area outside the phone. |
 | iOS tab icons | Template images supported | Use PNG assets now or request inline SVG support. |
 
 **Dependency check.** Keep `main` on the npm release pinned by `package-lock.json` (currently `0.2.2`). Use local tarballs only on branches for testing upstream changes before opening a PR. After switching back to `main`, run `npm install` to restore the locked version before testing.
@@ -133,19 +134,27 @@ Both tests in `packages/blood-native/tests/dialog.test.mts` passed on `d54761e` 
 
 ---
 
-# TODO: Sync Web Native Alert with Light, Dark and System
+# TODO: Adopt Web Native Alert appearance on `main`
 
-## Context
+**Merged upstream** in [PR #320](https://github.com/erkamyaman/blood-native/pull/320) on 2027-01-01. This follows [PR #305](https://github.com/erkamyaman/blood-native/pull/305), which fixed the alert lifetime. The per-alert scheme applies only to the Web dialog. iOS and Android keep their native appearance.
 
-This is a separate follow-up to [PR #305](https://github.com/erkamyaman/blood-native/pull/305). It affects **Explore → Dialog → Native Alert** (`alert.ask`), which uses the browser's `<dialog>` element. The app's custom `dialog` component is separate.
+The [Route Kit integration](https://github.com/carlosxfelipe/blood-route-kit/commit/d640259) passed 95 app tests and the Web build with a local tarball. Route Kit `main` still uses npm `0.2.2`.
 
-In `src/main.blood`, `dark_of(s, v)` resolves the app's Appearance setting and `draw` updates `v.env.dark`. The Web host styles `.bn-ask` and its buttons with CSS `light-dark()` in `web/page.html`. Those colors follow the document's color scheme, so the alert can disagree with the app when the user overrides the system theme.
+1. Once a published release includes `cmds.ask_with_scheme`, update the npm dependency and lockfile on `main`. Leave the test tarball on the feature branch.
+2. Port the `.OpenNativeAlert` handler and regression test. Map System to `.Auto`, Light to `.Light` and Dark to `.Dark`. With `.Auto`, the dialog inherits the document scheme.
+3. In Chrome and Safari, check **Explore → Dialog → Native Alert** with Light on a dark system, Dark on a light system, and System with both OS themes. Verify the background, text, buttons, Cancel and Confirm.
 
-## Checklist
+---
 
-1. Open a separate upstream issue or PR for passing the app's appearance to Web `alert.ask`. Consider mapping System, Light and Dark to `native.ColorScheme` values `.Auto`, `.Light` and `.Dark`.
-2. Once supported, pass the selected appearance from `src/main.blood` when opening the alert.
-3. In Chrome and Safari, verify the alert background, text and buttons in Light on a dark system, Dark on a light system, and System with both OS themes.
+# TODO: Sync the Web preview background with app appearance
+
+**Separate upstream PR for blood-native.** In Chrome on macOS with the system set to Dark, choose **Profile → Appearance → Light**. The app turns light while the area around the phone stays dark. PR #320 only changes individual alerts.
+
+In `packages/blood-native/web/page.html`, the preview body uses `light-dark(#e9e4e4, #141011)` with the document’s color scheme. Route Kit resolves its own theme in `src/main.blood` through `dark_of(s, v)` and `v.env.dark`.
+
+1. Propose a way for the app to set the preview background appearance while preserving the default behavior for apps that follow the system. Keep the OS preference available when switching back to System.
+2. Test Light on a dark OS and Dark on a light OS in Chrome and Safari. The area outside the phone should switch immediately without reloading.
+3. Switch back to System and change the OS appearance in both directions. Verify that the app and surrounding background follow it and that per-alert overrides remain independent.
 
 ---
 
