@@ -97,6 +97,8 @@ Reference implementation in `expo-pulse-kit/src/components/core/web-autofill.ts`
 
 # TODO: Upstream `blood-native` Web `alert.ask` (`<dialog>`) Removed on Re-render
 
+**PR opened** — [erkamyaman/blood-native#305](https://github.com/erkamyaman/blood-native/pull/305) mounts the dialog on `document.body` so it survives app renders. When the host stops during hot reload, the proposed fix removes the dialog and its listeners without sending an answer.
+
 ## Context
 
 On `npm run web` (`blood-native` `0.2.2`), tapping **Native Alert** (`cmds.ask(...)` in `src/main.blood` / `src/screens/explore.blood`) creates `<dialog class="bn-ask">` and calls `box.showModal()`, but it vanishes on the very next frame:
@@ -110,6 +112,23 @@ On `npm run web` (`blood-native` `0.2.2`), tapping **Native Alert** (`cmds.ask(.
    - Confirm `web/runtime.js` mounts `<dialog class="bn-ask">` outside `#app` (e.g. `#phone` or `document.body`) or preserves `.bn-ask` dialogs in `DomFabric.arrange`.
 2. **Test `Native Alert` on `npm run web`:**
    - Open **Explore -> Dialog -> Native Alert** in Chrome/Safari while `BloodAnimation` is running, verify `<dialog class="bn-ask">` stays visible, and confirm both **Cancel** and **Confirm** resolve `Msg.CancelNativeAlert` / `Msg.ConfirmNativeAlert`.
+   - Trigger a hot reload with the alert open. Verify it closes without sending an answer and a new alert works afterward.
+
+---
+
+# TODO: Sync Web Native Alert with Light, Dark and System
+
+## Context
+
+This is a separate follow-up to [PR #305](https://github.com/erkamyaman/blood-native/pull/305). It affects **Explore → Dialog → Native Alert** (`alert.ask`), which uses the browser's `<dialog>` element. The app's custom `dialog` component is separate.
+
+In `src/main.blood`, `dark_of(s, v)` resolves the app's Appearance setting and `draw` updates `v.env.dark`. The Web host styles `.bn-ask` and its buttons with CSS `light-dark()` in `web/page.html`. Those colors follow the document's color scheme, so the alert can disagree with the app when the user overrides the system theme.
+
+## Checklist
+
+1. Open a separate upstream issue or PR for passing the app's appearance to Web `alert.ask`. Consider mapping System, Light and Dark to `native.ColorScheme` values `.Auto`, `.Light` and `.Dark`.
+2. Once supported, pass the selected appearance from `src/main.blood` when opening the alert.
+3. In Chrome and Safari, verify the alert background, text and buttons in Light on a dark system, Dark on a light system, and System with both OS themes.
 
 ---
 
