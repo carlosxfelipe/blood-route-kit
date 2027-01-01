@@ -25,6 +25,7 @@ pub struct TextFieldOptions {
     pub multiline: bool = false
     pub max_length: u32 = 0
     pub show_count: bool = false
+    pub purpose: native.Purpose = .None
     pub password_kind: Option<PasswordKind> = .None
     pub disabled: bool = false
     pub radius: f32 = 14.0
@@ -142,6 +143,10 @@ priv fn draw_text_field<Msg>(
     v.field("input", value, native.Field {
         placeholder: if focused && !opts.hint.is_empty() { opts.hint.clone() } else { "" }
         placeholder_color: muted
+        purpose: match opts.password_kind {
+            .Some(kind) => if kind is .New { .NewPassword } else { .Password }
+            .None => opts.purpose
+        }
         keyboard: opts.keyboard
         return_key: opts.return_key
         capitalize: cap
@@ -164,18 +169,6 @@ priv fn draw_text_field<Msg>(
         v.set_str(input_node, native.K_ACCESSIBILITY_LABEL, opts.label)
     }
     v.set_json(input_node, native.K_ACCESSIBILITY_STATE, "{\"disabled\":${opts.disabled}}")
-    if opts.password_kind is .Some(kind) {
-        if v.env.platform is .Ios {
-            v.set_str(input_node, native.K_TEXT_CONTENT_TYPE, if kind is .New { "newPassword" } else { "password" })
-        } else {
-            let ac = if v.env.platform is .Android {
-                if kind is .New { "password-new" } else { "password" }
-            } else {
-                if kind is .New { "new-password" } else { "current-password" }
-            }
-            v.set_str(input_node, native.K_AUTO_COMPLETE, ac)
-        }
-    }
     if has_error {
         v.set_str(input_node, native.K_ACCESSIBILITY_HINT, opts.error)
     } else if !opts.hint.is_empty() {

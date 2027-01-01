@@ -178,12 +178,14 @@ priv fn draw_explore_search(s: State, ink: native.Color, dark: bool, theme: Them
 }
 
 priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, theme: Theme, mut v: native.View<Msg>) {
-    section_title("text_field_title", "TextField", ink, mut v)
+    let title = if v.env.platform is .Web { "TextField · Autofill fix 1" } else { "TextField" }
+    section_title("text_field_title", title, ink, mut v)
     text_field(
         "username",
         s.explore_username,
         TextFieldOptions { theme: .Some(theme),
             label: "Username"
+            purpose: .Username
             hint: "Enter your handle"
             prefix_icon: .Some(.Profile)
             capitalize: .None
@@ -213,6 +215,7 @@ priv fn draw_explore_text_fields(s: State, ink: native.Color, dark: bool, theme:
         s.explore_email,
         TextFieldOptions { theme: .Some(theme),
             label: "Email"
+            purpose: .Email
             hint: "you@example.com"
             error: email_err
             prefix_icon: .Some(.Mail)

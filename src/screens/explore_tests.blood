@@ -463,3 +463,16 @@ test "android reserves keyboard inset and hides tab bar while keyboard is open" 
     assert open.prop("app/shell/tabs_page/content", "paddingBottom") == "300.0"
     assert !open.has("app/shell/tabs_page/content/tabs")
 }
+
+test "web Explore fields provide browser autofill hints" {
+    let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web }, draw, on)
+    let root = "app/shell/tabs_page/content"
+    t.tap("$root/tabs/explore")
+    let scroll = "$root/explore_page/explore/main/scroll"
+    assert t.text("$scroll/text_field_title") == "TextField · Autofill fix 1"
+    assert t.prop("$scroll/username/container/input", "textContentType") == "username"
+    assert t.prop("$scroll/password/container/input", "textContentType") == "password"
+    assert t.prop("$scroll/email_error/container/input", "textContentType") == "emailAddress"
+    t.tap("$scroll/password/container/suffix/toggle")
+    assert t.prop("$scroll/password/container/input", "textContentType") == "password"
+}
