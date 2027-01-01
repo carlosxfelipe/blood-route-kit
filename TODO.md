@@ -1,6 +1,6 @@
 # Review of blood-native main · 2027-01-01
 
-Initial review checked the local [blood-native snapshot](https://github.com/erkamyaman/blood-native/commit/d54761e) against blood-route-kit `322555c`. The PR #320 update below reflects a later upstream merge.
+Initial review checked the local [blood-native snapshot](https://github.com/erkamyaman/blood-native/commit/d54761e) against blood-route-kit `322555c`. PRs #320 and #322 merged upstream after that review.
 
 | Item | Status | Next step |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Initial review checked the local [blood-native snapshot](https://github.com/erka
 | Web formSheet | Partial support | Keep the custom overlay and request missing visuals and dismissal gestures. |
 | Web alert lifetime | [#305](https://github.com/erkamyaman/blood-native/pull/305) merged | Verify the packaged fix in the app after updating. |
 | Web alert appearance | [#320](https://github.com/erkamyaman/blood-native/pull/320) merged | Integrate after a release includes `cmds.ask_with_scheme`. |
-| Web preview background | Follows the document even when the app overrides Appearance | Open a separate upstream PR for the area outside the phone. |
+| Web preview background | [#322](https://github.com/erkamyaman/blood-native/pull/322) merged | Integrate after a release includes `v.preview_scheme`. |
 | iOS tab icons | Template images supported | Use PNG assets now or request inline SVG support. |
 
 **Dependency check.** Keep `main` on the npm release pinned by `package-lock.json` (currently `0.2.2`). Use local tarballs only on branches for testing upstream changes before opening a PR. After switching back to `main`, run `npm install` to restore the locked version before testing.
@@ -148,11 +148,9 @@ The [Route Kit integration](https://github.com/carlosxfelipe/blood-route-kit/com
 
 # TODO: Sync the Web preview background with app appearance
 
-**Separate upstream PR for blood-native.** In Chrome on macOS with the system set to Dark, choose **Profile → Appearance → Light**. The app turns light while the area around the phone stays dark. PR #320 only changes individual alerts.
+**Merged upstream** in [PR #322](https://github.com/erkamyaman/blood-native/pull/322) at `7486de8`. `v.preview_scheme` controls the background around the phone without changing `v.env.dark` or the per-alert settings from PR #320.
 
-In `packages/blood-native/web/page.html`, the preview body uses `light-dark(#e9e4e4, #141011)` with the document’s color scheme. Route Kit resolves its own theme in `src/main.blood` through `dark_of(s, v)` and `v.env.dark`.
-
-1. Propose a way for the app to set the preview background appearance while preserving the default behavior for apps that follow the system. Keep the OS preference available when switching back to System.
+1. Once a published release includes `v.preview_scheme`, update the npm dependency and lockfile on `main`. In `src/main.blood`, map System to `.Auto`, Light to `.Light` and Dark to `.Dark` in `draw`.
 2. Test Light on a dark OS and Dark on a light OS in Chrome and Safari. The area outside the phone should switch immediately without reloading.
 3. Switch back to System and change the OS appearance in both directions. Verify that the app and surrounding background follow it and that per-alert overrides remain independent.
 
