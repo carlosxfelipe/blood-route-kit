@@ -52,6 +52,24 @@ test "profile appearance selector overrides app light and dark theme" {
     assert t.text("app/tabs/profile/profile/preferences/appearance/top/value") == "System (Light)"
 }
 
+test "web preview follows Profile appearance and returns to the system" {
+    for dark in [false, true] {
+        let t = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Web, dark }, draw, on)
+        let root = "app/shell/tabs_page/content"
+        let appearance = "$root/profile_page/profile/preferences/appearance"
+        t.tap("$root/tabs/profile")
+        assert t.called("preview", "scheme") == ""
+        t.tap("$appearance/options/dark")
+        assert t.called("preview", "scheme") == "[\"dark\"]"
+        t.tap("$appearance/options/light")
+        assert t.called("preview", "scheme") == "[\"light\"]"
+        t.tap("$appearance/options/system")
+        assert t.called("preview", "scheme") == "[\"auto\"]"
+        let expected = if dark { "System (Dark)" } else { "System (Light)" }
+        assert t.text("$appearance/top/value") == expected
+    }
+}
+
 test "profile theme selector updates the resolved app palette" {
     let t = native.Test.open<State, Msg>(State {}, draw, on)
     t.open_tab("app/tabs/profile")

@@ -463,6 +463,11 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
     v.env.dark = dark
     let theme = theme_for(s.theme_variant, dark)
     let paper = theme.paper
+    v.preview_scheme(match s.theme {
+        .System => .Auto
+        .Light => .Light
+        .Dark => .Dark
+    })
     v.status_bar(match s.theme {
         .System => .Auto
         .Light => .Dark
