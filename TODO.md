@@ -11,6 +11,7 @@ Initial review checked the local [blood-native snapshot](https://github.com/erka
 | Web alert lifetime | [#305](https://github.com/erkamyaman/blood-native/pull/305) merged | Verify the packaged fix in the app after updating. |
 | Web alert appearance | [#320](https://github.com/erkamyaman/blood-native/pull/320) merged | Integrate after a release includes `cmds.ask_with_scheme`. |
 | Web preview background | [#322](https://github.com/erkamyaman/blood-native/pull/322) merged | Integrate after a release includes `v.preview_scheme`. |
+| Web autofill | [#329](https://github.com/erkamyaman/blood-native/pull/329) approved | Track the merge and integrate after a published release includes the change. |
 | iOS tab icons | Template images supported | Use PNG assets now or request inline SVG support. |
 
 **Dependency check.** Keep `main` on the npm release pinned by `package-lock.json` (currently `0.2.2`). Use local tarballs only on branches for testing upstream changes before opening a PR. After switching back to `main`, run `npm install` to restore the locked version before testing.
@@ -86,6 +87,8 @@ Reference behavior from `expo-pulse-kit/src/layouts/native-stack-options.ts`:
 ---
 
 # TODO: Support Browser Autofill Styling & Floating-Label Detection on Web
+
+**Approved upstream** in [PR #329](https://github.com/erkamyaman/blood-native/pull/329). The change is not yet confirmed in a published npm package; integrate it after a release includes it.
 
 ## Context
 
