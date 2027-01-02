@@ -428,19 +428,16 @@ test "explore web and android bottom sheets mount above tab bar in root shell" {
     let root = "app/shell/tabs_page/content"
     web.tap("$root/tabs/explore")
     let web_explore = "$root/explore_page/explore/main/scroll"
-    assert web.text("$web_explore/bottom_sheet_card/header/title") == "Sheet Overlay"
+    assert web.text("$web_explore/bottom_sheet_card/header/title") == "Web Form Sheet"
     web.tap("$web_explore/bottom_sheet_card/footer/open")
     assert web.app.state.explore_bottom_sheet
-    assert web.has("app/explore_bottom_sheet")
-    assert web.prop("app/explore_bottom_sheet", "bottom") == "0.0"
-    assert web.prop("app/explore_bottom_sheet/panel", "bottom") == "0.0"
-    assert web.prop("app/explore_bottom_sheet/panel", "borderTopWidth") == "1.0"
-    assert web.text("app/explore_bottom_sheet/panel/page/description") == "Sheet overlay with dimmed backdrop, grabber, themed surfaces, and scrollable body."
-    assert !web.has("$root/explore/explore_bottom_sheet")
-
-    web.tap("app/explore_bottom_sheet/scrim")
+    let sheet = "app/shell/explore_bottom_sheet"
+    assert web.prop(sheet, "stackPresentation") == "formSheet"
+    assert web.prop(sheet, "sheetGrabberVisible") == "true"
+    assert web.has("$sheet/page/description")
+    web.swipe_back(sheet)
     assert !web.app.state.explore_bottom_sheet
-    assert !web.has("app/explore_bottom_sheet")
+    assert !web.has(sheet)
 
     let android = native.Test.open_in<State, Msg>(State {}, native.Env { platform: .Android }, draw, on)
     android.tap("$root/tabs/explore")

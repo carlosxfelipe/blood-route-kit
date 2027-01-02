@@ -497,6 +497,9 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                         tab_bar(s.tab, theme, mut v)
                     }
                 }
+                if s.tab is .Explore && s.explore_bottom_sheet {
+                    explore_bottom_sheet_overlay(dark, theme, mut v)
+                }
             }
         } else {
             v.stack("shell") { v =>
@@ -535,9 +538,6 @@ pub fn draw(s: State, mut v: native.View<Msg>) {
                     explore_info_dialog_overlay(dark, theme, mut v)
                 }
             }
-        }
-        if v.env.platform is .Web && s.tab is .Explore && s.explore_bottom_sheet {
-            explore_bottom_sheet_overlay(dark, theme, mut v)
         }
         if v.env.platform is .Web && s.tab is .Explore && s.explore_select_open {
             explore_select_sheet_overlay(s, dark, theme, mut v)

@@ -10,6 +10,7 @@ const BOTTOM_SHEET_HEADING: native.Style = native.Style { flex: 1.0, font_size: 
 /// - `dark`: overrides theme polarity (`.None` inherits `v.env.dark`).
 @derive(Eq)
 pub struct BottomSheetOptions {
+    pub web_form_sheet: bool = false
     pub half: bool = true
     pub grabber: bool = true
     pub show_close: bool = true
@@ -162,7 +163,7 @@ priv fn draw_web_bottom_sheet<Msg: std.Clone>(
 /// Placement by platform (to rise from `bottom: 0` over the bottom tab bar):
 /// - iOS: mount inside the active tab's `v.stack`; `UITabBarController` presents `.Sheet` over the full screen.
 /// - Android: mount inside the root `v.stack` after the tab container (`tabs_page`) so native `formSheet` covers `tab_bar`.
-/// - Web: mount outside any `v.stack` at the end of root `app` (draws a full-screen scrim, border, and grabber without triggering `RNSScreenStack` push slides).
+/// - Web: with `web_form_sheet`, mount in the root stack as on Android. Otherwise mount outside any `v.stack` at the end of root `app` (draws a full-screen scrim, border, and grabber without triggering `RNSScreenStack` push slides).
 pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
     key: str,
     title: str,
@@ -174,7 +175,7 @@ pub fn bottom_sheet<Msg: std.Clone + std.Storable>(
     let dark = bottom_sheet_dark(opts, v)
     let theme = resolve_theme(opts.theme, dark)
     let close_label = opts.close_label.clone()
-    if v.env.platform is .Web {
+    if v.env.platform is .Web && !opts.web_form_sheet {
         draw_web_bottom_sheet(key, title, close_label, move theme, dark, opts, move close, mut v, body)
         return
     }

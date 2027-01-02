@@ -491,9 +491,9 @@ priv fn draw_explore_tabs(s: State, ink: native.Color, dark: bool, theme: Theme,
 priv fn draw_explore_bottom_sheet(ink: native.Color, dark: bool, theme: Theme, mut v: native.View<Msg>) {
     section_title("bottom_sheet_title", "Bottom Sheet", ink, mut v)
     let web = v.env.platform is .Web
-    let card_heading = if web { "Sheet Overlay" } else { "Native Bottom Sheet" }
+    let card_heading = if web { "Web Form Sheet" } else { "Native Bottom Sheet" }
     let card_body = if web {
-        "Half-height sheet overlay with dimmed backdrop, border, grabber, and scrollable body."
+        "Open the sheet and drag the handle down to dismiss it."
     } else {
         "Half-detent native sheet with grabber, themed palette, and scrollable body."
     }
@@ -872,11 +872,11 @@ priv fn draw_explore_steps(s: State, ink: native.Color, dark: bool, theme: Theme
 /// Renders the Explore internal bottom sheet overlay.
 pub fn explore_bottom_sheet_overlay(dark: bool, theme: Theme, mut v: native.View<Msg>) {
     let sheet_desc = if v.env.platform is .Web {
-        "Sheet overlay with dimmed backdrop, grabber, themed surfaces, and scrollable body."
+        "Pull the handle down to close. A short pull returns the sheet to its starting position."
     } else {
         "Native sheet presentation with grabber, themed surfaces, and scrollable body."
     }
-    bottom_sheet("explore_bottom_sheet", "Bottom Sheet", Msg.CloseExploreBottomSheet, BottomSheetOptions { theme: .Some(theme), dark: .Some(dark) }, mut v) { v =>
+    bottom_sheet("explore_bottom_sheet", "Bottom Sheet", Msg.CloseExploreBottomSheet, BottomSheetOptions { web_form_sheet: true, theme: .Some(theme), dark: .Some(dark) }, mut v) { v =>
         card_text("description", sheet_desc, CardOptions { theme: .Some(theme),}, mut v)
         button("dismiss", "Done", Msg.CloseExploreBottomSheet, ButtonOptions { theme: .Some(theme), full_width: true, height: 44.0 }, mut v)
     }
